@@ -299,6 +299,63 @@ public sealed class AchievementSyncServiceTests
     }
 
     [Fact]
+    public async Task Ids_the_server_did_not_know_go_again_an_hour_later_until_it_knows_them()
+    {
+        _source.Loaded = true;
+        _source.Completed = [1, 2];
+        _api.AchievementResults.Enqueue(ApiResult<AchievementsResponse>.Ok(new AchievementsResponse { Data = new AchievementsResult { Unknown = 2 } }));
+        _api.AchievementResults.Enqueue(ApiResult<AchievementsResponse>.Ok(new AchievementsResponse { Data = new AchievementsResult { Achievements = 2 } }));
+        using var service = Service();
+        await service.SyncAsync(AchievementTrigger.Look, CancellationToken.None);
+
+        Later(59);
+        var early = await service.SyncAsync(AchievementTrigger.Look, CancellationToken.None);
+        Later(1);
+        var again = await service.SyncAsync(AchievementTrigger.Look, CancellationToken.None);
+        Later(61);
+        var known = await service.SyncAsync(AchievementTrigger.Look, CancellationToken.None);
+
+        Assert.Equal(AchievementOutcome.SkippedNothing, early.Outcome);
+        Assert.True(again.Full);
+        Assert.Equal([1, 2], _api.AchievementPushes[1].Achievements.Select(e => e.Id));
+        Assert.Equal(AchievementOutcome.SkippedNothing, known.Outcome);
+        Assert.Equal(string.Empty, _records[TestData.ExampleHash].UnknownAt);
+    }
+
+    [Fact]
+    public async Task The_retry_keeps_the_day_of_one_earned()
+    {
+        _source.Recent = [10];
+        _api.AchievementResults.Enqueue(ApiResult<AchievementsResponse>.Ok(new AchievementsResponse { Data = new AchievementsResult() }));
+        _api.AchievementResults.Enqueue(ApiResult<AchievementsResponse>.Ok(new AchievementsResponse { Data = new AchievementsResult { Unknown = 1 } }));
+        _api.AchievementResults.Enqueue(ApiResult<AchievementsResponse>.Ok(new AchievementsResponse { Data = new AchievementsResult() }));
+        using var service = Service();
+        await service.SyncAsync(AchievementTrigger.Look, CancellationToken.None);
+
+        service.NoteEarned(3246);
+        Later();
+        await service.SyncAsync(AchievementTrigger.Earned, CancellationToken.None);
+        Later(60);
+        await service.SyncAsync(AchievementTrigger.Look, CancellationToken.None);
+
+        Assert.Contains(new AchievementEntry(3246, "2026-11-28"), _api.AchievementPushes[2].Achievements);
+    }
+
+    [Fact]
+    public async Task Without_the_list_what_was_sent_goes_again()
+    {
+        _records[TestData.ExampleHash] = new AchievementRecord { Day = "2026-11-28", FullDay = "2026-11-28", Sent = [1, 2, 3] };
+        using var service = Service(); // a record from before the unknown ids were kept: once more
+
+        var report = await service.SyncAsync(AchievementTrigger.Look, CancellationToken.None);
+
+        Assert.Equal(AchievementOutcome.Sent, report.Outcome);
+        Assert.False(report.Full);
+        Assert.Equal([1, 2, 3], _api.AchievementPushes[0].Achievements.Select(e => e.Id));
+        Assert.Equal(string.Empty, _records[TestData.ExampleHash].UnknownAt);
+    }
+
+    [Fact]
     public void Jobs_are_named_by_the_job_and_a_class_only_without_one()
     {
         ClassJobRow[] rows =

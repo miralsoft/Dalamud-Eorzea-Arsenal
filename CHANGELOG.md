@@ -185,7 +185,9 @@ Built in `release/v1.3.0`; the date is set when it ships. Requires server 1.5.
   achievement earned while playing (the log line, the logged-in character only) carries its UTC day. The
   first look of a day reports with the levels; after that only what is new or a level-up, at most every five
   minutes. Part of the gear sync, no switch of its own; a 404 waits for the next gear sync, a 429 for
-  `Retry-After`, a 401 or 403 stops it until another key. A new pairing reports everything again.
+  `Retry-After`, a 401 or 403 stops it until another key. A new pairing reports everything again. An answer
+  with `unknown` ids (the server's game data behind a patch) sends everything again an hour later, with the
+  days of those earned, until the server knows all of it.
 - **Closing a shop or an exchange syncs** the inventory and the currencies (`InventoryTrigger.Shop`): gil
   shops, currency and item exchanges, the Grand Company, collectables, the marketboard and hand-ins. Not
   held back by the 15-minute auto interval, but only what changed is sent, and several shops in a row make

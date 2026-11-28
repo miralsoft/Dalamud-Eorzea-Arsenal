@@ -86,7 +86,8 @@ public readonly record struct AchievementReport(
 /// </para>
 /// <para>
 /// The answers follow the contract: a 404 waits for the next gear sync and sends once more after it, never
-/// in a loop; a 429 waits for <c>Retry-After</c>; a 401 or 403 stops until another key is connected.
+/// in a loop; a 429 waits for <c>Retry-After</c>; a 401 or 403 stops until another key is connected. A 200
+/// with <c>unknown</c> above 0 sends everything again an hour later, until the server knows all of it.
 /// </para>
 /// <para>Single in-flight (P11): requests that arrive during a send coalesce into one more run.</para>
 /// </remarks>
@@ -156,6 +157,12 @@ public sealed class AchievementSyncService : IDisposable
 
     /// <summary>How long a 429 without <c>Retry-After</c> holds every report (default one hour).</summary>
     public TimeSpan RateLimitWait { get; set; } = TimeSpan.FromHours(1);
+
+    /// <summary>
+    /// How long after an answer with unknown ids everything sent goes again (default one hour): the server
+    /// counts ids of a patch it has not read yet as unknown and keeps nothing of them.
+    /// </summary>
+    public TimeSpan UnknownRetryInterval { get; set; } = TimeSpan.FromHours(1);
 
     /// <summary>
     /// Asks for an attempt. Returns at once; the game is read and the report sent in the background.
@@ -335,12 +342,20 @@ public sealed class AchievementSyncService : IDisposable
 
             known.UnionWith(days.Keys);
 
+            // The server did not know some of what it took (its game data behind a patch): everything sent goes
+            // again an hour later, until it knows all of it.
+            var again = record.Sent.Count > 0 && UnknownRetryDue(record, now);
+            if (again)
+            {
+                known.UnionWith(record.Sent);
+            }
+
             var levels = CleanLevels(snapshot.Levels);
             var levelsPrint = LevelsPrint(levels);
-            var full = snapshot.ListLoaded && known.Count > 0 && !string.Equals(record.FullDay, today, StringComparison.Ordinal);
+            var full = snapshot.ListLoaded && known.Count > 0 && (again || !string.Equals(record.FullDay, today, StringComparison.Ordinal));
             var daily = !string.Equals(record.Day, today, StringComparison.Ordinal);
             var levelsChanged = levels.Count > 0 && !string.Equals(record.Levels, levelsPrint, StringComparison.Ordinal);
-            List<int> ids = full || daily ? [.. known] : [.. known.Where(id => !sent.Contains(id))];
+            List<int> ids = full || daily || again ? [.. known] : [.. known.Where(id => !sent.Contains(id))];
 
             if (ids.Count == 0 && levels.Count == 0)
             {
@@ -375,7 +390,7 @@ public sealed class AchievementSyncService : IDisposable
                 .Take(AchievementProtocol.MaxPerCall)
                 .Select(id => new AchievementEntry(id, days.TryGetValue(id, out var day) ? day : null))
                 .ToList();
-            plan = new Plan(entries, levels, levelsPrint, full && entries.Count == ids.Count, today, daily);
+            plan = new Plan(entries, levels, levelsPrint, full && entries.Count == ids.Count, today, daily, again, now);
         }
 
         var request = new AchievementsRequest
@@ -457,8 +472,15 @@ public sealed class AchievementSyncService : IDisposable
                     record.Levels = plan.LevelsPrint;
                 }
 
+                // Ids the server does not know yet: everything goes again an hour after this report.
+                record.UnknownAt = (data?.Unknown ?? 0) > 0
+                    ? plan.SentAt.ToString("o", CultureInfo.InvariantCulture)
+                    : string.Empty;
+
                 records[cid] = record;
-                if (_days.TryGetValue(cid, out var days))
+
+                // A day stays while the server may not have kept the id, so the hour's retry carries it too.
+                if ((data?.Unknown ?? 0) == 0 && _days.TryGetValue(cid, out var days))
                 {
                     foreach (var entry in plan.Entries)
                     {
@@ -471,7 +493,8 @@ public sealed class AchievementSyncService : IDisposable
 
             _persist();
             _directory?.Record(cid, data?.CharacterId);
-            var what = plan.Full ? "the full list" : plan.Daily ? "the day's report" : "the changes";
+            var what = (plan.Full ? "the full list" : plan.Daily ? "the day's report" : plan.Again ? "everything sent" : "the changes") +
+                (plan.Again ? " again for ids the server did not know" : string.Empty);
             var dated = plan.Entries.Count(e => e.Day is not null);
             _log.Info($"Achievement report: {what}, {plan.Entries.Count} sent ({dated} with a day), {plan.Levels.Count} level(s); " +
                 $"the server holds {data?.Achievements ?? 0}, {data?.New ?? 0} new, {data?.Unknown ?? 0} unknown, " +
@@ -612,11 +635,26 @@ public sealed class AchievementSyncService : IDisposable
         _cts.Dispose();
     }
 
+    /// <summary>
+    /// Whether everything sent goes again: an hour after a report the server answered with unknown ids, and once
+    /// for a record from before this was kept (<see cref="AchievementRecord.UnknownAt"/> <see langword="null"/>).
+    /// </summary>
+    private bool UnknownRetryDue(AchievementRecord record, DateTimeOffset now) =>
+        record.UnknownAt switch
+        {
+            null => true,
+            "" => false,
+            var at => !DateTimeOffset.TryParse(at, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out var when) ||
+                now - when >= UnknownRetryInterval,
+        };
+
     private sealed record Plan(
         List<AchievementEntry> Entries,
         SortedDictionary<string, int> Levels,
         string LevelsPrint,
         bool Full,
         string Today,
-        bool Daily);
+        bool Daily,
+        bool Again,
+        DateTimeOffset SentAt);
 }

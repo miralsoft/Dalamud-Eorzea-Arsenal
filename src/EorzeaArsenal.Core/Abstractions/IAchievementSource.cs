@@ -47,4 +47,11 @@ public sealed class AchievementRecord
 
     /// <summary>The levels as last taken, <c>PLD:100,WHM:92</c>; a difference is a level-up to report.</summary>
     public string Levels { get; set; } = string.Empty;
+
+    /// <summary>
+    /// When the server last answered with ids it does not know (round-trip UTC); everything sent goes again an hour
+    /// later. Empty when it knew all of them; <see langword="null"/> for a record from before this was kept, which
+    /// sends everything once more.
+    /// </summary>
+    public string? UnknownAt { get; set; }
 }

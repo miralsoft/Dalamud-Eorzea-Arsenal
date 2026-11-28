@@ -97,8 +97,9 @@ server: `character.world` is always the home world (`IPlayerState.HomeWorld`), t
 Lodestone id. On dev 2026-11-28: the game holds nothing before the window is opened (not even the last
 five); after it, the full list (1740) went up, which the server counted as unknown (its game data not
 imported yet); the levels went up with the client's German letters first, fixed to the English sheet, and
-then all 34 were taken. Still to check: the full list kept after the server's import (the next day's full
-report sends it again), and the log line's id (LogMessage 952, first number) when one is earned.
+then all 34 were taken. The log line's id is right (3246 earned, sent with its day). Decided with the
+operator: an answer with `unknown` ids sends everything again an hour later; after the server's import the
+retry went through, the server holds 1741, 0 unknown, and ticked 29 relic stages. Achievements done.
 Next: the release, PR into main,
 merge and tag in one sitting, the release-note date set to that day.
 
