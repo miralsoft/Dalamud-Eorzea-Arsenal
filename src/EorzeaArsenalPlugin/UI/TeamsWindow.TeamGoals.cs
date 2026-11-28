@@ -17,6 +17,13 @@ public sealed partial class TeamsWindow
 {
     private void DrawTeamGoalBoard(TeamSummary team, string language)
     {
+        // Written elsewhere: read again, keeping what is shown until the new answer is there.
+        if (_teamGoalsChanged)
+        {
+            _teamGoalsChanged = false;
+            _teamGoalsSlot.Reset();
+        }
+
         Ensure(_teamGoalsSlot, $"{team.Id.ToString(CultureInfo.InvariantCulture)}|{language}", ct => _goals.ReadTeamGoalsAsync(team.Id, language, ct));
         if (_teamGoalsSlot.Loading && _teamGoalsSlot.Value is null)
         {
@@ -193,6 +200,13 @@ public sealed partial class TeamsWindow
         });
     }
 
+    /// <summary>A team's goals were written (off the UI thread): the board reads them again when next drawn.</summary>
+    private void OnTeamGoalsChanged(long teamId) => _teamGoalsChanged = true;
+
     /// <inheritdoc />
-    public void Dispose() => _teamGoalWidgets.Dispose();
+    public void Dispose()
+    {
+        _goals.TeamGoalsChanged -= OnTeamGoalsChanged;
+        _teamGoalWidgets.Dispose();
+    }
 }

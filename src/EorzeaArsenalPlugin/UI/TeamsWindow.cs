@@ -72,6 +72,9 @@ public sealed partial class TeamsWindow : Window, IDisposable
     // The goals of the team (team-goals) name members and characters too: memory only.
     private readonly Slot<TeamGoalsResponse> _teamGoalsSlot = new();
     private readonly GoalsService _goals;
+
+    // A team's goals were written elsewhere (the context menu, the goals view): read them again when drawn.
+    private volatile bool _teamGoalsChanged;
     private readonly Func<IReadOnlySet<long>> _ownCharacters;
     private readonly TeamGoalWidgets _teamGoalWidgets;
 
@@ -167,6 +170,7 @@ public sealed partial class TeamsWindow : Window, IDisposable
     {
         _hasFeature = hasFeature;
         _goals = goals;
+        _goals.TeamGoalsChanged += OnTeamGoalsChanged;
         _ownCharacters = ownCharacters;
         _teamGoalWidgets = new TeamGoalWidgets(localizer, goals, AppUrl, OpenExternal, log);
         _timesView = new TimesView(localizer, teams, waiting, hasFeature, path => OpenApp(path), log);

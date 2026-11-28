@@ -66,6 +66,12 @@ public sealed class GoalsService
         }
     }
 
+    /// <summary>
+    /// Raised after a write to a team's goals (a goal set, an answer), with the team's id, whatever the answer;
+    /// on the thread of the write. A view of that team's goals reads them again.
+    /// </summary>
+    public event Action<long>? TeamGoalsChanged;
+
     /// <summary>Marks the goals as out of date: the view opened, or a sync of the character went through.</summary>
     public void Invalidate()
     {
@@ -323,7 +329,7 @@ public sealed class GoalsService
         }
 
         var result = await _api.AddTeamGoalAsync(key, teamId, new TeamGoalAddRequest { ItemId = itemId }, language, ct).ConfigureAwait(false);
-        AfterTeamWrite(result, "Team goal set");
+        AfterTeamWrite(teamId, result, "Team goal set");
         return result;
     }
 
@@ -350,11 +356,11 @@ public sealed class GoalsService
             ? new TeamGoalMarkRequest { CharacterId = character, Mark = mark }
             : new TeamGoalMarkRequest { RosterEntryId = participant.RosterEntryId, Mark = mark };
         var result = await _api.MarkTeamGoalAsync(key, teamId, goalId, request, language, ct).ConfigureAwait(false);
-        AfterTeamWrite(result, $"Team goal answer '{mark ?? "none"}'");
+        AfterTeamWrite(teamId, result, $"Team goal answer '{mark ?? "none"}'");
         return result;
     }
 
-    private void AfterTeamWrite(ApiResult<TeamGoalsResponse> result, string what)
+    private void AfterTeamWrite(long teamId, ApiResult<TeamGoalsResponse> result, string what)
     {
         if (result.IsSuccess)
         {
@@ -368,6 +374,16 @@ public sealed class GoalsService
         // Whatever the answer, what was read of the own goals may be out of date now: a write changed the
         // character's state, a 403 took a right away, a 409 met a goal that was closed meanwhile.
         Invalidate();
+
+        // And a view of that team's goals open elsewhere reads again (a goal set from the context menu).
+        try
+        {
+            TeamGoalsChanged?.Invoke(teamId);
+        }
+        catch (Exception ex)
+        {
+            _log.Error($"Team goals change handler failed: {ex.GetType().Name}.");
+        }
     }
 
     private void Failed(ApiError? error, string what)
