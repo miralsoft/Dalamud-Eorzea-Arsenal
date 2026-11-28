@@ -599,7 +599,10 @@ public sealed class ConfigWindow : Window, IDisposable
         // its window was opened, and the plugin never asks the game server for it.
         if (_achievementsNeedWindow())
         {
-            ImGui.TextColored(Yellow, T(LocKeys.AchievementsOpenWindow));
+            using (ImRaii.PushColor(ImGuiCol.Text, Yellow))
+            {
+                ImGui.TextWrapped(T(LocKeys.AchievementsOpenWindow));
+            }
         }
 
         // The two reports of server 1.5, drops and spots, behind one switch, off by default.

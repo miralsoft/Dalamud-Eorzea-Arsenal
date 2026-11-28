@@ -183,7 +183,7 @@ public sealed class AchievementSyncServiceTests
     public async Task Levels_the_server_does_not_take_are_left_out()
     {
         _source.Recent = [10];
-        _source.Levels = new Dictionary<string, int> { ["pld"] = 100, ["XX"] = 50, ["WHM"] = 0, ["BLM"] = 201 };
+        _source.Levels = new Dictionary<string, int> { ["pld"] = 100, ["XX"] = 50, ["GÄR"] = 100, ["WHM"] = 0, ["BLM"] = 201 };
         using var service = Service();
 
         await service.SyncAsync(AchievementTrigger.Look, CancellationToken.None);

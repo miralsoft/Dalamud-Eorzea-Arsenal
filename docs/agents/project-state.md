@@ -94,8 +94,11 @@ To check in the game. Then the achievements and job levels (`achievements`, cont
 loaded and never requests the list from the game server (the settings ask to open the window once), and
 a level-up is reported too, within the five-minute spacing. The day is the UTC day. Answered for the
 server: `character.world` is always the home world (`IPlayerState.HomeWorld`), the plugin knows no
-Lodestone id. Not on dev yet (the server branch `feat/lodestone-achievements` still has to be merged and
-deployed); to check in the game then, including the log line's id (LogMessage 952, first number).
+Lodestone id. On dev 2026-11-28: the game holds nothing before the window is opened (not even the last
+five); after it, the full list (1740) went up, which the server counted as unknown (its game data not
+imported yet); the levels went up with the client's German letters first, fixed to the English sheet, and
+then all 34 were taken. Still to check: the full list kept after the server's import (the next day's full
+report sends it again), and the log line's id (LogMessage 952, first number) when one is earned.
 Next: the release, PR into main,
 merge and tag in one sitting, the release-note date set to that day.
 

@@ -1,3 +1,4 @@
+using Dalamud.Game;
 using Dalamud.Plugin.Services;
 using EorzeaArsenal.Abstractions;
 using EorzeaArsenal.Gear;
@@ -26,6 +27,7 @@ public sealed class GameAchievementSource : IAchievementSource
     private readonly ILog _log;
     private IReadOnlyList<(string Abbreviation, int ExpArrayIndex)>? _jobs;
     private uint _lastAchievementId;
+    private string? _lastSeen;
 
     /// <summary>Creates the source.</summary>
     /// <param name="clientState">Login state.</param>
@@ -106,6 +108,14 @@ public sealed class GameAchievementSource : IAchievementSource
                 }
             }
 
+            // What the game holds, once per change: tells in the log whether opening the window loaded the list.
+            var seen = $"state {achievement->State}, list {(loaded ? "loaded" : "not loaded")}, {completed.Count} earned, {recent.Count} recent, {levels.Count} level(s)";
+            if (!string.Equals(seen, _lastSeen, StringComparison.Ordinal))
+            {
+                _lastSeen = seen;
+                _log.Info($"Achievements in the game: {seen}.");
+            }
+
             return new AchievementSnapshot(character, loaded, completed, recent, levels);
         }
         catch (Exception ex)
@@ -132,7 +142,9 @@ public sealed class GameAchievementSource : IAchievementSource
     /// <summary>The jobs to report and where each level is held, read once from the job sheet.</summary>
     private IReadOnlyList<(string Abbreviation, int ExpArrayIndex)> Jobs()
     {
-        if (_jobs is null && _data.GetExcelSheet<LuminaClassJob>() is { } sheet)
+        // The English sheet: the contract names jobs by the game's English letters (PLD, WHM), and a German
+        // client's own sheet says PLA and WMA.
+        if (_jobs is null && _data.GetExcelSheet<LuminaClassJob>(ClientLanguage.English) is { } sheet)
         {
             _jobs = JobLevelPicker.Pick(sheet.Select(row => new ClassJobRow(row.Abbreviation.ExtractText(), row.ExpArrayIndex, row.JobIndex)));
         }

@@ -475,7 +475,7 @@ public sealed class AchievementSyncService : IDisposable
             var dated = plan.Entries.Count(e => e.Day is not null);
             _log.Info($"Achievement report: {what}, {plan.Entries.Count} sent ({dated} with a day), {plan.Levels.Count} level(s); " +
                 $"the server holds {data?.Achievements ?? 0}, {data?.New ?? 0} new, {data?.Unknown ?? 0} unknown, " +
-                $"{data?.RelicStages ?? 0} relic stage(s) ({trigger}).");
+                $"took {data?.Levels ?? 0} level(s), {data?.RelicStages ?? 0} relic stage(s) ({trigger}).");
             return new AchievementReport(AchievementOutcome.Sent, data, plan.Full);
         }
 
@@ -537,13 +537,13 @@ public sealed class AchievementSyncService : IDisposable
         }
     }
 
-    /// <summary>Only three-letter jobs within the server's range, upper case.</summary>
+    /// <summary>Only three-letter jobs in plain letters (the English abbreviations) within the server's range, upper case.</summary>
     private static SortedDictionary<string, int> CleanLevels(IReadOnlyDictionary<string, int> levels)
     {
         var clean = new SortedDictionary<string, int>(StringComparer.Ordinal);
         foreach (var (job, level) in levels)
         {
-            if (job is { Length: 3 } && level is >= AchievementProtocol.MinLevel and <= AchievementProtocol.MaxLevel)
+            if (job is { Length: 3 } && job.All(char.IsAsciiLetter) && level is >= AchievementProtocol.MinLevel and <= AchievementProtocol.MaxLevel)
             {
                 clean[job.ToUpperInvariant()] = level;
             }
