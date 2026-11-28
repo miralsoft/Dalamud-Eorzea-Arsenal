@@ -2329,6 +2329,9 @@ public static class LocKeys
     /// <summary>Why the button is greyed after a full sync.</summary>
     public const string CollectionSyncAgainWait = "config.collection.syncagain.wait";
 
+    /// <summary>Settings: the game holds the full list of achievements only after its window was opened once.</summary>
+    public const string AchievementsOpenWindow = "config.achievements.openwindow";
+
     /// <summary>The goals view, in the menu and as its title.</summary>
     public const string GoalOpen = "goals.open";
 

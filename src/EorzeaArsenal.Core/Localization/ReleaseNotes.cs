@@ -136,6 +136,11 @@ public static class ReleaseNotes
                 "Teamziele im Spiel: Du siehst die Ziele deiner Teams und wer sie schon hat, antwortest mit \"Habe ich schon\" oder \"Kein Interesse\" und legst neue per Rechtsklick fest.",
                 "Team goals in game: you see your teams' goals and who has them already, answer with \"Have it already\" or \"No interest\" and set new ones by right-click."),
             new ReleaseNoteItem(
+                ReleaseNoteKind.Added,
+                "achievements-and-levels",
+                "Errungenschaften: Deine Errungenschaften und Joblevel werden mit deinem Gear übertragen.",
+                "Achievements: your achievements and job levels are sent along with your gear."),
+            new ReleaseNoteItem(
                 ReleaseNoteKind.Improved,
                 "current-after-shopping",
                 "Aktuell nach dem Einkauf: Schließt du einen Händler oder Tausch, werden dein Besitz und deine Währungen gleich übertragen.",

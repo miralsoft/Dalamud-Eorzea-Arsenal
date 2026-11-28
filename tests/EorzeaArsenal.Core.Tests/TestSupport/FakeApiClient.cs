@@ -642,6 +642,25 @@ public sealed class FakeApiClient : IApiClient
         : results.Count == 1 ? results.Peek()
         : ApiResult<ReportAck>.Ok(new ReportAck { Accepted = count });
 
+    /// <summary>Each achievement report passed to <see cref="PutAchievementsAsync"/>, in call order.</summary>
+    public List<AchievementsRequest> AchievementPushes { get; } = [];
+
+    /// <summary>Results of <see cref="PutAchievementsAsync"/>, one per call; the last one repeats. Empty: ok.</summary>
+    public Queue<ApiResult<AchievementsResponse>> AchievementResults { get; } = new();
+
+    /// <inheritdoc />
+    public Task<ApiResult<AchievementsResponse>> PutAchievementsAsync(string apiKey, AchievementsRequest request, CancellationToken ct)
+    {
+        AchievementPushes.Add(request);
+        var result = AchievementResults.Count > 1 ? AchievementResults.Dequeue()
+            : AchievementResults.Count == 1 ? AchievementResults.Peek()
+            : ApiResult<AchievementsResponse>.Ok(new AchievementsResponse
+            {
+                Data = new AchievementsResult { CharacterId = "1234", Achievements = request.Achievements.Count, New = request.Achievements.Count, Levels = request.Levels?.Count ?? 0 },
+            });
+        return Task.FromResult(result);
+    }
+
     /// <summary>Each unlock report passed to <see cref="PutUnlocksAsync"/>, in call order.</summary>
     public List<UnlocksRequest> UnlockPushes { get; } = [];
 

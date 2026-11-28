@@ -39,6 +39,7 @@ public sealed class ConfigWindow : Window, IDisposable
     private readonly Func<bool> _collectionOffered;
     private readonly Action _syncCollectionAgain;
     private readonly Func<bool> _collectionJustSynced;
+    private readonly Func<bool> _achievementsNeedWindow;
 
     private string _baseUrl;
     private string _webAppUrl;
@@ -67,6 +68,10 @@ public sealed class ConfigWindow : Window, IDisposable
     /// <param name="collectionOffered">Whether the server takes the collection (<c>unlock-collection</c>).</param>
     /// <param name="syncCollectionAgain">Sends every kind of the collection in full, for the button.</param>
     /// <param name="collectionJustSynced">Whether a full sync went through a few minutes ago, which greys the button.</param>
+    /// <param name="achievementsNeedWindow">
+    /// Whether the achievement report is on and the game's full list has never gone up for the character, which
+    /// asks to open the achievement window once.
+    /// </param>
     public ConfigWindow(
         PluginConfig config,
         ConfigStore store,
@@ -79,10 +84,12 @@ public sealed class ConfigWindow : Window, IDisposable
         Func<string> hostLanguage,
         Func<bool> collectionOffered,
         Action syncCollectionAgain,
-        Func<bool> collectionJustSynced)
+        Func<bool> collectionJustSynced,
+        Func<bool> achievementsNeedWindow)
         : base("Eorzea Arsenal###EorzeaArsenalConfig")
     {
         _collectionOffered = collectionOffered;
+        _achievementsNeedWindow = achievementsNeedWindow;
         _syncCollectionAgain = syncCollectionAgain;
         _collectionJustSynced = collectionJustSynced;
         _config = config;
@@ -587,6 +594,13 @@ public sealed class ConfigWindow : Window, IDisposable
         }
 
         Help(T(LocKeys.SyncCurrenciesHint));
+
+        // The achievements go with the gear sync and have no switch; the game holds their full list only after
+        // its window was opened, and the plugin never asks the game server for it.
+        if (_achievementsNeedWindow())
+        {
+            ImGui.TextColored(Yellow, T(LocKeys.AchievementsOpenWindow));
+        }
 
         // The two reports of server 1.5, drops and spots, behind one switch, off by default.
         var shareReports = _config.ShareReports;

@@ -241,6 +241,21 @@
       }
     },
     {
+      "id": "achievements-and-levels",
+      "version": "1.3.0",
+      "date": "2026-11-22",
+      "kind": "feature",
+      "source": "plugin",
+      "de": {
+        "title": "Errungenschaften",
+        "body": "<p>Deine Errungenschaften und Joblevel werden mit deinem Gear übertragen.</p>"
+      },
+      "en": {
+        "title": "Achievements",
+        "body": "<p>Your achievements and job levels are sent along with your gear.</p>"
+      }
+    },
+    {
       "id": "current-after-shopping",
       "version": "1.3.0",
       "date": "2026-11-22",

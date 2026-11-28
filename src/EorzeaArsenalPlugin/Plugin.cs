@@ -34,6 +34,9 @@ public sealed class Plugin : IDalamudPlugin
     private const string CommandName = "/xivarsenal";
     private const string ChatPrefix = "[Eorzea Arsenal] ";
 
+    /// <summary>The <c>LogMessage</c> row "… earned the achievement …", for the logged-in character and others alike.</summary>
+    private const uint AchievementLogMessageId = 952;
+
     private readonly IDalamudPluginInterface _pluginInterface;
     private readonly ICommandManager _commandManager;
     private readonly IClientState _clientState;
@@ -65,6 +68,7 @@ public sealed class Plugin : IDalamudPlugin
     private readonly CurrencySyncService _currencySync;
     private readonly UnlockSyncService _unlockSync;
     private readonly CollectionSyncService _collectionSync;
+    private readonly AchievementSyncService _achievementSync;
     private readonly IUnlockState _unlockState;
     private readonly ReportUploader<DropReport> _dropUploader;
     private readonly GameDropWatcher _dropWatcher;
@@ -357,6 +361,10 @@ public sealed class Plugin : IDalamudPlugin
         _unlockSync.Budget = unlockBudget;
         _collectionSync.Budget = unlockBudget;
         _unlockState.Unlock += OnUnlocked;
+        _achievementSync = new AchievementSyncService(
+            new GameAchievementSource(clientState, playerState, framework, dataManager, _log), api, _store, new SystemClock(),
+            () => _config.AchievementRecords, Save, _log, _characterDirectory);
+        _chatGui.LogMessage += OnLogMessage;
         _dropUploader = new ReportUploader<DropReport>(
             "drop",
             (key, batch, ct) => GameVersion() is { } version
@@ -486,7 +494,8 @@ public sealed class Plugin : IDalamudPlugin
         _configWindow = new ConfigWindow(_config, _store, _localizer, _connection, api, _keyScopes, _log, Save, () => Localizer.Nearest(_pluginInterface.UiLanguage),
             CollectionOffered,
             () => { if (CollectionActive() && !_collectionSync.FullSyncedWithin(CollectionFullPause)) { _collectionSync.Request(CollectionTrigger.Full); } },
-            () => _collectionSync.FullSyncedWithin(CollectionFullPause));
+            () => _collectionSync.FullSyncedWithin(CollectionFullPause),
+            AchievementsNeedWindow);
         _bisTooltip = new BisTooltip(_config, _localizer, gameGui, _bisService, _gearSource, _obtainService, _worldActions, _holdingsService, _log,
             itemId => GoalsOffered() ? GoalHints.For(_goalsService.Mine, itemId, _localizer) : []);
         _gameTooltipBis = new GameTooltipBis(addonLifecycle, _config, _bisTooltip, _log);
@@ -604,6 +613,8 @@ public sealed class Plugin : IDalamudPlugin
         _unlockState.Unlock -= OnUnlocked;
         _unlockSync.Dispose();
         _collectionSync.Dispose();
+        _chatGui.LogMessage -= OnLogMessage;
+        _achievementSync.Dispose();
         _relicWindow.Dispose();
         _goalMenu.Dispose();
         _goalsWindow.Dispose();
@@ -1521,6 +1532,71 @@ public sealed class Plugin : IDalamudPlugin
         }
     }
 
+    /// <summary>
+    /// Whether achievements and job levels are reported now (server 1.5, <c>achievements</c>). They go with the
+    /// gear sync, as the contract asks: no switch of their own, and the sync turned off stops them.
+    /// </summary>
+    private bool AchievementsActive() =>
+        _config is { Enabled: true, TosAccepted: true } && _store.HasKey && _features.Has(FeatureNames.Achievements) && CurrentCharacterAllowed();
+
+    /// <summary>
+    /// Asks the achievement report for an attempt. A look or an earned achievement is a send nobody asked for at
+    /// that moment, so like the currency look it follows the "when" switches; after a gear sync it always may.
+    /// </summary>
+    /// <param name="trigger">What asked.</param>
+    private void RequestAchievementSync(AchievementTrigger trigger)
+    {
+        if (!AchievementsActive())
+        {
+            return;
+        }
+
+        if (trigger != AchievementTrigger.AfterGearSync && !(_config.PushOnLogin || _config.AutoPush || _config.PushOnGearsetChange))
+        {
+            return;
+        }
+
+        _achievementSync.Request(trigger);
+    }
+
+    /// <summary>The settings' hint: on, and the game's full list has never gone up for the logged-in character.</summary>
+    private bool AchievementsNeedWindow() =>
+        AchievementsActive() && _currentCidHash is { Length: > 0 } cid && _achievementSync.NeedsWindow(cid);
+
+    /// <summary>
+    /// The game's log line "… earned the achievement …" (<see cref="AchievementLogMessageId"/>). Only the
+    /// logged-in character's own counts: the same line names party members who earn one. Its first number is
+    /// the achievement; the report keeps it with today's day.
+    /// </summary>
+    private void OnLogMessage(Dalamud.Game.Chat.ILogMessage message)
+    {
+        try
+        {
+            if (message.LogMessageId != AchievementLogMessageId || !AchievementsActive())
+            {
+                return;
+            }
+
+            var source = message.SourceEntity;
+            var own = source is null ||
+                (source.IsPlayer && string.Equals(source.Name.ExtractText(), _playerState.CharacterName, StringComparison.Ordinal) &&
+                 source.HomeWorldId == _playerState.HomeWorld.RowId);
+            if (!own)
+            {
+                return;
+            }
+
+            var id = message.TryGetIntParameter(0, out var number) && number > 0 ? number : 0;
+            _log.Info(id > 0 ? $"Achievement earned: {id}." : "Achievement earned (the log line named no id).");
+            _achievementSync.NoteEarned(id);
+            RequestAchievementSync(AchievementTrigger.Earned);
+        }
+        catch (Exception ex)
+        {
+            _log.Error($"Reading the achievement log line failed: {ex.GetType().Name}.");
+        }
+    }
+
     /// <summary>Whether the server takes the collection: the goals and <c>unlock-collection</c>.</summary>
     private bool CollectionOffered() => _features.Has(FeatureNames.Goals) && _features.Has(FeatureNames.UnlockCollection);
 
@@ -1688,6 +1764,7 @@ public sealed class Plugin : IDalamudPlugin
         _currencySync.StartSession();
         _unlockSync.StartSession();
         _collectionSync.StartSession();
+        _achievementSync.StartSession();
         _inventorySource.StartSession();
         _log.Info("New game session (logged in).");
 
@@ -1801,6 +1878,10 @@ public sealed class Plugin : IDalamudPlugin
             _nextCurrencyTicks = now + 60_000;
             RequestCurrencySync(CurrencyTrigger.Change);
 
+            // The achievements' look: a new day, the list just loaded, a level-up or one earned; the service
+            // reports only when one of these is there, at most once every five minutes.
+            RequestAchievementSync(AchievementTrigger.Look);
+
             // What waits in the teams, for the count on the Teams entry: once a minute, as the site asks.
             if (_config.SyncTeams && _store.HasKey && _features.Has(FeatureNames.TeamAvailability))
             {
@@ -1878,6 +1959,9 @@ public sealed class Plugin : IDalamudPlugin
 
                 // A new pairing: every character gets a first full sync of its collection again.
                 _collectionSync.ForgetLocalState();
+
+                // And reports every achievement again, as the contract asks after pairing.
+                _achievementSync.ForgetLocalState();
 
                 // The goals are the account's too.
                 _goalsService.Forget();
@@ -2282,6 +2366,7 @@ public sealed class Plugin : IDalamudPlugin
             // A gear sync went through, which is also what a currency 404 waits for.
             RequestCurrencySync(CurrencyTrigger.AfterGearSync);
             RequestUnlockSync(UnlockTrigger.AfterGearSync);
+            RequestAchievementSync(AchievementTrigger.AfterGearSync);
             if (CollectionActive())
             {
                 _collectionSync.Request(CollectionTrigger.AfterGearSync);

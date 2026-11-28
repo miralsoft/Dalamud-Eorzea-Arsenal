@@ -410,6 +410,10 @@ public sealed class ApiClient : IApiClient
         GetAsync<TeamPulseResponse>($"/teams/{teamId}/pulse", apiKey, ct);
 
     /// <inheritdoc />
+    public Task<ApiResult<AchievementsResponse>> PutAchievementsAsync(string apiKey, AchievementsRequest request, CancellationToken ct) =>
+        SendJsonAsync<AchievementsRequest, AchievementsResponse>(HttpMethod.Put, "/me/achievements", apiKey, request, ct);
+
+    /// <inheritdoc />
     public Task<ApiResult<UnlocksResult>> PutUnlocksAsync(string apiKey, UnlocksRequest request, CancellationToken ct) =>
         SendJsonAsync<UnlocksRequest, UnlocksResult>(HttpMethod.Put, "/me/unlocks", apiKey, request, ct);
 

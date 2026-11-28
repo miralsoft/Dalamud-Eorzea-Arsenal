@@ -301,6 +301,16 @@ public interface IApiClient
     /// <returns>The stored row count, or a classified error (404: sync gear first; 429: wait an hour).</returns>
     Task<ApiResult<CurrencyStockResult>> PushCurrenciesAsync(string apiKey, CurrencyStockRequest request, CancellationToken ct);
 
+    /// <summary>
+    /// Reports the character's earned achievements and job levels via <c>PUT /me/achievements</c> (server 1.5,
+    /// feature <c>achievements</c>, <c>characters:write</c>). Only adds; the server works out the consequences.
+    /// </summary>
+    /// <param name="apiKey">The API key.</param>
+    /// <param name="request">The achievements and levels.</param>
+    /// <param name="ct">Cancellation token.</param>
+    /// <returns>What the server kept, or a classified error (404: sync gear first; 429: wait for Retry-After).</returns>
+    Task<ApiResult<AchievementsResponse>> PutAchievementsAsync(string apiKey, AchievementsRequest request, CancellationToken ct);
+
     /// <summary>Reports the learned unlocks of goal items via <c>PUT /me/unlocks</c> (server 1.5, <c>inventory:write</c>).</summary>
     /// <param name="apiKey">The API key.</param>
     /// <param name="request">What was looked at and what of it is learned.</param>

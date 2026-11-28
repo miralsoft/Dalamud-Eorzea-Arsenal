@@ -89,7 +89,14 @@ team tab with the answers (`TeamGoalRules`: own characters, the same player's ot
 `user_id`, everybody with `may_manage`), "Als Teamziel festlegen" in the context menu; decided with the
 operator: any item but gil and currencies, teams that have it already left out, a submenu for several teams,
 "Habe ich schon" on a goal to learn after a second click, the team's goal in the tooltip, the duty as a link.
-To check in the game. Next: the release, PR into main,
+To check in the game. Then the achievements and job levels (`achievements`, contract-achievements.md,
+`AchievementSyncService`): decided with the operator 2026-11-28, the plugin only reads what the game has
+loaded and never requests the list from the game server (the settings ask to open the window once), and
+a level-up is reported too, within the five-minute spacing. The day is the UTC day. Answered for the
+server: `character.world` is always the home world (`IPlayerState.HomeWorld`), the plugin knows no
+Lodestone id. Not on dev yet (the server branch `feat/lodestone-achievements` still has to be merged and
+deployed); to check in the game then, including the log line's id (LogMessage 952, first number).
+Next: the release, PR into main,
 merge and tag in one sitting, the release-note date set to that day.
 
 The foundation moved from the 3.3.0 this repository was audited against to 5.3.0. The Dalamud profile

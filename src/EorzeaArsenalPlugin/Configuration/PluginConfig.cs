@@ -142,6 +142,9 @@ public sealed class PluginConfig : IPluginConfiguration
     /// <summary>What this machine remembers of the collection per character (cid_hash) and kind.</summary>
     public Dictionary<string, Dictionary<string, CollectionKindRecord>> CollectionRecords { get; set; } = [];
 
+    /// <summary>What this machine remembers of the achievement reports per character (cid_hash).</summary>
+    public Dictionary<string, AchievementRecord> AchievementRecords { get; set; } = [];
+
     /// <summary>Drops collected and not sent yet, kept on disk so a crash loses nothing.</summary>
     public List<DropReport> PendingDropReports { get; set; } = [];
 

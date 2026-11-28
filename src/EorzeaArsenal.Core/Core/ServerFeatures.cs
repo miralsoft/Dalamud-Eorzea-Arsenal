@@ -47,6 +47,12 @@ public static class FeatureNames
     /// <c>GET /teams/{id}/team-goals</c>, setting one and answering for a character. Own goals are shown per team.
     /// </summary>
     public const string TeamGoals = "team-goals";
+
+    /// <summary>
+    /// Achievements and job levels from the game: <c>PUT /me/achievements</c>. The server ticks relic stages and
+    /// marks rewards waiting at the counter from them.
+    /// </summary>
+    public const string Achievements = "achievements";
 }
 
 /// <summary>

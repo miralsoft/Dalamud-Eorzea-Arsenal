@@ -176,6 +176,15 @@ Built in `release/v1.3.0`; the date is set when it ships. Requires server 1.5.
   shows a lock, never a 0. `shared` is gone: which teams see an own goal is the website's. "Zum Sammeln"
   shows only for an item to learn, here, on own goals and in the tooltip: the server sends `collect` for
   everything that unlocks nothing, where it says nothing; such a goal of a team names "Je Charakter: 6".
+- **Achievements and job levels** (`contract-achievements.md`; where the server lists `achievements`):
+  `PUT /me/achievements` with the earned achievement ids and the level per job (`PLD`, not `GLA`; crafters
+  and gatherers as they are). The game holds the full list only after its window was opened; the plugin never
+  asks the game server for it, sends the full list once a day when the game has it, and until then the
+  settings say to open the window once. Without it, the last achievements the game saw earned go up. An
+  achievement earned while playing (the log line, the logged-in character only) carries its UTC day. The
+  first look of a day reports with the levels; after that only what is new or a level-up, at most every five
+  minutes. Part of the gear sync, no switch of its own; a 404 waits for the next gear sync, a 429 for
+  `Retry-After`, a 401 or 403 stops it until another key. A new pairing reports everything again.
 - **Closing a shop or an exchange syncs** the inventory and the currencies (`InventoryTrigger.Shop`): gil
   shops, currency and item exchanges, the Grand Company, collectables, the marketboard and hand-ins. Not
   held back by the 15-minute auto interval, but only what changed is sent, and several shops in a row make

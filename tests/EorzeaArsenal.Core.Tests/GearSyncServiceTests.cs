@@ -353,6 +353,9 @@ public sealed class GearSyncServiceTests
         public Task<ApiResult<CurrencyStockResult>> PushCurrenciesAsync(string apiKey, CurrencyStockRequest request, CancellationToken ct) =>
             throw new NotSupportedException();
 
+        public Task<ApiResult<AchievementsResponse>> PutAchievementsAsync(string apiKey, AchievementsRequest request, CancellationToken ct) =>
+            throw new NotSupportedException();
+
         public Task<ApiResult<UnlocksResult>> PutUnlocksAsync(string apiKey, UnlocksRequest request, CancellationToken ct) =>
             throw new NotSupportedException();
 
