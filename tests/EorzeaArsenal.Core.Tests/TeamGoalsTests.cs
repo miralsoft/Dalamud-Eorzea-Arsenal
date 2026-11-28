@@ -191,9 +191,10 @@ public sealed class TeamGoalsTests
         await service.RefreshAsync("de", "cid", CancellationToken.None);
         Assert.False(service.NeedsRead("de", "cid"));
 
-        var set = await service.AddTeamGoalAsync(9, 52270, "de", CancellationToken.None);
+        var set = await service.AddTeamGoalAsync(9, 52270, 1, "de", CancellationToken.None);
         Assert.True(set.IsSuccess);
         Assert.Equal([(9L, 52270L)], api.TeamGoalsAdded);
+        Assert.Null(api.TeamGoalAddRequests[0].Qty);
         Assert.True(service.NeedsRead("de", "cid"));
 
         await service.RefreshAsync("de", "cid", CancellationToken.None);
@@ -206,8 +207,21 @@ public sealed class TeamGoalsTests
         // A right taken away: the next read decides what the menu offers.
         await service.RefreshAsync("de", "cid", CancellationToken.None);
         api.TeamGoalsResult = ApiResult<TeamGoalsResponse>.Fail(new ApiError { Kind = ApiErrorKind.Forbidden, StatusCode = 403, Message = "x", MissingCapability = "manage_team_goals" });
-        Assert.False((await service.AddTeamGoalAsync(9, 52270, "de", CancellationToken.None)).IsSuccess);
+        Assert.False((await service.AddTeamGoalAsync(9, 52270, 1, "de", CancellationToken.None)).IsSuccess);
         Assert.True(service.NeedsRead("de", "cid"));
+    }
+
+    [Fact]
+    public void A_quantity_goes_with_collect_and_one_stays_out()
+    {
+        using var many = JsonDocument.Parse(JsonSerializer.Serialize(TeamGoalAddRequest.For(5057, 6), EorzeaJson.Options));
+        using var one = JsonDocument.Parse(JsonSerializer.Serialize(TeamGoalAddRequest.For(5057, 1), EorzeaJson.Options));
+
+        Assert.Equal(5057, many.RootElement.GetProperty("item_id").GetInt64());
+        Assert.Equal("collect", many.RootElement.GetProperty("purpose").GetString());
+        Assert.Equal(6, many.RootElement.GetProperty("qty").GetInt32());
+        Assert.False(one.RootElement.TryGetProperty("qty", out _));
+        Assert.False(one.RootElement.TryGetProperty("purpose", out _));
     }
 
     [Fact]

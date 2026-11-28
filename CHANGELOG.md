@@ -172,7 +172,9 @@ Built in `release/v1.3.0`; the date is set when it ships. Requires server 1.5.
   with "Teamziele verwalten"; "Habe ich schon" on a goal to learn asks twice, since it stores the item as
   learned. The context menu offers "Als Teamziel festlegen" (`POST /teams/{id}/team-goals`, one team a call,
   a submenu for several) only for the teams in `team_goal_teams` where the item is no open goal yet, never
-  for gil or a currency. The tooltip names a team's goal with the character's state. A number a player hides
+  for gil or a currency; something collected in numbers (it stacks and unlocks nothing) first asks how many
+  each character is to have (`purpose: collect` with `qty`), and the team tab reads its goals again after a
+  goal is set or answered elsewhere. The tooltip names a team's goal with the character's state. A number a player hides
   shows a lock, never a 0. `shared` is gone: which teams see an own goal is the website's. "Zum Sammeln"
   shows only for an item to learn, here, on own goals and in the tooltip: the server sends `collect` for
   everything that unlocks nothing, where it says nothing; such a goal of a team names "Je Charakter: 6".

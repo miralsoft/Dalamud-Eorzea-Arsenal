@@ -317,10 +317,11 @@ public sealed class GoalsService
     /// </summary>
     /// <param name="teamId">The team, one of <c>team_goal_teams</c>.</param>
     /// <param name="itemId">The item.</param>
+    /// <param name="quantity">How many each character is to have; above 1 only for something collected in numbers.</param>
     /// <param name="language"><c>de</c> or <c>en</c>.</param>
     /// <param name="ct">Cancellation token.</param>
     /// <returns>The team's goals after it, or the error.</returns>
-    public async Task<ApiResult<TeamGoalsResponse>> AddTeamGoalAsync(long teamId, long itemId, string language, CancellationToken ct)
+    public async Task<ApiResult<TeamGoalsResponse>> AddTeamGoalAsync(long teamId, long itemId, int quantity, string language, CancellationToken ct)
     {
         var key = _tokens.ApiKey;
         if (string.IsNullOrEmpty(key))
@@ -328,8 +329,8 @@ public sealed class GoalsService
             return ApiResult<TeamGoalsResponse>.Fail(new ApiError { Kind = ApiErrorKind.Unauthorized, Message = "Not connected." });
         }
 
-        var result = await _api.AddTeamGoalAsync(key, teamId, new TeamGoalAddRequest { ItemId = itemId }, language, ct).ConfigureAwait(false);
-        AfterTeamWrite(teamId, result, "Team goal set");
+        var result = await _api.AddTeamGoalAsync(key, teamId, TeamGoalAddRequest.For(itemId, quantity), language, ct).ConfigureAwait(false);
+        AfterTeamWrite(teamId, result, quantity > 1 ? $"Team goal set, {quantity} per character" : "Team goal set");
         return result;
     }
 

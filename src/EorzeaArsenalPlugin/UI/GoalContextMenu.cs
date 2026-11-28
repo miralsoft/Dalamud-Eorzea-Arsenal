@@ -141,18 +141,32 @@ public sealed class GoalContextMenu : IDisposable
             }
 
             // "Als Teamziel festlegen": only the teams where the player holds the right, one per call. One team is
-            // one entry naming it; several are a submenu to choose from.
+            // one entry naming it; several are a submenu to choose from. Something collected in numbers (it stacks
+            // and unlocks nothing) asks how many each character is to have; the rest is one.
             if (_teamGoalsOffered())
             {
                 var teams = _goals.TeamChoicesFor(itemId, _isCurrency(itemId));
+                var askQuantity = !unlockable && row.StackSize > 1;
+                void SetFor(TeamRef team)
+                {
+                    if (askQuantity)
+                    {
+                        _quantity.AskForTeam(_itemName((int)itemId), team.Name ?? string.Empty, quantity => AddForTeam(team, itemId, (int)quantity));
+                    }
+                    else
+                    {
+                        AddForTeam(team, itemId, 1);
+                    }
+                }
+
                 if (teams.Count == 1)
                 {
                     var only = teams[0];
-                    args.AddMenuItem(Named(_localizer.Get(LocKeys.GoalMenuTeamOne, only.Name ?? string.Empty), () => AddForTeam(only, itemId)));
+                    args.AddMenuItem(Named(_localizer.Get(LocKeys.GoalMenuTeamOne, only.Name ?? string.Empty), () => SetFor(only)));
                 }
                 else if (teams.Count > 1)
                 {
-                    var items = teams.Select(t => (IMenuItem)Named(t.Name ?? string.Empty, () => AddForTeam(t, itemId))).ToList();
+                    var items = teams.Select(t => (IMenuItem)Named(t.Name ?? string.Empty, () => SetFor(t))).ToList();
                     args.AddMenuItem(new MenuItem
                     {
                         Name = _localizer.Get(LocKeys.GoalMenuTeam),
@@ -211,7 +225,7 @@ public sealed class GoalContextMenu : IDisposable
         OnClicked = _ => onClick(),
     };
 
-    private void AddForTeam(TeamRef team, uint itemId)
+    private void AddForTeam(TeamRef team, uint itemId, int quantity)
     {
         var name = _itemName((int)itemId);
         var teamName = team.Name ?? string.Empty;
@@ -221,7 +235,7 @@ public sealed class GoalContextMenu : IDisposable
         {
             try
             {
-                var result = await _goals.AddTeamGoalAsync(team.Id, itemId, language, _cts.Token).ConfigureAwait(false);
+                var result = await _goals.AddTeamGoalAsync(team.Id, itemId, quantity, language, _cts.Token).ConfigureAwait(false);
                 _chat(result.IsSuccess
                     ? _localizer.Get(LocKeys.TeamGoalSet, name, teamName)
                     : TeamGoalMessages.Describe(_localizer, result.Error, name));

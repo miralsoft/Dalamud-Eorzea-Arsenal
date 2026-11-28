@@ -9,6 +9,7 @@ namespace EorzeaArsenal.Plugin.UI;
 /// <summary>
 /// "How many do you want?" for a goal on something collected in numbers (totems, dyes, materials), opened from
 /// the game's context menu. One unit would be reached at once by what is held, so the player says how many.
+/// For a goal of a team it asks how many each character is to have instead, without the bags.
 /// </summary>
 public sealed class GoalQuantityWindow : Window
 {
@@ -22,6 +23,10 @@ public sealed class GoalQuantityWindow : Window
     private int _quantity = 1;
     private Action<long>? _confirm;
     private bool _focus;
+
+    // Set while the question is for a goal of a team: the team's name. The bags are then no hint, since the
+    // quantity is what every character of the team is to have.
+    private string? _team;
 
     /// <summary>Creates the dialog.</summary>
     /// <param name="localizer">UI string resolver.</param>
@@ -40,8 +45,24 @@ public sealed class GoalQuantityWindow : Window
     public void Ask(string name, int inBags, Action<long> confirm)
     {
         _name = name;
+        _team = null;
         _inBags = Math.Max(0, inBags);
         _quantity = Math.Clamp(_inBags + 1, 1, MaxQuantity);
+        _confirm = confirm;
+        _focus = true;
+        IsOpen = true;
+    }
+
+    /// <summary>Asks how many each character of a team is to have, for a goal of the team.</summary>
+    /// <param name="name">The item's name.</param>
+    /// <param name="team">The team's name.</param>
+    /// <param name="confirm">Called with the quantity when the player sets the goal.</param>
+    public void AskForTeam(string name, string team, Action<long> confirm)
+    {
+        _name = name;
+        _team = team;
+        _inBags = 0;
+        _quantity = 1;
         _confirm = confirm;
         _focus = true;
         IsOpen = true;
@@ -50,15 +71,21 @@ public sealed class GoalQuantityWindow : Window
     /// <inheritdoc />
     public override void PreDraw()
     {
-        WindowName = $"Eorzea Arsenal · {T(LocKeys.GoalMenuAdd)}###EorzeaArsenalGoalQuantity";
+        var title = _team is null ? T(LocKeys.GoalMenuAdd) : T(LocKeys.GoalMenuTeam);
+        WindowName = $"Eorzea Arsenal · {title}###EorzeaArsenalGoalQuantity";
     }
 
     /// <inheritdoc />
     public override void Draw()
     {
         ImGui.TextUnformatted(_name);
+        if (_team is { } team)
+        {
+            ImGui.TextColored(Dim, _localizer.Get(LocKeys.TeamGoalQtyFor, team));
+        }
+
         ImGui.Spacing();
-        ImGui.TextUnformatted(T(LocKeys.GoalQtyQuestion));
+        ImGui.TextUnformatted(T(_team is null ? LocKeys.GoalQtyQuestion : LocKeys.TeamGoalQtyQuestion));
         ImGui.SetNextItemWidth(160f * ImGui.GetIO().FontGlobalScale);
         if (_focus)
         {
@@ -71,16 +98,19 @@ public sealed class GoalQuantityWindow : Window
             _quantity = Math.Clamp(_quantity, 1, MaxQuantity);
         }
 
-        ImGui.TextColored(Dim, _localizer.Get(LocKeys.GoalQtyInBags, _inBags.ToString("N0", Culture())));
-        if (_quantity <= _inBags)
+        if (_team is null)
         {
-            ImGui.PushTextWrapPos(ImGui.GetFontSize() * 22f);
-            ImGui.TextColored(Yellow, T(LocKeys.GoalQtyHeldAlready));
-            ImGui.PopTextWrapPos();
+            ImGui.TextColored(Dim, _localizer.Get(LocKeys.GoalQtyInBags, _inBags.ToString("N0", Culture())));
+            if (_quantity <= _inBags)
+            {
+                ImGui.PushTextWrapPos(ImGui.GetFontSize() * 22f);
+                ImGui.TextColored(Yellow, T(LocKeys.GoalQtyHeldAlready));
+                ImGui.PopTextWrapPos();
+            }
         }
 
         ImGui.Spacing();
-        if (ImGui.Button(T(LocKeys.GoalQtyAdd)))
+        if (ImGui.Button(T(_team is null ? LocKeys.GoalQtyAdd : LocKeys.TeamGoalQtySet)))
         {
             var confirm = _confirm;
             _confirm = null;

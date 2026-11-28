@@ -2545,6 +2545,15 @@ public static class LocKeys
     /// <summary>How many each character is to have, for a goal of the team that unlocks nothing.</summary>
     public const string TeamGoalQty = "goals.team.qty";
 
+    /// <summary>Setting a goal of the team: the team it is for.</summary>
+    public const string TeamGoalQtyFor = "goals.team.qty.for";
+
+    /// <summary>Setting a goal of the team: how many each character is to have.</summary>
+    public const string TeamGoalQtyQuestion = "goals.team.qty.question";
+
+    /// <summary>Setting a goal of the team: the button.</summary>
+    public const string TeamGoalQtySet = "goals.team.qty.set";
+
     /// <summary>How many of a goal's item the character holds.</summary>
     public const string GoalHeld = "goals.held";
 

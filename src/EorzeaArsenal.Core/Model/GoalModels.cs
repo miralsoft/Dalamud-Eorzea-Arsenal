@@ -464,6 +464,20 @@ public sealed class TeamGoalAddRequest
 {
     /// <summary>The item.</summary>
     public required long ItemId { get; init; }
+
+    /// <summary><c>collect</c> with a <see cref="Qty"/> above 1; left out otherwise, which the server takes as 1.</summary>
+    public string? Purpose { get; init; }
+
+    /// <summary>How many each character is to have; left out for 1.</summary>
+    public int? Qty { get; init; }
+
+    /// <summary>The body for an item and the quantity per character: the quantity only when above 1.</summary>
+    /// <param name="itemId">The item.</param>
+    /// <param name="quantity">How many each character is to have.</param>
+    /// <returns>The request.</returns>
+    public static TeamGoalAddRequest For(long itemId, int quantity) => quantity > 1
+        ? new TeamGoalAddRequest { ItemId = itemId, Purpose = GoalPurposes.Collect, Qty = quantity }
+        : new TeamGoalAddRequest { ItemId = itemId };
 }
 
 /// <summary>Body of <c>PUT /teams/{id}/team-goals/{goalId}/marks</c>: an answer for a character, or taking it back.</summary>
