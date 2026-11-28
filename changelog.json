@@ -226,6 +226,21 @@
       }
     },
     {
+      "id": "what-exchange-items-buy",
+      "version": "1.3.0",
+      "date": "2026-11-22",
+      "kind": "feature",
+      "source": "plugin",
+      "de": {
+        "title": "Tauschmittel im Zielfenster",
+        "body": "<p>Bei Totems, Raidbüchern und Marken siehst du, wogegen du sie tauschen kannst.</p>"
+      },
+      "en": {
+        "title": "Exchange items in the goals window",
+        "body": "<p>For totems, raid books and tokens you see what you can exchange them for.</p>"
+      }
+    },
+    {
       "id": "team-goals-in-game",
       "version": "1.3.0",
       "date": "2026-11-22",

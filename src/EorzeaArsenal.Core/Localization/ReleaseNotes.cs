@@ -132,6 +132,11 @@ public static class ReleaseNotes
                 "Goals in the tooltip: hovering an item shows whether it is your goal and how far you are, or which goal needs it."),
             new ReleaseNoteItem(
                 ReleaseNoteKind.Added,
+                "what-exchange-items-buy",
+                "Tauschmittel im Zielfenster: Bei Totems, Raidbüchern und Marken siehst du, wogegen du sie tauschen kannst.",
+                "Exchange items in the goals window: for totems, raid books and tokens you see what you can exchange them for."),
+            new ReleaseNoteItem(
+                ReleaseNoteKind.Added,
                 "team-goals-in-game",
                 "Teamziele im Spiel: Du siehst die Ziele deiner Teams und wer sie schon hat, antwortest mit \"Habe ich schon\" oder \"Kein Interesse\" und legst neue per Rechtsklick fest.",
                 "Team goals in game: you see your teams' goals and who has them already, answer with \"Have it already\" or \"No interest\" and set new ones by right-click."),

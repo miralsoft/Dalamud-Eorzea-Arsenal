@@ -460,7 +460,7 @@ public sealed record GoalItemFacts(bool Unlockable, bool Learned, bool Sellable,
 public static class GoalLinks
 {
     /// <summary>The page's address in a language, at an area; an unknown or missing area is the overview.</summary>
-    /// <param name="area">The goal's area (<c>gear</c>, <c>glam</c>, <c>mount</c>, <c>minion</c>, <c>orchestrion</c>, <c>card</c>, <c>other</c>).</param>
+    /// <param name="area">The goal's area (<c>gear</c>, <c>glam</c>, <c>mount</c>, <c>minion</c>, <c>orchestrion</c>, <c>card</c>, <c>unlock</c>, <c>exchange</c>, <c>other</c>).</param>
     /// <param name="german">Whether the German address is wanted.</param>
     /// <returns>A path such as <c>/ziele/reittiere</c> or <c>/goals/mounts</c>.</returns>
     public static string Path(string? area, bool german)
@@ -475,6 +475,7 @@ public static class GoalLinks
             "orchestrion" => "orchestrion",
             "card" => "triple-triad",
             "unlock" => german ? "weiteres-lernbares" : "more-to-learn",
+            "exchange" => german ? "tauschmittel" : "exchange-items",
             "other" => german ? "sonstiges" : "other",
             _ => null,
         };

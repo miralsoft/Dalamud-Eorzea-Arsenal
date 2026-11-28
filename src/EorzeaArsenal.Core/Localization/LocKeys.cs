@@ -2515,6 +2515,15 @@ public static class LocKeys
     /// <summary>An own goal that is a goal of a team too.</summary>
     public const string GoalAlsoTeam = "goals.alsoteam";
 
+    /// <summary>What an exchange item is exchanged for: {0} the list.</summary>
+    public const string GoalBuys = "goals.buys";
+
+    /// <summary>The list of what it buys and one item more: {0} the list.</summary>
+    public const string GoalBuysMoreOne = "goals.buys.more.one";
+
+    /// <summary>The list of what it buys and more items: {0} the list, {1} how many more.</summary>
+    public const string GoalBuysMore = "goals.buys.more";
+
     /// <summary>The teams an own goal is shown to.</summary>
     public const string GoalInTeams = "goals.inteams";
 

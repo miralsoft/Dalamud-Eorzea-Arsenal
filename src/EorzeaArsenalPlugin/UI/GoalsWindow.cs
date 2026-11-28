@@ -249,6 +249,12 @@ public sealed class GoalsWindow : Window, IDisposable
 
                 DrawTeamsOf(goal, mine);
 
+                // An exchange item (totem, raid book, token): what it is exchanged for, as the server names it.
+                if (GoalBuysText.Line(goal.Buys, _localizer) is { } buys)
+                {
+                    Wrapped(Dim, buys);
+                }
+
                 if (goal.Unused)
                 {
                     ImGui.TextColored(Green, T(LocKeys.GoalUnused));

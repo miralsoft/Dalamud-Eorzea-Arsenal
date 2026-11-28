@@ -128,6 +128,41 @@ public static class GoalHints
             : new GoalHintLine($"{counts}, {localizer.Get(LocKeys.GoalEnough)}", GoalHintTone.Good);
 }
 
+/// <summary>"Tauschbar gegen: …" for a goal on an exchange item (area <c>exchange</c>), from the server's <c>buys</c>.</summary>
+public static class GoalBuysText
+{
+    /// <summary>The line, or <see langword="null"/> when the server named nothing the item buys.</summary>
+    /// <param name="buys">The goal's <c>buys</c>.</param>
+    /// <param name="localizer">UI string resolver.</param>
+    /// <returns>The line, already translated.</returns>
+    public static string? Line(GoalBuys? buys, Localizer localizer)
+    {
+        var names = buys?.Items
+            .Select(i => i.Name)
+            .Where(n => !string.IsNullOrWhiteSpace(n))
+            .Select(n => n!)
+            .ToList() ?? [];
+        if (names.Count == 0)
+        {
+            return null;
+        }
+
+        var list = string.Join(", ", names);
+        var more = buys!.Total - buys.Items.Count;
+        if (more == 1)
+        {
+            list = localizer.Get(LocKeys.GoalBuysMoreOne, list);
+        }
+        else if (more > 1)
+        {
+            var culture = localizer.Language == Localizer.German ? CultureInfo.GetCultureInfo("de-DE") : CultureInfo.GetCultureInfo("en-US");
+            list = localizer.Get(LocKeys.GoalBuysMore, list, more.ToString("N0", culture));
+        }
+
+        return localizer.Get(LocKeys.GoalBuys, list);
+    }
+}
+
 /// <summary>The words for a character's state on a goal of the team, shared by the windows and the tooltip.</summary>
 public static class TeamGoalText
 {

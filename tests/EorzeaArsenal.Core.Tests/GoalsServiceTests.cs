@@ -268,10 +268,53 @@ public sealed class GoalsServiceTests
     [InlineData("glam", false, "/goals/glam")]
     [InlineData("unlock", true, "/ziele/weiteres-lernbares")]
     [InlineData("unlock", false, "/goals/more-to-learn")]
+    [InlineData("exchange", true, "/ziele/tauschmittel")]
+    [InlineData("exchange", false, "/goals/exchange-items")]
     [InlineData(null, true, "/ziele")]
     [InlineData("unknown", false, "/goals")]
     public void The_links_follow_the_website(string? area, bool german, string expected) =>
         Assert.Equal(expected, GoalLinks.Path(area, german));
+
+    [Fact]
+    public void An_exchange_goal_reads_what_it_buys()
+    {
+        const string json = """
+            { "data": { "character_id": "1", "goals": [
+              { "id": 5, "item": { "id": 45691, "name": "Totem" }, "area": "exchange", "qty": 99, "held": 12,
+                "buys": { "total": 8, "items": [ { "id": 44505, "name": "Flügel" }, { "id": 44506, "name": "Pferd" }, { "id": 44507, "name": "Waffe" } ] } },
+              { "id": 6, "item": { "id": 5729, "name": "Farbe" }, "area": "other", "qty": 3, "buys": null } ], "plan": [] } }
+            """;
+        var goals = JsonSerializer.Deserialize<MyGoalsResponse>(json, EorzeaJson.Options)!.Data!.Goals;
+
+        Assert.Equal("exchange", goals[0].Area);
+        Assert.Equal(8, goals[0].Buys!.Total);
+        Assert.Equal(["Flügel", "Pferd", "Waffe"], goals[0].Buys!.Items.Select(i => i.Name));
+        Assert.Null(goals[1].Buys);
+    }
+
+    [Theory]
+    [InlineData(3, true, "Tauschbar gegen: A, B, C")]
+    [InlineData(4, true, "Tauschbar gegen: A, B, C und einen weiteren Gegenstand")]
+    [InlineData(1205, true, "Tauschbar gegen: A, B, C und 1.202 weitere Gegenstände")]
+    [InlineData(4, false, "Exchanged for: A, B, C and one more item")]
+    [InlineData(9, false, "Exchanged for: A, B, C and 6 more items")]
+    public void What_an_exchange_item_buys_is_one_line(int total, bool german, string expected)
+    {
+        var localizer = new Localizer(german ? Localizer.German : Localizer.English);
+        var buys = new GoalBuys { Total = total, Items = [new() { Id = 1, Name = "A" }, new() { Id = 2, Name = "B" }, new() { Id = 3, Name = "C" }] };
+
+        Assert.Equal(expected, GoalBuysText.Line(buys, localizer));
+    }
+
+    [Fact]
+    public void Without_anything_named_there_is_no_line()
+    {
+        var localizer = new Localizer(Localizer.German);
+
+        Assert.Null(GoalBuysText.Line(null, localizer));
+        Assert.Null(GoalBuysText.Line(new GoalBuys { Total = 4 }, localizer));
+        Assert.Null(GoalBuysText.Line(new GoalBuys { Total = 1, Items = [new() { Id = 1, Name = " " }] }, localizer));
+    }
 
     private static GoalsService Service(FakeApiClient api)
     {

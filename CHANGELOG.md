@@ -141,6 +141,9 @@ Built in `release/v1.3.0`; the date is set when it ships. Requires server 1.5.
   The view shows the open goals with each cost's "have / need" and what is missing, "Was noch fehlt" and
   the done goals with why; every number is the server's. A link opens the goals page, a goal's name its
   item page. The team tab "Ziele" shows the shared goals (`GET /teams/{id}/goals`), held in memory only.
+  A goal on an exchange item (area `exchange`: totems, raid books, tokens) shows what it buys, from the
+  server's `buys` ("Tauschbar gegen: A, B, C und 5 weitere Gegenstände"); `GoalLinks` knows the area's
+  address (`/ziele/tauschmittel`, `/goals/exchange-items`).
 - **Goals from the context menu** (`GoalContextMenu`, `GoalQuantityWindow`; where the server lists
   `goals-from-plugin`): "Ziel entfernen" (`DELETE /me/goals/{id}`) on an item that is a goal, wherever it
   is clicked; "Als Ziel hinzufügen" (`POST /me/goals`, the server picks the area) only for what is still to
