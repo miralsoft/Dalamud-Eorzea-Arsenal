@@ -83,11 +83,11 @@ public sealed class PluginConfig : IPluginConfiguration
     public bool ShowBisTooltip { get; set; } = true;
 
     /// <summary>
-    /// Where the BiS information of <see cref="ShowBisTooltip"/> appears: the plugin's own window (the
-    /// default, as before 1.3.0), the game's own item tooltip, or both. No migration: a config without the
-    /// field reads the default.
+    /// Where the BiS information of <see cref="ShowBisTooltip"/> appears: the plugin's own window, the game's own
+    /// item tooltip, or both, the default (the operator, 2026-11-29; ADR 0006). No migration: a config without
+    /// the field reads the default, so a player updating from 1.2 sees both as well.
     /// </summary>
-    public BisTooltipPlacement BisPlacement { get; set; } = BisTooltipPlacement.Overlay;
+    public BisTooltipPlacement BisPlacement { get; set; } = BisTooltipPlacement.Both;
 
     /// <summary>Whether to show the compact status entry in the in-game server-info (DTR) bar.</summary>
     public bool ShowDtrBar { get; set; } = true;

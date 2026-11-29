@@ -188,11 +188,11 @@
       "source": "plugin",
       "de": {
         "title": "BiS im Tooltip des Spiels",
-        "body": "<p>In den Einstellungen wählst du, ob die BiS-Info im eigenen Fenster, im Tooltip des Spiels oder an beiden Stellen erscheint.</p>"
+        "body": "<p>Die BiS-Info steht jetzt auch im Tooltip des Spiels, und in den Einstellungen wählst du eigenes Fenster, Tooltip oder beides.</p>"
       },
       "en": {
         "title": "BiS in the game's tooltip",
-        "body": "<p>In the settings you choose whether the BiS info shows in its own window, in the game's tooltip or in both.</p>"
+        "body": "<p>The BiS info now also shows in the game's tooltip, and in the settings you choose its own window, the tooltip or both.</p>"
       }
     },
     {

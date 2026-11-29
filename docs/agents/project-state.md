@@ -116,7 +116,7 @@ Then: relic series newest first, and "Restore defaults" in the settings (Display
 values from a fresh `PluginConfig`, connection, main switch, notice and characters kept). The help is
 being redone: the operator takes English screenshots from a list kept locally under `docs/help/`.
 Defaults changed (operator, 2026-11-29): everything the plugin sends starts on (main switch, push moments,
-inventory with retainers, collection, weekly, teams, currencies); only the drop and spot reports stay off
+inventory with retainers, collection, weekly, teams, currencies, BiS in window and tooltip); only the drop and spot reports stay off
 until the consent dialog. This departs from the website's 1.5 contracts, which said off by default; a prompt
 to align them was handed to the website side.
 Next: the release, PR into main,

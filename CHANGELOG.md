@@ -69,7 +69,8 @@ Built in `release/v1.3.0`; the date is set when it ships. Requires server 1.5.
   `GET /me/waiting` once a minute (`WaitingCounter`), holding back on a 429 for its `Retry-After`.
 
 - **BiS in the game's own tooltip, as a choice** (`GameTooltipBis`, `BisTooltipPlacement`, ADR 0006): the
-  settings choose the plugin's window (the default, as before), the game's item tooltip, or both. In the
+  settings choose the plugin's window, the game's item tooltip, or both, the default (also for a config
+  updating from 1.2, which never chose; ADR 0006, amended 2026-11-29). In the
   tooltip the short form (one line per slot with the target, HQ, whether you own it, the materia; what is
   worn is left out, since that is usually the hovered piece) is appended below the item description, laid out like the tooltip's own sections (a gap, the heading,
   a rule under it, the lines set in and broken by the plugin so a continuation keeps its indent

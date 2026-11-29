@@ -118,8 +118,8 @@ public static class ReleaseNotes
             new ReleaseNoteItem(
                 ReleaseNoteKind.Added,
                 "bis-in-the-game-tooltip",
-                "BiS im Tooltip des Spiels: In den Einstellungen wählst du, ob die BiS-Info im eigenen Fenster, im Tooltip des Spiels oder an beiden Stellen erscheint.",
-                "BiS in the game's tooltip: in the settings you choose whether the BiS info shows in its own window, in the game's tooltip or in both."),
+                "BiS im Tooltip des Spiels: Die BiS-Info steht jetzt auch im Tooltip des Spiels, und in den Einstellungen wählst du eigenes Fenster, Tooltip oder beides.",
+                "BiS in the game's tooltip: the BiS info now also shows in the game's tooltip, and in the settings you choose its own window, the tooltip or both."),
             new ReleaseNoteItem(
                 ReleaseNoteKind.Added,
                 "drop-and-spot-reports",

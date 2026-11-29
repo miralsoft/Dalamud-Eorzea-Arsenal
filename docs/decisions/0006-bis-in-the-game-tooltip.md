@@ -26,3 +26,11 @@ came out with a dark edge around every letter. The sourcing chain stays in the w
 - A patch that renumbers the tooltip's fields can show the block in the wrong place until the field is
   corrected. The overlay stays the default, so a player who does not choose the tooltip is not affected.
 - A second update of the same tooltip does not double the block: it is recognised by its heading.
+
+## Amendment (2026-11-29): both is the default
+
+The operator chose "both" as the default: the window and the tooltip together. A config that never chose
+(a new installation, or one updating from 1.2, where the field did not exist) shows both; one that chose
+keeps its choice. This gives up the earlier consequence that a player who does not choose the tooltip is
+not affected by a renumbered field. What remains is the wrapped handler: a fault costs the BiS lines in
+the tooltip for that patch, never the client, and the window still shows them.
