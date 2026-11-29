@@ -134,6 +134,7 @@ public sealed class Plugin : IDalamudPlugin
     private readonly GoalsWindow _goalsWindow;
     private readonly GoalContextMenu _goalMenu;
     private readonly GoalQuantityWindow _goalQuantityWindow;
+    private readonly Dictionary<uint, bool> _countedInNumbers = new();
 
     // A goal was added or removed from the game: the tracked list grows and shrinks with the goals, so it is
     // read again on the next frame, and what the bags hold of the new goal is sent.
@@ -490,7 +491,8 @@ public sealed class Plugin : IDalamudPlugin
         _relicService = new RelicService(api, _store, _store, _log);
         _relicWindow = new RelicWindow(_localizer, _relicService, () => ServerCharacterId(_currentCidHash), () => _config.SyncInventory, WebAppBase, OpenExternalLink, OpenConfig, _log, _gearSource.GetItemName,
             code => _gameJobs.FirstOrDefault(j => string.Equals(j.Code, code, StringComparison.OrdinalIgnoreCase)), textureProvider);
-        _teamsWindow = new TeamsWindow(_config, _store, _localizer, _teamsService, textureProvider, dataManager, playerState, _worldActions, _obtainService, _holdingsService, () => ServerCharacterId(_currentCidHash), _log, Save, OpenConfig, OpenImage, OwnChatNotice, _features.Has, _waiting, _goalsService, OwnCharacterIds, _goalQuantityWindow);
+        _teamsWindow = new TeamsWindow(_config, _store, _localizer, _teamsService, textureProvider, dataManager, playerState, _worldActions, _obtainService, _holdingsService, () => ServerCharacterId(_currentCidHash), _log, Save, OpenConfig, OpenImage, OwnChatNotice, _features.Has, _waiting, _goalsService, OwnCharacterIds, _goalQuantityWindow,
+            CountedInNumbers, IsCurrency);
         _calendarWindow = new CalendarWindow(_teamsService, _config, _store, _localizer, _log, OpenConfig);
         _configWindow = new ConfigWindow(_config, _store, _localizer, _connection, api, _keyScopes, _log, Save, () => Localizer.Nearest(_pluginInterface.UiLanguage),
             CollectionOffered,
@@ -670,6 +672,32 @@ public sealed class Plugin : IDalamudPlugin
 
     /// <summary>Gil and the currencies of the currency sync: no goal of a team (<c>contract-team-goals.md</c>).</summary>
     private bool IsCurrency(uint itemId) => itemId == 1 || _trackedItems.Currencies.Contains((int)itemId);
+
+    /// <summary>
+    /// Whether an item is collected in numbers (it stacks, unlocks nothing and is not unique), so a goal of the team
+    /// on it has a quantity. Read from the game data once per item and kept; UI thread only.
+    /// </summary>
+    private bool CountedInNumbers(uint itemId)
+    {
+        if (_countedInNumbers.TryGetValue(itemId, out var counted))
+        {
+            return counted;
+        }
+
+        try
+        {
+            counted = _dataManager.GetExcelSheet<Lumina.Excel.Sheets.Item>().TryGetRow(itemId, out var row)
+                && TeamGoalRules.CountedInNumbers(_unlockState.IsItemUnlockable(row), row.StackSize, row.IsUnique);
+        }
+        catch (Exception ex)
+        {
+            _log.Error($"Item facts failed: {ex.GetType().Name}.");
+            counted = false;
+        }
+
+        _countedInNumbers[itemId] = counted;
+        return counted;
+    }
 
     /// <summary>The server ids of the characters this machine has seen as the player's, to tell own characters in a team's goals.</summary>
     private IReadOnlySet<long> OwnCharacterIds() =>

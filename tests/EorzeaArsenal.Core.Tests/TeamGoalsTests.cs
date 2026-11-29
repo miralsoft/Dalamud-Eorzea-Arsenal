@@ -312,16 +312,54 @@ public sealed class TeamGoalsTests
     }
 
     [Theory]
-    [InlineData("collect", false, true, true)]
-    [InlineData("collect", false, false, false)]
-    [InlineData("collect", true, true, false)]
-    [InlineData("learn", false, true, false)]
-    [InlineData(null, false, true, false)]
-    public void Change_quantity_shows_on_an_open_goal_to_collect_for_a_manager(string? purpose, bool closed, bool mayManage, bool shows)
+    [InlineData("collect", false, true, true, true)]
+    [InlineData("collect", false, false, true, false)]
+    [InlineData("collect", true, true, true, false)]
+    [InlineData("collect", false, true, false, false)]
+    [InlineData("learn", false, true, true, false)]
+    [InlineData(null, false, true, true, false)]
+    public void Change_quantity_shows_on_an_open_goal_to_collect_in_numbers_for_a_manager(
+        string? purpose, bool closed, bool mayManage, bool countedInNumbers, bool shows)
     {
         var goal = new TeamGoal { Id = 12, Purpose = purpose, Closed = closed, Qty = 6 };
 
-        Assert.Equal(shows, TeamGoalRules.MayChangeQty(goal, mayManage));
+        Assert.Equal(shows, TeamGoalRules.MayChangeQty(goal, mayManage, countedInNumbers));
+    }
+
+    [Theory]
+    [InlineData(false, 999, false, true)]
+    [InlineData(false, 1, false, false)]
+    [InlineData(true, 999, false, false)]
+    [InlineData(false, 999, true, false)]
+    public void Only_something_stacking_that_unlocks_nothing_and_is_not_unique_is_counted_in_numbers(
+        bool unlockable, long stackSize, bool unique, bool counted) =>
+        Assert.Equal(counted, TeamGoalRules.CountedInNumbers(unlockable, stackSize, unique));
+
+    [Fact]
+    public void A_shared_item_offers_to_become_a_team_goal_only_for_a_manager_when_it_is_no_open_goal_yet()
+    {
+        var shield = new SharedGoalItem { Item = new GoalItem { Id = 44505, Name = "Schild" } };
+        var scale = new SharedGoalItem { Item = new GoalItem { Id = 44506, Name = "Schuppe" } };
+        var nothing = new SharedGoalItem();
+        var board = new TeamGoalBoard
+        {
+            MayManage = true,
+            Goals =
+            [
+                new TeamGoal { Id = 1, Item = new GoalItem { Id = 44505 } },
+                new TeamGoal { Id = 2, Item = new GoalItem { Id = 44506 }, Closed = true, Qty = 12 },
+            ],
+        };
+
+        Assert.False(TeamGoalRules.MaySetFromShared(shield, board, currency: false));
+        Assert.True(TeamGoalRules.MaySetFromShared(scale, board, currency: false));
+        Assert.False(TeamGoalRules.MaySetFromShared(scale, board, currency: true));
+        Assert.False(TeamGoalRules.MaySetFromShared(nothing, board, currency: false));
+        Assert.False(TeamGoalRules.MaySetFromShared(scale, new TeamGoalBoard { MayManage = false }, currency: false));
+
+        // A closed goal opens again: the dialog starts from its old quantity; a new one starts from one.
+        Assert.Equal(12, TeamGoalRules.StartQty(scale, board));
+        Assert.Equal(1, TeamGoalRules.StartQty(new SharedGoalItem { Item = new GoalItem { Id = 7 } }, board));
     }
 
     [Fact]

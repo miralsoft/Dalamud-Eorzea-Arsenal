@@ -64,7 +64,15 @@ public sealed class GoalQuantityWindow : Window
     /// <param name="name">The item's name.</param>
     /// <param name="team">The team's name.</param>
     /// <param name="confirm">Called with the quantity when the player sets the goal.</param>
-    public void AskForTeam(string name, string team, Action<long> confirm) => OpenForTeam(name, team, 1, change: false, confirm);
+    public void AskForTeam(string name, string team, Action<long> confirm) => AskForTeam(name, team, 1, confirm);
+
+    /// <summary>Asks how many each character of a team is to have, starting from a given quantity.</summary>
+    /// <param name="name">The item's name.</param>
+    /// <param name="team">The team's name.</param>
+    /// <param name="start">The quantity to start from, as a closed goal of the team asked for it.</param>
+    /// <param name="confirm">Called with the quantity when the player sets the goal.</param>
+    public void AskForTeam(string name, string team, long start, Action<long> confirm) =>
+        OpenForTeam(name, team, (int)Math.Clamp(start, 1, TeamGoalLimits.MaxQty), change: false, confirm);
 
     /// <summary>Asks for the new quantity of a goal the team has already, starting from the one it asks for now.</summary>
     /// <param name="name">The item's name.</param>

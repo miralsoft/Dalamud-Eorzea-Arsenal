@@ -50,11 +50,11 @@ public sealed partial class TeamsWindow
             }
         }
 
-        if (_qtyMessage is { } qtyMessage)
+        if (_boardMessage is { } boardMessage)
         {
-            using (ImRaii.PushColor(ImGuiCol.Text, _qtyMessageGood ? Green : Yellow))
+            using (ImRaii.PushColor(ImGuiCol.Text, _boardMessageGood ? Green : Yellow))
             {
-                ImGui.TextWrapped(qtyMessage);
+                ImGui.TextWrapped(boardMessage);
             }
         }
 
@@ -115,11 +115,12 @@ public sealed partial class TeamsWindow
                 ImGui.TextColored(Dim, _localizer.Get(LocKeys.TeamGoalQty, goal.Qty.ToString("N0", culture)));
             }
 
-            // "Menge ändern" (team-goals-qty): an open goal to collect, for a reader who may manage the team's goals.
-            if (_hasFeature(FeatureNames.TeamGoalsQty) && TeamGoalRules.MayChangeQty(goal, board.MayManage))
+            // "Menge ändern" (team-goals-qty): an open goal to collect on something collected in numbers, for a reader
+            // who may manage the team's goals.
+            if (_hasFeature(FeatureNames.TeamGoalsQty) && TeamGoalRules.MayChangeQty(goal, board.MayManage, itemId > 0 && _countedInNumbers((uint)itemId)))
             {
                 ImGui.SameLine();
-                using (ImRaii.Disabled(_qtyWriting))
+                using (ImRaii.Disabled(_boardWriting))
                 {
                     if (ImGui.SmallButton(T(LocKeys.TeamGoalQtyChange)))
                     {
@@ -229,18 +230,18 @@ public sealed partial class TeamsWindow
     /// </summary>
     private void ChangeTeamGoalQty(long teamId, long goalId, int quantity, string itemName, string language)
     {
-        _qtyWriting = true;
-        _qtyMessage = null;
+        _boardWriting = true;
+        _boardMessage = null;
         _ = Task.Run(async () =>
         {
             try
             {
-                var result = await _goals.SetTeamGoalQtyAsync(teamId, goalId, quantity, language, _qtyCts.Token).ConfigureAwait(false);
+                var result = await _goals.SetTeamGoalQtyAsync(teamId, goalId, quantity, language, _boardCts.Token).ConfigureAwait(false);
                 if (result.IsSuccess)
                 {
-                    _qtyMessageGood = true;
+                    _boardMessageGood = true;
                     var culture = German ? CultureInfo.GetCultureInfo("de-DE") : CultureInfo.GetCultureInfo("en-US");
-                    _qtyMessage = _localizer.Get(LocKeys.TeamGoalQtyChanged, itemName, Math.Clamp(quantity, 1, TeamGoalLimits.MaxQty).ToString("N0", culture));
+                    _boardMessage = _localizer.Get(LocKeys.TeamGoalQtyChanged, itemName, Math.Clamp(quantity, 1, TeamGoalLimits.MaxQty).ToString("N0", culture));
                     if (result.Value?.Data is { } board)
                     {
                         _teamGoalsSlot.Value = new TeamGoalsResponse { Data = board };
@@ -248,8 +249,8 @@ public sealed partial class TeamsWindow
                 }
                 else
                 {
-                    _qtyMessageGood = false;
-                    _qtyMessage = result.Error?.Kind == ApiErrorKind.Conflict
+                    _boardMessageGood = false;
+                    _boardMessage = result.Error?.Kind == ApiErrorKind.Conflict
                         ? T(LocKeys.TeamGoalQtyConflict)
                         : TeamGoalMessages.Describe(_localizer, result.Error, itemName);
                 }
@@ -264,7 +265,86 @@ public sealed partial class TeamsWindow
             }
             finally
             {
-                _qtyWriting = false;
+                _boardWriting = false;
+            }
+        });
+    }
+
+    /// <summary>
+    /// "Als Teamziel festlegen" beside an item members share: for a reader who may manage the team's goals, when the
+    /// item is no open goal of the team yet. Something collected in numbers asks how many first, starting from a
+    /// closed goal's old quantity.
+    /// </summary>
+    private void DrawSetFromShared(TeamSummary team, SharedGoalItem entry, string name, string language)
+    {
+        if (!_hasFeature(FeatureNames.TeamGoals) || _teamGoalsSlot.Value?.Data is not { } board)
+        {
+            return;
+        }
+
+        var itemId = entry.Item?.Id ?? 0;
+        if (!TeamGoalRules.MaySetFromShared(entry, board, itemId > 0 && _isCurrency((uint)itemId)))
+        {
+            return;
+        }
+
+        ImGui.SameLine();
+        bool clicked;
+        using (ImRaii.Disabled(_boardWriting))
+        {
+            clicked = ImGui.SmallButton(T(LocKeys.GoalMenuTeam));
+        }
+
+        if (!clicked)
+        {
+            return;
+        }
+
+        var teamId = team.Id;
+        var teamName = team.Name ?? string.Empty;
+        if (_countedInNumbers((uint)itemId))
+        {
+            _quantity.AskForTeam(name, teamName, TeamGoalRules.StartQty(entry, board), quantity => AddTeamGoal(teamId, teamName, itemId, (int)quantity, name, language));
+        }
+        else
+        {
+            AddTeamGoal(teamId, teamName, itemId, 1, name, language);
+        }
+    }
+
+    /// <summary>
+    /// Sets a shared item as a goal of the team (off the UI thread). The reply is the team's goals and replaces what
+    /// is shown; a failure says why in the words of the context menu.
+    /// </summary>
+    private void AddTeamGoal(long teamId, string teamName, long itemId, int quantity, string itemName, string language)
+    {
+        _boardWriting = true;
+        _boardMessage = null;
+        _ = Task.Run(async () =>
+        {
+            try
+            {
+                var result = await _goals.AddTeamGoalAsync(teamId, itemId, quantity, language, _boardCts.Token).ConfigureAwait(false);
+                _boardMessageGood = result.IsSuccess;
+                _boardMessage = result.IsSuccess
+                    ? _localizer.Get(LocKeys.TeamGoalSet, itemName, teamName)
+                    : TeamGoalMessages.Describe(_localizer, result.Error, itemName);
+                if (result.IsSuccess && result.Value?.Data is { } board)
+                {
+                    _teamGoalsSlot.Value = new TeamGoalsResponse { Data = board };
+                }
+            }
+            catch (OperationCanceledException)
+            {
+                // closing down
+            }
+            catch (Exception ex)
+            {
+                _log.Error($"Team goal from a shared one failed: {ex.GetType().Name}.");
+            }
+            finally
+            {
+                _boardWriting = false;
             }
         });
     }
@@ -277,7 +357,7 @@ public sealed partial class TeamsWindow
     {
         _goals.TeamGoalsChanged -= OnTeamGoalsChanged;
         _teamGoalWidgets.Dispose();
-        _qtyCts.Cancel();
-        _qtyCts.Dispose();
+        _boardCts.Cancel();
+        _boardCts.Dispose();
     }
 }

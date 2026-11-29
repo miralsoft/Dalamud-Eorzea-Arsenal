@@ -669,12 +669,54 @@ public static class TeamGoalRules
     public static bool AsksTwice(TeamGoal goal, TeamGoalAnswer answer) => answer == TeamGoalAnswer.Have && goal.ToLearn;
 
     /// <summary>
-    /// Whether "Menge ändern" shows on a goal (<c>team-goals-qty</c>): an open goal to collect, for a reader who may
-    /// manage the team's goals. A goal to learn asks for one, and a closed one takes no change.
+    /// Whether an item is collected in numbers, so a goal of the team on it asks how many each character is to
+    /// have: it stacks, unlocks nothing and is not unique (the server answers <c>409</c> to a quantity for a goal
+    /// to learn and for a unique item).
+    /// </summary>
+    /// <param name="unlockable">The item unlocks something.</param>
+    /// <param name="stackSize">How many one slot holds.</param>
+    /// <param name="unique">The item is unique.</param>
+    /// <returns><see langword="true"/> when a quantity is asked for.</returns>
+    public static bool CountedInNumbers(bool unlockable, long stackSize, bool unique) => !unlockable && !unique && stackSize > 1;
+
+    /// <summary>
+    /// Whether "Menge ändern" shows on a goal (<c>team-goals-qty</c>): an open goal to collect, on something
+    /// collected in numbers, for a reader who may manage the team's goals. A goal to learn and a unique item ask
+    /// for one, and a closed goal takes no change.
     /// </summary>
     /// <param name="goal">The goal of the team.</param>
     /// <param name="mayManage">The reader holds "Teamziele verwalten" in the team.</param>
+    /// <param name="countedInNumbers">The item is collected in numbers (<see cref="CountedInNumbers"/>).</param>
     /// <returns><see langword="true"/> when the button may show.</returns>
-    public static bool MayChangeQty(TeamGoal goal, bool mayManage) =>
-        mayManage && !goal.Closed && string.Equals(goal.Purpose, GoalPurposes.Collect, StringComparison.Ordinal);
+    public static bool MayChangeQty(TeamGoal goal, bool mayManage, bool countedInNumbers) =>
+        mayManage && countedInNumbers && !goal.Closed && string.Equals(goal.Purpose, GoalPurposes.Collect, StringComparison.Ordinal);
+
+    /// <summary>
+    /// Whether an item members share with the team offers "Als Teamziel festlegen": for a reader who may manage
+    /// the team's goals, when the item is no open goal of the team yet (a closed one opens again), never for a
+    /// currency (the server takes only items).
+    /// </summary>
+    /// <param name="entry">The shared item.</param>
+    /// <param name="board">The team's goals as read.</param>
+    /// <param name="currency">The item is gil or a currency.</param>
+    /// <returns><see langword="true"/> when the button may show.</returns>
+    public static bool MaySetFromShared(SharedGoalItem entry, TeamGoalBoard board, bool currency)
+    {
+        var itemId = entry.Item?.Id ?? 0;
+        return board.MayManage && !currency && itemId > 0 && !board.Goals.Any(g => g.Item?.Id == itemId && !g.Closed);
+    }
+
+    /// <summary>
+    /// The quantity the dialog starts from when a shared item is set as a goal of the team: a closed goal's old
+    /// quantity (the one sent replaces it), else one.
+    /// </summary>
+    /// <param name="entry">The shared item.</param>
+    /// <param name="board">The team's goals as read.</param>
+    /// <returns>How many each character is to have, to start with.</returns>
+    public static long StartQty(SharedGoalItem entry, TeamGoalBoard board)
+    {
+        var itemId = entry.Item?.Id ?? 0;
+        var closed = board.Goals.FirstOrDefault(g => g.Item?.Id == itemId && g.Closed);
+        return Math.Clamp(closed?.Qty ?? 1, 1, TeamGoalLimits.MaxQty);
+    }
 }

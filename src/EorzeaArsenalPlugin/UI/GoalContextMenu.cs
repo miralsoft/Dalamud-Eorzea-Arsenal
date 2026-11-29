@@ -141,12 +141,12 @@ public sealed class GoalContextMenu : IDisposable
             }
 
             // "Als Teamziel festlegen": only the teams where the player holds the right, one per call. One team is
-            // one entry naming it; several are a submenu to choose from. Something collected in numbers (it stacks
-            // and unlocks nothing) asks how many each character is to have; the rest is one.
+            // one entry naming it; several are a submenu to choose from. Something collected in numbers (it stacks,
+            // unlocks nothing and is not unique) asks how many each character is to have; the rest is one.
             if (_teamGoalsOffered())
             {
                 var teams = _goals.TeamChoicesFor(itemId, _isCurrency(itemId));
-                var askQuantity = !unlockable && row.StackSize > 1;
+                var askQuantity = TeamGoalRules.CountedInNumbers(unlockable, row.StackSize, row.IsUnique);
                 void SetFor(TeamRef team)
                 {
                     if (askQuantity)

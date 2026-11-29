@@ -77,10 +77,14 @@ public sealed partial class TeamsWindow : Window, IDisposable
     private volatile bool _teamGoalsChanged;
     private readonly Func<IReadOnlySet<long>> _ownCharacters;
     private readonly GoalQuantityWindow _quantity;
-    private volatile bool _qtyWriting;
-    private volatile string? _qtyMessage;
-    private volatile bool _qtyMessageGood;
-    private readonly CancellationTokenSource _qtyCts = new();
+    private readonly Func<uint, bool> _countedInNumbers;
+    private readonly Func<uint, bool> _isCurrency;
+
+    // A write on the team's goals from this tab ("Menge ändern", "Als Teamziel festlegen") and what it answered.
+    private volatile bool _boardWriting;
+    private volatile string? _boardMessage;
+    private volatile bool _boardMessageGood;
+    private readonly CancellationTokenSource _boardCts = new();
     private readonly TeamGoalWidgets _teamGoalWidgets;
 
     // The one date whose coverage is unfolded, as "team|event|date", or null. One at a time: the list of
@@ -150,7 +154,9 @@ public sealed partial class TeamsWindow : Window, IDisposable
     /// <param name="waiting">What waits in the teams (server 1.5), expired after an answer in the times tab.</param>
     /// <param name="goals">The goals service: reads the goals of a team and sends the answers (<c>team-goals</c>).</param>
     /// <param name="ownCharacters">The server ids of the characters this machine knows as the player's own.</param>
-    /// <param name="quantity">Asks how many each character is to have, for "Menge ändern" on a goal of the team.</param>
+    /// <param name="quantity">Asks how many each character is to have, for "Menge ändern" and "Als Teamziel festlegen".</param>
+    /// <param name="countedInNumbers">Whether an item is collected in numbers, so a goal of the team on it has a quantity.</param>
+    /// <param name="isCurrency">Whether an item is gil or a currency, never a goal of a team.</param>
     public TeamsWindow(
         PluginConfig config,
         ConfigStore store,
@@ -172,11 +178,15 @@ public sealed partial class TeamsWindow : Window, IDisposable
         WaitingCounter waiting,
         GoalsService goals,
         Func<IReadOnlySet<long>> ownCharacters,
-        GoalQuantityWindow quantity)
+        GoalQuantityWindow quantity,
+        Func<uint, bool> countedInNumbers,
+        Func<uint, bool> isCurrency)
         : base("Eorzea Arsenal · Teams###EorzeaArsenalTeams")
     {
         _hasFeature = hasFeature;
         _quantity = quantity;
+        _countedInNumbers = countedInNumbers;
+        _isCurrency = isCurrency;
         _goals = goals;
         _goals.TeamGoalsChanged += OnTeamGoalsChanged;
         _ownCharacters = ownCharacters;
@@ -308,7 +318,7 @@ public sealed partial class TeamsWindow : Window, IDisposable
             _goalsSlot.Reset();
             _teamGoalsSlot.Reset();
             _teamGoalWidgets.Reset();
-            _qtyMessage = null;
+            _boardMessage = null;
         }
 
         _activeTab = slug;
@@ -870,7 +880,9 @@ public sealed partial class TeamsWindow : Window, IDisposable
             ImGui.SameLine();
             using (ImRaii.Group())
             {
-                ImGui.TextUnformatted(GoalItemName(entry.Item?.Name, itemId));
+                var name = GoalItemName(entry.Item?.Name, itemId);
+                ImGui.TextUnformatted(name);
+                DrawSetFromShared(team, entry, name, language);
                 if (entry.Way is { Cost.Count: > 0 } way)
                 {
                     var costs = string.Join(", ", way.Cost.Select(c => $"{c.Count.ToString("N0", culture)} {GoalItemName(c.Name, c.Id)}"));

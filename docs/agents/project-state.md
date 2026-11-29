@@ -105,7 +105,9 @@ Since: a team goal on something stackable asks how many each character needs; th
 The goals window has "Aktualisieren". "Menge ändern" on a team's open goal to collect (`team-goals-qty`).
 The goal's source line (`goals-source`) replaces "Kein Weg mit Kosten bekannt", and "Teilen" chooses the
 teams that see an own goal (`goals-share-from-plugin`). All three checked on dev with unchanged values
-(PATCH and PUT 200); not yet seen in game.
+(PATCH and PUT 200); seen working in game 2026-11-29. Then: "Menge ändern" only on something collected in
+numbers (stacks, unlocks nothing, not unique), and "Als Teamziel festlegen" beside an item members share
+for a member who may manage the team's goals, when it is no open goal of the team yet; not yet seen in game.
 Next: the release, PR into main,
 merge and tag in one sitting, the release-note date set to that day.
 
