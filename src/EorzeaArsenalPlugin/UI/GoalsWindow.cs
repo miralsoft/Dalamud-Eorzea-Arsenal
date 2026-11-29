@@ -28,6 +28,7 @@ public sealed class GoalsWindow : Window, IDisposable
     private static readonly Vector4 Dim = new(0.65f, 0.65f, 0.65f, 1f);
     private static readonly Vector4 Link = new(0.45f, 0.65f, 1f, 1f);
     private static readonly Vector4 BarBack = new(0.22f, 0.22f, 0.25f, 1f);
+    private static readonly TimeSpan RefreshPause = TimeSpan.FromSeconds(5);
 
     private readonly Localizer _localizer;
     private readonly GoalsService _goals;
@@ -45,6 +46,7 @@ public sealed class GoalsWindow : Window, IDisposable
     private volatile string? _message;
     private volatile bool _writing;
     private long _armedRemove;
+    private DateTime _refreshAgainAt;
 
     /// <summary>Creates the goals view.</summary>
     /// <param name="localizer">UI string resolver.</param>
@@ -57,7 +59,7 @@ public sealed class GoalsWindow : Window, IDisposable
     /// <param name="gameItemName">The game's name of an item, for one the server sends without a name.</param>
     /// <param name="textures">Loads the icons.</param>
     /// <param name="log">Diagnostics sink.</param>
-    /// <param name="goalsChanged">Called after a goal was removed (the tracked list follows the goals).</param>
+    /// <param name="goalsChanged">Called after a goal was removed and on "Aktualisieren" (the tracked list follows the goals).</param>
     public GoalsWindow(
         Localizer localizer,
         GoalsService goals,
@@ -136,6 +138,8 @@ public sealed class GoalsWindow : Window, IDisposable
         }
 
         Wrapped(Dim, T(LocKeys.GoalsHint));
+        DrawRefresh();
+        ImGui.SameLine();
         if (ImGui.SmallButton(T(LocKeys.GoalsOpenWeb)))
         {
             _openLink(_webAppBase() + GoalLinks.Path(null, German));
@@ -282,6 +286,28 @@ public sealed class GoalsWindow : Window, IDisposable
             }
 
             ImGui.Separator();
+        }
+    }
+
+    /// <summary>
+    /// "Aktualisieren": reads the goals again, and the tracked list with them, for a goal changed on the website
+    /// meanwhile (contract-goals.md, "a refresh"). The inventory sync that follows sends only what changed. Greyed
+    /// while reading and for a few seconds after a press, so a held click stays one read.
+    /// </summary>
+    private void DrawRefresh()
+    {
+        var now = DateTime.UtcNow;
+        using (ImRaii.Disabled(_goals.Loading || now < _refreshAgainAt))
+        {
+            if (ImGui.SmallButton(T(LocKeys.TeamsRefresh)))
+            {
+                _refreshAgainAt = now + RefreshPause;
+                _message = null;
+                _armedRemove = 0;
+                _goals.Invalidate();
+                _teamGoals.Reset();
+                _goalsChanged();
+            }
         }
     }
 

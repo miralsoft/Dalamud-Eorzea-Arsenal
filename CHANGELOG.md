@@ -140,7 +140,8 @@ Built in `release/v1.3.0`; the date is set when it ships. Requires server 1.5.
   `GET /me/goals?cid_hash=&lang=` when the view opens and after a gear or inventory sync, never on a timer.
   The view shows the open goals with each cost's "have / need" and what is missing, "Was noch fehlt" and
   the done goals with why; every number is the server's. A link opens the goals page, a goal's name its
-  item page. The team tab "Ziele" shows the shared goals (`GET /teams/{id}/goals`), held in memory only.
+  item page. "Aktualisieren" reads the goals and the tracked list again (for a goal changed on the
+  website), greyed while reading and for 5 seconds after a press. The team tab "Ziele" shows the shared goals (`GET /teams/{id}/goals`), held in memory only.
   A goal on an exchange item (area `exchange`: totems, raid books, tokens) shows what it buys, from the
   server's `buys` ("Tauschbar gegen: A, B, C und 5 weitere Gegenstände"); `GoalLinks` knows the area's
   address (`/ziele/tauschmittel`, `/goals/exchange-items`).
