@@ -607,16 +607,6 @@ public sealed class ConfigWindow : Window, IDisposable
             }
         }
 
-        // The two reports of server 1.5, drops and spots, behind one switch, off by default.
-        var shareReports = _config.ShareReports;
-        if (ImGui.Checkbox(T(LocKeys.ShareReports), ref shareReports))
-        {
-            _config.ShareReports = shareReports;
-            _save();
-        }
-
-        Help(T(LocKeys.ShareReportsHint));
-
         // The collection (server 1.5): its own consent, shown only where the server takes it.
         if (_collectionOffered())
         {
@@ -674,6 +664,17 @@ public sealed class ConfigWindow : Window, IDisposable
         }
 
         Help(T(LocKeys.SyncTeamsHint));
+
+        // The two reports of server 1.5, drops and spots, behind one switch: the only thing off by default, as it
+        // goes to a shared database rather than serving the player's own data. Last, apart from the rest.
+        var shareReports = _config.ShareReports;
+        if (ImGui.Checkbox(T(LocKeys.ShareReports), ref shareReports))
+        {
+            _config.ShareReports = shareReports;
+            _save();
+        }
+
+        Help(T(LocKeys.ShareReportsHint));
     }
 
     private void DrawDisplayTab()

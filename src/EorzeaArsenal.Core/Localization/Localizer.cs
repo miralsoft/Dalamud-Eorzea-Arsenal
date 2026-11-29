@@ -88,7 +88,7 @@ public sealed class Localizer : ILocalizer
         [LocKeys.PushOnLogin] = "Push on login",
         [LocKeys.PushOnLoginHint] = "Covers everything switched on below, not just gear.",
         [LocKeys.EnablePushMaster] = "Enable connecting and pushing",
-        [LocKeys.EnablePushMasterHint] = "Master opt-in. While off, the plugin never contacts the API.",
+        [LocKeys.EnablePushMasterHint] = "Main switch. While off, the plugin never contacts the API.",
 
         [LocKeys.PushStarted] = "Pushing gear…",
         [LocKeys.PushSuccess] = "Pushed {0} gearset(s).",
@@ -946,9 +946,9 @@ public sealed class Localizer : ILocalizer
         [LocKeys.GoalQtyAdd] = "Add",
         [LocKeys.GoalQtyCancel] = "Cancel",
         [LocKeys.ConsentHeading] = "What may be sent?",
-        [LocKeys.ConsentIntro] = "New in 1.3.0: you can choose these three one by one. Each stays off until you turn it on, and you can change them in the settings at any time.",
+        [LocKeys.ConsentIntro] = "What the plugin sends is already on, so everything stays up to date by itself. Only the drop and spot reports stay off until you turn them on. You can change all of it in the settings at any time.",
         [LocKeys.ConsentApply] = "Save",
-        [LocKeys.ConsentCloseHint] = "Closing without saving leaves the reports off.",
+        [LocKeys.ConsentCloseHint] = "Closing without saving leaves everything as it is.",
     };
 
     private static readonly IReadOnlyDictionary<string, string> De = new Dictionary<string, string>(StringComparer.Ordinal)
@@ -998,7 +998,7 @@ public sealed class Localizer : ILocalizer
         [LocKeys.PushOnLogin] = "Beim Login übertragen",
         [LocKeys.PushOnLoginHint] = "Gilt für alles, was unten eingeschaltet ist, nicht nur für die Ausrüstung.",
         [LocKeys.EnablePushMaster] = "Verbinden und Übertragen aktivieren",
-        [LocKeys.EnablePushMasterHint] = "Haupt-Opt-in. Solange deaktiviert, kontaktiert das Plugin die API nie.",
+        [LocKeys.EnablePushMasterHint] = "Hauptschalter. Solange er aus ist, kontaktiert das Plugin die API nie.",
 
         [LocKeys.PushStarted] = "Übertrage Ausrüstung…",
         [LocKeys.PushSuccess] = "{0} Gearset(s) übertragen.",
@@ -1858,9 +1858,9 @@ public sealed class Localizer : ILocalizer
         [LocKeys.GoalQtyAdd] = "Hinzufügen",
         [LocKeys.GoalQtyCancel] = "Abbrechen",
         [LocKeys.ConsentHeading] = "Was darf übertragen werden?",
-        [LocKeys.ConsentIntro] = "Neu in 1.3.0: Diese drei kannst du einzeln wählen. Jedes bleibt aus, bis du es einschaltest, und lässt sich jederzeit in den Einstellungen ändern.",
+        [LocKeys.ConsentIntro] = "Was das Plugin überträgt, ist schon eingeschaltet, damit alles von selbst aktuell bleibt. Nur die Drop- und Fundort-Meldungen bleiben aus, bis du sie einschaltest. Alles lässt sich jederzeit in den Einstellungen ändern.",
         [LocKeys.ConsentApply] = "Übernehmen",
-        [LocKeys.ConsentCloseHint] = "Schließen ohne Übernehmen lässt die Meldungen aus.",
+        [LocKeys.ConsentCloseHint] = "Schließen ohne Übernehmen lässt alles, wie es ist.",
     };
 
     private static readonly IReadOnlyDictionary<string, IReadOnlyDictionary<string, string>> Languages =

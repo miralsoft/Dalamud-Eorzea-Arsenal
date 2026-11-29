@@ -103,8 +103,8 @@ public static class ReleaseNotes
             new ReleaseNoteItem(
                 ReleaseNoteKind.Added,
                 "your-collection-on-the-website",
-                "Deine Sammlung auf der Webseite: Wenn du zustimmst, kennt die Webseite deine gelernten Reittiere, Begleiter, Orchestrion-Rollen, Karten, Emotes, Frisuren und mehr.",
-                "Your collection on the website: if you agree, the website knows your learned mounts, minions, orchestrion rolls, cards, emotes, hairstyles and more."),
+                "Deine Sammlung auf der Webseite: Die Webseite kennt deine gelernten Reittiere, Begleiter, Orchestrion-Rollen, Karten, Emotes, Frisuren und mehr, abschaltbar in den Einstellungen.",
+                "Your collection on the website: the website knows your learned mounts, minions, orchestrion rolls, cards, emotes, hairstyles and more, which you can turn off in the settings."),
             new ReleaseNoteItem(
                 ReleaseNoteKind.Added,
                 "the-armoire-counts-too",
@@ -195,6 +195,11 @@ public static class ReleaseNotes
                 "restore-default-settings",
                 "Einstellungen zurücksetzen: Ein Knopf in den Einstellungen stellt alle Schalter wieder so ein, wie das Plugin ausgeliefert wird.",
                 "Reset settings: a button in the settings puts every switch back to how the plugin comes."),
+            new ReleaseNoteItem(
+                ReleaseNoteKind.Improved,
+                "ready-from-the-start",
+                "Von Anfang an bereit: Nach dem Verbinden ist alles eingeschaltet, was das Plugin überträgt, nur die Drop- und Fundort-Meldungen fragen erst nach.",
+                "Ready from the start: once connected, everything the plugin sends is switched on; only the drop and spot reports ask first."),
             new ReleaseNoteItem(
                 ReleaseNoteKind.Improved,
                 "current-after-shopping",

@@ -76,13 +76,14 @@ Built in `release/v1.3.0`; the date is set when it ships. Requires server 1.5.
   (`TooltipWrap`), a gap after), in `PreRequestedUpdate` of `ItemDetail`, in the game's
   own `UIColor` colours, which follow the UI theme; the sourcing chain stays in the window. Wrapped and logged
   once on failure, and never doubled by a second update of the same tooltip.
-- **One dialog asks what may be sent** (`ConsentWindow`): the inventory sync, the drop reports and the
-  spot reports together, once, on the update and on a new installation's first connected session, where
+- **One dialog asks what may be sent** (`ConsentWindow`): the inventory sync, the collection and the
+  reports together, once, on the update and on a new installation's first connected session, where
   the server takes at least one of the reports, never in a duty, a fight or a cutscene. Escape does not
-  close it, and a menu entry opens it again while a report is still off. The reports start off; closing
-  without saving is no. Both
-  reports share one switch, "Drop- und Fundort-Meldungen senden", in the dialog and in the settings, next
-  to the inventory, saying what is sent and what never is (one click allows both, as the operator asked).
+  close it, and a menu entry opens it again while a report is still off. The inventory sync and the
+  collection start ticked, the reports last and off; closing without saving leaves everything as it is.
+  Both reports share one switch, "Drop- und Fundort-Meldungen senden", in the dialog and in the settings
+  (last on the "Sync" tab), saying what is sent and what never is (one click allows both, as the operator
+  asked).
 - **Drop reports** (`POST /loot/reports`, `DropLedger`, `ReportUploader`, `GameDropWatcher`; where the
   server lists `drop-reports` and the player said yes): in an instanced duty, every piece in the loot chest
   once as `chest`, whoever wins it, and what the bags and the armoury gained without a chest as `received`,
@@ -226,6 +227,13 @@ Built in `release/v1.3.0`; the date is set when it ships. Requires server 1.5.
   stronger on its own, `pct` 0) says so in the headline and in the list instead of a gain.
 
 ### Changed
+- **Everything the plugin sends is on by default, except the reports** (the operator, 2026-11-29): the main
+  switch, the three push moments, the inventory sync with retainers, the collection, the weekly checklist
+  and the teams companion now start on, as the currencies already did. Only the drop and spot reports stay
+  off until the player agrees, since they go to a shared database. Nothing is sent before the third-party
+  notice is accepted and a key is paired. A config stored before keeps its values; the collection, new in
+  1.3.0, starts ticked in the consent dialog. The website's contracts said off by default; a prompt to bring
+  them in line went to the website side.
 - **`PUT /me/tome-balance` is not called on a 1.5 server**, where the currency sync sets the balance, and
   not at all with the currencies switch off. Before 1.5 it is sent as before.
 - **Server error texts in the reader's language**: where the plugin shows the server's sentence (a refused

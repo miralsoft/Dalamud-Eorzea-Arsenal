@@ -7,9 +7,8 @@ then push gear**.
 
 > [!WARNING]
 > **Third-party tool notice.** Dalamud and third-party tools officially **violate the FFXIV
-> Terms of Service**. Using this plugin is **at your own risk**. Connecting and pushing your gear
-> is strictly **opt-in** — nothing leaves your machine until you enable it and accept this notice
-> in the settings window.
+> Terms of Service**. Using this plugin is **at your own risk**. Nothing leaves your machine until
+> you accept this notice in the settings window and connect your account.
 
 ## What it does
 
@@ -35,26 +34,30 @@ then push gear**.
   each version changed in plain language; it opens once after an update.
 - Bilingual UI (**Deutsch / English**).
 
-It can **optionally** also upload which **owned, equippable items** you have — equipped, armoury,
-bags, saddlebag and glamour dresser, plus (if separately enabled) your **retainers**, scanned when
-you open them at a summoning bell — so the web app can tick off what you already own. Only
-equippable items are sent (never materia/consumables); the **Armoire is not scanned**; and your
-manual web-app markings are never touched. Both opt-ins are **off by default** and need an
-`inventory:write` key (reconnect if an upload reports a 403).
+It also uploads which **owned, equippable items** you have (equipped, armoury, bags, saddlebag,
+glamour dresser and armoire, plus your **retainers**, scanned when you open them at a summoning bell)
+so the web app can tick off what you already own. Only equippable items and the items the website
+tracks are sent; your manual web-app markings are never touched. Both are **on by default** since
+1.3.0, can be switched off in the settings, and need an `inventory:write` key (reconnect if an upload
+reports a 403).
 
-It can **optionally** also fill your **weekly checklist** automatically: weekly tomestones, Custom
+It also fills your **weekly checklist** automatically: weekly tomestones, Custom
 Deliveries, per-floor **Savage loot**, the **Unreal** trial, **Wondrous Tails**, and the **normal**
 and **alliance** raid clears are read from the game and merged into the web app so you never have to
 tick them by hand. It only ever sends values it can read with certainty and only what changed, so
-your manual entries are never overwritten. This opt-in is **off by default** and needs a key with
+your manual entries are never overwritten. It is **on by default** since 1.3.0 and needs a key with
 `characters:write` + `gear:read`.
 
-It also offers an optional **Teams companion** (`/xivarsenal teams` or the hub button): your teams'
+It also offers a **Teams companion** (`/xivarsenal teams` or the hub button): your teams'
 **calendar** with in-game **RSVP**, **mit cheat sheets**, a **content hub** (images shown inline,
 links/PDFs open in the browser), the **farm** overview (who needs what), **FFLogs**, and your own
 **absence** management — plus in-game **toasts** (with sound and a clickable link) for new loot, event
 reminders and newly planned events. It only reads and renders what the server sends and only writes your
-own RSVP/absence. This opt-in is **off by default** and needs a key with `teams:read` + `teams:write`.
+own RSVP/absence. It is **on by default** since 1.3.0 and needs a key with `teams:read` + `teams:write`.
+
+Only the **drop and spot reports** (what drops in duties, where missing NPCs, monsters and FATEs stand)
+stay **off** until you agree: they go to a shared database rather than serving your own data. The
+dialog "What may be sent?" asks for them once.
 
 ## Install (custom plugin repository)
 
@@ -75,7 +78,7 @@ This plugin is distributed through a **custom Dalamud repository**, not the offi
 
 Open the settings with `/xlplugins` → Eorzea Arsenal → settings, or the gear icon.
 
-1. **Accept the ToS notice** and tick **Enable connecting and pushing** (master opt-in).
+1. **Accept the ToS notice**. **Enable connecting and pushing** (the main switch) is on by default.
 2. Set the **API base URL** — the full URL **including `/api/v1`**. It defaults to the production
    server `https://xivarsenal.app/api/v1`; for local testing use the launcher's URL (e.g.
    `http://127.0.0.1:8080/api/v1`). Use **Test connection** to confirm.

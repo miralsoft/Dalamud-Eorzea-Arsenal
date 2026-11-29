@@ -2659,6 +2659,6 @@ public static class LocKeys
     /// <summary>Consent dialog: save the choice.</summary>
     public const string ConsentApply = "consent.apply";
 
-    /// <summary>Consent dialog: closing is no.</summary>
+    /// <summary>Consent dialog: closing leaves everything as it is.</summary>
     public const string ConsentCloseHint = "consent.closehint";
 }

@@ -47,8 +47,12 @@ public sealed class PluginConfig : IPluginConfiguration
     /// </summary>
     public Dictionary<string, string> ApiKeys { get; set; } = [];
 
-    /// <summary>Master opt-in: while false the plugin never contacts the API (R36).</summary>
-    public bool Enabled { get; set; }
+    /// <summary>
+    /// Main switch: while false the plugin never contacts the API (R36). On by default since 1.3.0 (the operator,
+    /// 2026-11-29): nothing is sent before <see cref="TosAccepted"/> and a paired key, and pushing the gear is
+    /// what the plugin is installed for.
+    /// </summary>
+    public bool Enabled { get; set; } = true;
 
     /// <summary>Whether the user has acknowledged the third-party-tool ToS notice (R36).</summary>
     public bool TosAccepted { get; set; }
@@ -60,17 +64,17 @@ public sealed class PluginConfig : IPluginConfiguration
     /// </summary>
     public string Language { get; set; } = Localizer.FollowHost;
 
-    /// <summary>Whether to push automatically (throttled) when gear changes.</summary>
-    public bool AutoPush { get; set; }
+    /// <summary>Whether to push automatically (throttled) when gear changes. On by default since 1.3.0.</summary>
+    public bool AutoPush { get; set; } = true;
 
-    /// <summary>Whether to push once on login.</summary>
-    public bool PushOnLogin { get; set; }
+    /// <summary>Whether to push once on login. On by default since 1.3.0.</summary>
+    public bool PushOnLogin { get; set; } = true;
 
     /// <summary>Minimum minutes between automatic pushes (proactive rate-limit guard, R23).</summary>
     public int AutoPushIntervalMinutes { get; set; } = 5;
 
-    /// <summary>Whether to push (debounced) when a gearset changes in-game.</summary>
-    public bool PushOnGearsetChange { get; set; }
+    /// <summary>Whether to push (debounced) when a gearset changes in-game. On by default since 1.3.0.</summary>
+    public bool PushOnGearsetChange { get; set; } = true;
 
     /// <summary>Whether to show a game toast on push outcomes (in addition to chat).</summary>
     public bool UseToasts { get; set; } = true;
@@ -89,16 +93,17 @@ public sealed class PluginConfig : IPluginConfiguration
     public bool ShowDtrBar { get; set; } = true;
 
     /// <summary>
-    /// Opt-in: also upload the owned, equippable items (inventory) via <c>POST /inventory</c> so the
-    /// web app can tick off what the player already has. Independent of the gear push; off by default.
+    /// Also upload the owned, equippable items (inventory) via <c>POST /inventory</c> so the web app can tick
+    /// off what the player already has. Independent of the gear push. On by default since 1.3.0 (the operator,
+    /// 2026-11-29); a config stored before keeps its value.
     /// </summary>
-    public bool SyncInventory { get; set; }
+    public bool SyncInventory { get; set; } = true;
 
     /// <summary>
-    /// Opt-in: when <see cref="SyncInventory"/> is on, also scan a retainer's gear when its bag is
-    /// opened at a summoning bell. Off by default (retainers are only read when explicitly enabled).
+    /// When <see cref="SyncInventory"/> is on, also scan a retainer's gear when its bag is opened at a
+    /// summoning bell. On by default since 1.3.0; a config stored before keeps its value.
     /// </summary>
-    public bool SyncRetainers { get; set; }
+    public bool SyncRetainers { get; set; } = true;
 
     /// <summary>
     /// Send the counts of the currencies the server lists (server 1.5,
@@ -120,8 +125,8 @@ public sealed class PluginConfig : IPluginConfiguration
     public bool ShareReports { get; set; }
 
     /// <summary>
-    /// Whether the dialog of 1.3.0 that asks for the inventory sync, the drop reports and the world reports
-    /// has been shown. It is shown once; closing it without an answer leaves both reports off.
+    /// Whether the dialog of 1.3.0 that asks for the inventory sync, the collection and the reports has been
+    /// shown. It is shown once; closing it without an answer leaves everything as it is, so the reports off.
     /// </summary>
     public bool ReportConsentAsked { get; set; }
 
@@ -133,11 +138,11 @@ public sealed class PluginConfig : IPluginConfiguration
     public string InstallationId { get; set; } = string.Empty;
 
     /// <summary>
-    /// Opt-in (server 1.5, <c>unlock-collection</c>): report the whole collection, every mount, minion,
-    /// orchestrion roll and Triple Triad card the character has learned, not only the goals. Off by default;
-    /// turning it off asks the server to forget it for every character reported from here.
+    /// Server 1.5, <c>unlock-collection</c>: report the whole collection, everything of the ten kinds the
+    /// character has learned, not only the goals. On by default since 1.3.0 (the operator, 2026-11-29), shown
+    /// ticked in the consent dialog; turning it off stops the reports and deletes nothing on the server.
     /// </summary>
-    public bool ReportCollection { get; set; }
+    public bool ReportCollection { get; set; } = true;
 
     /// <summary>What this machine remembers of the collection per character (cid_hash) and kind.</summary>
     public Dictionary<string, Dictionary<string, CollectionKindRecord>> CollectionRecords { get; set; } = [];
@@ -158,19 +163,19 @@ public sealed class PluginConfig : IPluginConfiguration
     public DateTimeOffset? WorldWantedReadUtc { get; set; }
 
     /// <summary>
-    /// Opt-in: also upload the weekly checklist (tomestones acquired, weekly content done) via
+    /// Also upload the weekly checklist (tomestones acquired, weekly content done) via
     /// <c>PUT /characters/{id}/weekly</c> so the web app can track weekly progress without manual
-    /// ticking. Independent of the gear push; off by default. Only fields read with confidence are
-    /// sent, so it never overwrites a manual web-app entry.
+    /// ticking. Independent of the gear push; on by default since 1.3.0. Only fields read with confidence
+    /// are sent, so it never overwrites a manual web-app entry.
     /// </summary>
-    public bool SyncWeekly { get; set; }
+    public bool SyncWeekly { get; set; } = true;
 
     /// <summary>
-    /// Opt-in: enable the read-only <b>Teams companion</b> (calendar, mit cheat sheets, content hub,
-    /// farm, FFLogs) plus the two own-record writes (RSVP, absence) and in-game team notifications.
-    /// Independent of the gear push; off by default. Needs a key with <c>teams:read</c>/<c>teams:write</c>.
+    /// The <b>Teams companion</b> (calendar, mit cheat sheets, content hub, farm, FFLogs) plus the player's
+    /// own writes (RSVP, absence, answers) and in-game team notifications. Independent of the gear push; on
+    /// by default since 1.3.0. Needs a key with <c>teams:read</c>/<c>teams:write</c>.
     /// </summary>
-    public bool SyncTeams { get; set; }
+    public bool SyncTeams { get; set; } = true;
 
     /// <summary>The highest team-notification id already toasted (dedup watermark; persisted).</summary>
     public long TeamsLastNotificationId { get; set; }

@@ -115,6 +115,10 @@ yet. Every 1.3.0 change is now in the release notes, for the operator to read th
 Then: relic series newest first, and "Restore defaults" in the settings (Display tab, after a question;
 values from a fresh `PluginConfig`, connection, main switch, notice and characters kept). The help is
 being redone: the operator takes English screenshots from a list kept locally under `docs/help/`.
+Defaults changed (operator, 2026-11-29): everything the plugin sends starts on (main switch, push moments,
+inventory with retainers, collection, weekly, teams, currencies); only the drop and spot reports stay off
+until the consent dialog. This departs from the website's 1.5 contracts, which said off by default; a prompt
+to align them was handed to the website side.
 Next: the release, PR into main,
 merge and tag in one sitting, the release-note date set to that day.
 

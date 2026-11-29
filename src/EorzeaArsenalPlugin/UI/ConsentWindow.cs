@@ -9,7 +9,8 @@ namespace EorzeaArsenal.Plugin.UI;
 /// <summary>
 /// The one dialog of 1.3.0 that asks what may be sent: the inventory sync, the collection and the reports (drops
 /// and spots behind one switch), together and once, as server 1.5 asks. It shows on the update and on a new
-/// installation's first connected session. The reports start off; closing without saving is no, and either way
+/// installation's first connected session. The inventory sync and the collection start ticked, the reports
+/// last and off (the operator, 2026-11-29); closing without saving leaves everything as it is, and either way
 /// the dialog is not shown again. Everything stays changeable in the settings.
 /// </summary>
 public sealed class ConsentWindow : Window
@@ -60,7 +61,8 @@ public sealed class ConsentWindow : Window
     /// <inheritdoc />
     public override void OnClose()
     {
-        // No answer is no: the reports stay as they were (off), and the question is not asked again.
+        // No answer leaves everything as it is: the reports off, the rest at its default (on), and the question
+        // is not asked again.
         if (!_config.ReportConsentAsked)
         {
             _config.ReportConsentAsked = true;
