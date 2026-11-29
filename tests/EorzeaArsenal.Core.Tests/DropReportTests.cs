@@ -198,6 +198,29 @@ public sealed class DropReportTests
     }
 
     [Fact]
+    public async Task A_server_change_ends_the_wait_of_a_closed_intake_but_not_of_the_limit()
+    {
+        _api.DropReportResults.Enqueue(Fail(ApiErrorKind.Conflict, 409));
+        _api.DropReportResults.Enqueue(ApiResult<ReportAck>.Ok(new ReportAck { Accepted = 1 }));
+        _api.DropReportResults.Enqueue(Fail(ApiErrorKind.RateLimited, 429));
+        var uploader = Uploader();
+        uploader.Add([Drop(1)]);
+
+        Assert.Equal(ReportOutcome.IntakeClosed, await uploader.SendIfDueAsync(force: true, CancellationToken.None));
+        Assert.True(uploader.ReopenAfterServerChange());
+        Assert.False(uploader.IsHolding);
+        Assert.False(uploader.ReopenAfterServerChange());
+
+        uploader.Add([Drop(2)]);
+        Assert.Equal(ReportOutcome.Sent, await uploader.SendIfDueAsync(force: true, CancellationToken.None));
+
+        uploader.Add([Drop(3)]);
+        Assert.Equal(ReportOutcome.Holding, await uploader.SendIfDueAsync(force: true, CancellationToken.None));
+        Assert.False(uploader.ReopenAfterServerChange());
+        Assert.True(uploader.IsHolding);
+    }
+
+    [Fact]
     public async Task A_429_holds_an_hour_and_keeps_what_was_collected()
     {
         _api.DropReportResults.Enqueue(Fail(ApiErrorKind.RateLimited, 429));

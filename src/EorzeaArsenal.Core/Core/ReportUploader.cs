@@ -71,6 +71,7 @@ public sealed class ReportUploader<TReport>
     private List<TReport> _pending;
     private DateTimeOffset _lastSendUtc = DateTimeOffset.MinValue;
     private DateTimeOffset _holdUntilUtc = DateTimeOffset.MinValue;
+    private bool _holdIsClosedIntake;
     private string? _stoppedForKey;
     private int _sending;
 
@@ -154,6 +155,29 @@ public sealed class ReportUploader<TReport>
         }
 
         _persist(snapshot);
+    }
+
+    /// <summary>
+    /// Ends the wait of a closed intake (a 409), because the server has just changed what it offers and
+    /// lists these reports again: a deploy that briefly answered 409 must not silence them for a whole day.
+    /// A wait for the rate limit stays: that one is about how much was sent, not about the server.
+    /// </summary>
+    /// <returns><see langword="true"/> when a closed-intake wait was ended.</returns>
+    public bool ReopenAfterServerChange()
+    {
+        lock (_gate)
+        {
+            if (!_holdIsClosedIntake || _clock.UtcNow >= _holdUntilUtc)
+            {
+                return false;
+            }
+
+            _holdUntilUtc = DateTimeOffset.MinValue;
+            _holdIsClosedIntake = false;
+        }
+
+        _log.Info($"Reports ({_name}): the server lists them again; sending resumes.");
+        return true;
     }
 
     /// <summary>Forgets everything collected (the setting was turned off).</summary>
@@ -255,7 +279,7 @@ public sealed class ReportUploader<TReport>
         {
             case ApiErrorKind.Conflict:
                 Clear();
-                Hold(ClosedHold);
+                Hold(ClosedHold, closedIntake: true);
                 _log.Info($"Reports ({_name}): the site takes none now; dropped what was collected, trying again in a day{tail}.");
                 return ReportOutcome.IntakeClosed;
 
@@ -292,11 +316,12 @@ public sealed class ReportUploader<TReport>
         }
     }
 
-    private void Hold(TimeSpan span)
+    private void Hold(TimeSpan span, bool closedIntake = false)
     {
         lock (_gate)
         {
             _holdUntilUtc = _clock.UtcNow + span;
+            _holdIsClosedIntake = closedIntake;
         }
     }
 

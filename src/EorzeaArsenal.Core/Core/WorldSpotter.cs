@@ -215,6 +215,22 @@ public sealed class WorldWantedCache
         }
     }
 
+    /// <summary>
+    /// Looks at a closed intake again on the next chance instead of within the hour, because the server has
+    /// just changed what it offers. The intake counts as closed until the server's answer says otherwise.
+    /// </summary>
+    /// <returns><see langword="true"/> when a closed intake will be looked at again.</returns>
+    public bool LookAgainAfterServerChange()
+    {
+        if (!IntakeClosed)
+        {
+            return false;
+        }
+
+        _nextReadUtc = DateTimeOffset.MinValue;
+        return true;
+    }
+
     /// <summary>Forgets the list (the setting was turned off), so it is read again once turned back on.</summary>
     public void Forget()
     {

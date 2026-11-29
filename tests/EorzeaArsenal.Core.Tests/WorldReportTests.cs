@@ -135,4 +135,25 @@ public sealed class WorldReportTests
         Assert.Null(cache.Current);
         Assert.False(cache.IntakeClosed);
     }
+
+    [Fact]
+    public async Task A_server_change_looks_at_a_closed_intake_again_at_once()
+    {
+        var api = new FakeApiClient { WorldWantedResult = ApiResult<WorldWantedResponse>.Fail(new ApiError { Kind = ApiErrorKind.Conflict, StatusCode = 409, Message = "x" }) };
+        var tokens = new InMemoryTokenStore();
+        tokens.SetApiKey("ea_test_key");
+        var clock = new TestClock();
+        var cache = new WorldWantedCache(api, tokens, clock, (_, _) => { });
+
+        Assert.False(cache.LookAgainAfterServerChange());
+        await cache.RefreshIfDueAsync(CancellationToken.None);
+        Assert.True(cache.IntakeClosed);
+
+        api.WorldWantedResult = ApiResult<WorldWantedResponse>.Ok(new WorldWantedResponse { Version = "v1" });
+        Assert.True(cache.LookAgainAfterServerChange());
+        Assert.True(cache.IntakeClosed);
+        Assert.True(await cache.RefreshIfDueAsync(CancellationToken.None));
+        Assert.False(cache.IntakeClosed);
+        Assert.Equal(2, api.WorldWantedReads);
+    }
 }

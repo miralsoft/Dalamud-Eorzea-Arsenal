@@ -124,6 +124,11 @@ context menu finds the item in shop lists (last hovered item within a second). T
 context menu are shared (`GoalItemActions`) and also offered on a right-click in Gear vs BiS, the purchase
 advisor, the goals window and the team window. A BiS piece that is a goal is marked under its line
 (tooltip, Gear vs BiS, advisor). Not yet seen in game.
+Learned from the dev deploy of server 1.5 (2026-11-29): for about an hour dev answered `GET /version`
+without `features` and the drop intake with 409, so the plugin offered nothing for up to half an hour after
+and silenced the drop reports for a day. Now "Test connection" reads the features again, and a change in
+the features list that names the reports ends a closed-intake wait (409) at once; the rate limit's wait
+stays.
 Next: the release, PR into main,
 merge and tag in one sitting, the release-note date set to that day.
 

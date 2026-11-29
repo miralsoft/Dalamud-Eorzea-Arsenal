@@ -422,6 +422,8 @@ public sealed class Plugin : IDalamudPlugin
             },
             _config.PendingWorldReports,
             _log);
+        // Only now: both uploaders and the wanted list exist, and the startup read may already be answering.
+        _features.Changed += OnFeaturesChanged;
         _worldWatcher = new GameWorldWatcher(clientState, objectTable, fateTable, dataManager, _log, _worldSpotter, WorldActive,
             reports => _worldUploader.Add(reports), () => _ = _worldUploader.SendIfDueAsync(force: true, _shutdown.Token));
         _weeklySync = new WeeklySyncService(_weeklySource, api, _store, _characterDirectory, new SystemClock(), _log);
@@ -505,7 +507,8 @@ public sealed class Plugin : IDalamudPlugin
             CollectionOffered,
             () => { if (CollectionActive() && !_collectionSync.FullSyncedWithin(CollectionFullPause)) { _collectionSync.Request(CollectionTrigger.Full); } },
             () => _collectionSync.FullSyncedWithin(CollectionFullPause),
-            AchievementsNeedWindow);
+            AchievementsNeedWindow,
+            () => _features.RefreshAsync(_shutdown.Token));
         _bisTooltip = new BisTooltip(_config, _localizer, gameGui, _bisService, _gearSource, _obtainService, _worldActions, _holdingsService, _log,
             itemId => GoalsOffered() ? GoalHints.For(_goalsService.Mine, itemId, _localizer) : [], _goalActions.MarkFor);
         _gameTooltipBis = new GameTooltipBis(addonLifecycle, _config, _bisTooltip, _log);
@@ -641,6 +644,7 @@ public sealed class Plugin : IDalamudPlugin
         _imageWindow.Dispose();
         _chatGui.RemoveChatLinkHandler();
         _characterDirectory.Changed -= OnCharacterDirectoryChanged;
+        _features.Changed -= OnFeaturesChanged;
         _configWindow.Dispose();
         _httpClient.Dispose();
         _shutdown.Dispose();
@@ -1478,6 +1482,25 @@ public sealed class Plugin : IDalamudPlugin
     }
 
     /// <summary>Whether the server takes either kind of report, so the one switch for both is worth asking about.</summary>
+    /// <summary>
+    /// The server changed what it offers, which is what a deploy looks like. A 409 seen during the deploy
+    /// would otherwise keep the reports silent for a day although the server lists them again; the rate
+    /// limit's wait is left alone. Runs on the read's thread: both calls only touch locked or simple state.
+    /// </summary>
+    private void OnFeaturesChanged()
+    {
+        if (_features.Has(FeatureNames.DropReports))
+        {
+            _dropUploader.ReopenAfterServerChange();
+        }
+
+        if (_features.Has(FeatureNames.WorldReports))
+        {
+            _worldUploader.ReopenAfterServerChange();
+            _worldWanted.LookAgainAfterServerChange();
+        }
+    }
+
     private bool ReportsOffered() => _features.Has(FeatureNames.DropReports) || _features.Has(FeatureNames.WorldReports);
 
     /// <summary>

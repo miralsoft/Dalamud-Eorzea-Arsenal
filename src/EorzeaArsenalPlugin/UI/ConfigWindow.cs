@@ -40,6 +40,7 @@ public sealed class ConfigWindow : Window, IDisposable
     private readonly Action _syncCollectionAgain;
     private readonly Func<bool> _collectionJustSynced;
     private readonly Func<bool> _achievementsNeedWindow;
+    private readonly Func<Task> _refreshFeatures;
 
     private string _baseUrl;
     private string _webAppUrl;
@@ -74,6 +75,10 @@ public sealed class ConfigWindow : Window, IDisposable
     /// Whether the achievement report is on and the game's full list has never gone up for the character, which
     /// asks to open the achievement window once.
     /// </param>
+    /// <param name="refreshFeatures">
+    /// Reads the server's features again, after a successful connection test: the natural button to press
+    /// after a server update, and it should not wait for the half-hourly read.
+    /// </param>
     public ConfigWindow(
         PluginConfig config,
         ConfigStore store,
@@ -87,9 +92,11 @@ public sealed class ConfigWindow : Window, IDisposable
         Func<bool> collectionOffered,
         Action syncCollectionAgain,
         Func<bool> collectionJustSynced,
-        Func<bool> achievementsNeedWindow)
+        Func<bool> achievementsNeedWindow,
+        Func<Task> refreshFeatures)
         : base("Eorzea Arsenal###EorzeaArsenalConfig")
     {
+        _refreshFeatures = refreshFeatures;
         _collectionOffered = collectionOffered;
         _achievementsNeedWindow = achievementsNeedWindow;
         _syncCollectionAgain = syncCollectionAgain;
@@ -868,6 +875,8 @@ public sealed class ConfigWindow : Window, IDisposable
 
                 _log.Info($"Test connection OK (protocol v{result.Value!.ProtocolVersion}) at {_store.BaseUrl}/version.");
                 var ok = _localizer.Get(LocKeys.TestOk, result.Value.ProtocolVersion);
+                // What the server offers may have changed with an update; read it now, not in half an hour.
+                await _refreshFeatures().ConfigureAwait(false);
                 // R17: if a key is present, warn when it lacks gear:write. Asked of the key itself: the
                 // scopes /version lists are the server's catalogue, the same for everybody, so checking
                 // them could never fail. A server before 1.4 cannot say (404), and then nothing is judged.
