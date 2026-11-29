@@ -184,7 +184,7 @@ public sealed class RelicWindow : Window, IDisposable
         ImGui.Spacing();
 
         using var child = ImRaii.Child($"##relic{kind}", Vector2.Zero, false);
-        foreach (var series in catalog.Series.Where(s => string.Equals(s.Kind, kind, StringComparison.Ordinal)))
+        foreach (var series in RelicService.NewestFirst(catalog.Series.Where(s => string.Equals(s.Kind, kind, StringComparison.Ordinal))))
         {
             var progress = mine?.Series.FirstOrDefault(s => s.Key == series.Key);
             if (!DrawSeriesHeader(series, progress))

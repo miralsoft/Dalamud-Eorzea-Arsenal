@@ -41,6 +41,29 @@ public sealed class RelicServiceTests
     private static MyRelics Mine() => JsonSerializer.Deserialize<MyRelicsResponse>(MineJson, EorzeaJson.Options)!.Data!;
 
     [Fact]
+    public void The_newest_series_come_first_and_an_unknown_expansion_counts_as_newest()
+    {
+        // The catalog's order, oldest first, as dev answers it.
+        RelicSeries[] catalog =
+        [
+            new() { Key = "zodiac", Expansion = "arr" },
+            new() { Key = "anima", Expansion = "hw" },
+            new() { Key = "eureka", Expansion = "sb" },
+            new() { Key = "resistance", Expansion = "shb" },
+            new() { Key = "manderville", Expansion = "ew" },
+            new() { Key = "phantom", Expansion = "dt" },
+        ];
+
+        Assert.Equal(
+            ["phantom", "manderville", "resistance", "eureka", "anima", "zodiac"],
+            RelicService.NewestFirst(catalog).Select(s => s.Key));
+
+        var withNext = catalog.Append(new RelicSeries { Key = "next", Expansion = "xx" }).Reverse();
+        Assert.Equal("next", RelicService.NewestFirst(withNext)[0].Key);
+        Assert.Equal("zodiac", RelicService.NewestFirst(withNext)[^1].Key);
+    }
+
+    [Fact]
     public void The_answers_of_the_contract_read_as_written()
     {
         var series = Assert.Single(Catalog().Series);

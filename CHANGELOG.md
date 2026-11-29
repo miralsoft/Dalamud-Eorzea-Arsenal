@@ -40,7 +40,8 @@ Built in `release/v1.3.0`; the date is set when it ships. Requires server 1.5.
   per job its icon and name from the game's job sheet, its stages as numbered circles (filled green held,
   green ring ticked by hand, grey ring missing) with the pieces in the tooltip, and "done" or the next
   stage by name, which opens the job's row on the website. A legend explains the circles, "only open"
-  hides finished jobs, combat and crafting/gathering are two tabs, and the title follows the language. The catalog (`GET /relics?lang=`) is read
+  hides finished jobs, combat and crafting/gathering are two tabs, the newest series stand on top (by
+  expansion; one the plugin does not know yet counts as newest), and the title follows the language. The catalog (`GET /relics?lang=`) is read
   once per address and language, the progress (`GET /me/relics`) when the view opens and after an
   inventory sync or a gear push. A click on a stage ticks up to it (`PUT /me/relics`), a click on the
   ticked stage takes the tick back; nothing is ticked otherwise. One line reminds that the glamour dresser

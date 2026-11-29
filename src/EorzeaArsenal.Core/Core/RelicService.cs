@@ -39,6 +39,9 @@ public sealed record RelicJobRow(string Job, IReadOnlyList<RelicStageMark> Stage
 /// </summary>
 public sealed class RelicService
 {
+    /// <summary>The expansions in the order they came out, as the catalog names them.</summary>
+    private static readonly string[] Expansions = ["arr", "hw", "sb", "shb", "ew", "dt"];
+
     private readonly IApiClient _api;
     private readonly ITokenStore _tokens;
     private readonly IApiSettings _settings;
@@ -215,6 +218,27 @@ public sealed class RelicService
 
         LastError = null;
         return null;
+    }
+
+    /// <summary>
+    /// The series newest first, as the operator wants them (2026-11-29): by expansion, the latest on top, and within
+    /// one expansion the catalog's order turned round. The catalog lists them oldest first. An expansion this list
+    /// does not know yet is taken as newer than all of it, since that is what a new one will be.
+    /// </summary>
+    /// <param name="series">The series in the catalog's order.</param>
+    /// <returns>The same series, newest first.</returns>
+    public static IReadOnlyList<RelicSeries> NewestFirst(IEnumerable<RelicSeries> series) =>
+        series
+            .Select((s, index) => (Series: s, Index: index))
+            .OrderByDescending(x => ExpansionRank(x.Series.Expansion))
+            .ThenByDescending(x => x.Index)
+            .Select(x => x.Series)
+            .ToList();
+
+    private static int ExpansionRank(string? expansion)
+    {
+        var rank = Array.IndexOf(Expansions, expansion?.ToLowerInvariant());
+        return rank < 0 ? int.MaxValue : rank;
     }
 
     /// <summary>Lines one series up for drawing: per job its stages with their marks and the next stage.</summary>
