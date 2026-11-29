@@ -3,9 +3,9 @@
 > The complete in-repo memory so an AI/contributor on another machine can continue without losing
 > context (R3). Keep this current **in the same commit** as the change it describes.
 
-_Last updated: 2026-11-22._
+_Last updated: 2026-11-29._
 
-## Status: 1.3.0 in progress in `release/v1.3.0`, for server 1.5. 1.2.0 is the release players have.
+## Status: 1.3.0 ready in `release/v1.3.0`, dated 2026-11-29; server 1.5.0 is live. 1.2.0 is the release players have until the tag.
 
 1.3.0 brings what server 1.5 hands over in `BIS-Searcher/docs/plugin/prompt-1-5-overview.md`, one
 contract per piece: the armoire in the inventory sync, relics, the currency sync, times and polls, drop
@@ -53,8 +53,9 @@ Built for 1.3.0, branch by branch (all now in `release/v1.3.0`):
   that a reported spot matches the map's coordinates for that person, and the zone id the log names
   (Shaaloani should be 4508).
 - `feat/release-notes-1-3-0`: the version is 1.3.0, the eight release notes are in `ReleaseNotes.cs` and
-  `changelog.json`, and the CHANGELOG heading reads "1.3.0 - unreleased". The date (2026-11-22 for now) is
-  set to the shipping day in the same sitting as the merge into main, as for 1.2.0.
+  `changelog.json`, and the CHANGELOG heading carries the date. The date is the shipping day, set in the
+  release preparation of 2026-11-29 (live reports server 1.5.0 with every feature); if the merge slips
+  past that day, the date moves with it.
 
 Every piece of 1.3.0 is built and tested in game on dev (2026-11-22). On the same day all branches above,
 plus `fix/consent-dialog` (the question waits for a quiet moment, ignores Escape, has a menu entry),
@@ -129,7 +130,8 @@ without `features` and the drop intake with 409, so the plugin offered nothing f
 and silenced the drop reports for a day. Now "Test connection" reads the features again, and a change in
 the features list that names the reports ends a closed-intake wait (409) at once; the rate limit's wait
 stays.
-Next: the release, PR into main,
+Release prepared 2026-11-29: date set in `ReleaseNotes.cs` and the CHANGELOG, `changelog.json`
+regenerated. Next: the PR into main,
 merge and tag in one sitting, the release-note date set to that day.
 
 The foundation moved from the 3.3.0 this repository was audited against to 5.3.0. The Dalamud profile
