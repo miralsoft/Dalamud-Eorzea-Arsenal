@@ -220,6 +220,11 @@ public static class ReleaseNotes
                 "retainers-sync-again",
                 "Gehilfen erneut abgleichen: Öffnest du denselben Gehilfen noch einmal, wird sein Inhalt wieder übertragen.",
                 "Retainers sync again: opening the same retainer again sends its contents again."),
+            new ReleaseNoteItem(
+                ReleaseNoteKind.Fixed,
+                "clearer-texts",
+                "Klarere Texte: Menü, Kaufberater und Farm zeigen keine internen Namen wie SkippedUnchanged oder RingLeft mehr, und Zähler stehen in Einzahl oder Mehrzahl.",
+                "Clearer texts: the menu, purchase advisor and farm no longer show internal names like SkippedUnchanged or RingLeft, and counts read in singular or plural."),
         ]),
         new ReleaseNote("1.2.0", "2026-10-10",
         [

@@ -294,7 +294,12 @@ public sealed class RelicWindow : Window, IDisposable
                 ImGui.TextUnformatted(T(LocKeys.RelicNext));
                 ImGui.SameLine();
                 var names = string.Join(" + ", next.Items.Select(ItemName));
-                ImGui.TextColored(Link, names);
+
+                // Wrapped: a paladin's stage names two pieces, and on one line the shield ran out of the window.
+                using (ImRaii.PushColor(ImGuiCol.Text, Link))
+                {
+                    ImGui.TextWrapped(names);
+                }
                 if (ImGui.IsItemHovered())
                 {
                     ImGui.SetMouseCursor(ImGuiMouseCursor.Hand);
@@ -345,7 +350,9 @@ public sealed class RelicWindow : Window, IDisposable
         if (hovered)
         {
             using var tooltip = ImRaii.Tooltip();
-            ImGui.TextUnformatted($"{stage.Key}  ·  i{stage.Ilvl}");
+            // The catalog names a stage only by its key ("occultum", "zodiac_braves"): shown as a word, with its number.
+            var stageName = CultureInfo.InvariantCulture.TextInfo.ToTitleCase(stage.Key.Replace('_', ' '));
+            ImGui.TextUnformatted(_localizer.Get(LocKeys.RelicStageHeading, number, stageName, stage.Ilvl));
             foreach (var item in stage.Items)
             {
                 ImGui.TextUnformatted(ItemName(item));

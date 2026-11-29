@@ -377,7 +377,7 @@ public sealed class AdvisorWindow : Window
             var open = slots.Count(kv => !IsOnBis(kv.Key, kv.Value, slots));
             if (open > 0)
             {
-                Wrapped(Muted, _localizer.Get(LocKeys.AdvisorNoSteps, open));
+                Wrapped(Muted, _localizer.Get(open == 1 ? LocKeys.AdvisorNoStepsOne : LocKeys.AdvisorNoSteps, open));
             }
             else
             {
@@ -684,8 +684,8 @@ public sealed class AdvisorWindow : Window
 
     private (string Text, Vector4 Color) WhenLabel(AdvisorWhen? when) => when switch
     {
-        { Week: { } weeks and > 0 } => (_localizer.Get(LocKeys.AdvisorWhenWeeks, weeks), Orange),
-        { Books: { } books and > 0 } => (_localizer.Get(LocKeys.AdvisorWhenBooks, books), Orange),
+        { Week: { } weeks and > 0 } => (_localizer.Get(weeks == 1 ? LocKeys.AdvisorWhenWeeksOne : LocKeys.AdvisorWhenWeeks, weeks), Orange),
+        { Books: { } books and > 0 } => (_localizer.Get(books == 1 ? LocKeys.AdvisorWhenBooksOne : LocKeys.AdvisorWhenBooks, books), Orange),
         _ => (T(LocKeys.AdvisorWhenNow), Green),
     };
 
@@ -722,8 +722,8 @@ public sealed class AdvisorWindow : Window
         ImGui.TextColored(Accent, T(LocKeys.AdvisorViewPlan));
         if (plan is null)
         {
-            ImGui.SameLine();
-            ImGui.TextDisabled($"· {T(LocKeys.AdvisorNoPlan)}");
+            // Its own line, wrapped: beside the heading it ran out of the window.
+            Wrapped(Muted, T(LocKeys.AdvisorNoPlan));
         }
         else if (!string.IsNullOrEmpty(plan.UpdatedAt))
         {

@@ -265,6 +265,23 @@ Built in `release/v1.3.0`; the date is set when it ships. Requires server 1.5.
   `single: false`; from an older server the game data decides as before.
 
 ### Fixed
+- **What the help screenshots showed** (review of 29.11.):
+  - "Last result" in the menu named a skipped push by its enum (`SkippedUnchanged`); every outcome now has a
+    sentence (`PushReportFormatter.StatusText`).
+  - The purchase advisor and the farm tab showed `RingLeft`/`RingRight` in English: `SourcingView` had a
+    German table of its own; it now takes the names Gear vs BiS uses (`SlotNames`, with "Hand"/"Wrist").
+  - Counters read "gearset(s)", "week(s)", "Woche(n)" and the like: each now has a singular and a plural
+    text (push, preview, inventory, weekly, past events, advisor weeks and books, open slots, identity).
+  - The settings' language and log-detail pickers filled the width, so their labels were cut off; the log
+    levels were English only.
+  - The consent dialog's inventory hint pointed to "the switches above", which the dialog does not have.
+  - The team window's "Saved." stayed in its heading when another tab was opened, beside that tab's own.
+  - A relic stage's tooltip showed its key ("occultum"); it reads "Stage 3: Occultum · i795" now, and a
+    paladin's next stage wraps instead of running out of the window.
+  - A crafter or gatherer set repeated its heading below it, and its totals ran into "Without food".
+  - The reconciliation's summary said "0 questions" beside a row awaiting a decision, and the similarity
+    line had two brackets in a row ("(#25) (100%)").
+  - "My layout" and "Sent along" no longer run out of the window; the done goals tab says when it is empty.
 - **The connection tab wraps its notes**: the line naming a test server and the result of the connection
   test ran out of a narrow settings window and were cut off.
 - **Opening the same retainer again syncs it again**: the game keeps the last retainer's bags and id after

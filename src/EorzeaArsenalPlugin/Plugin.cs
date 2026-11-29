@@ -2528,7 +2528,7 @@ public sealed class Plugin : IDalamudPlugin
     /// <summary>Maps an inventory report to a user message, or <see langword="null"/> to stay quiet.</summary>
     private string? InventoryMessage(InventoryReport report) => report.Outcome switch
     {
-        InventoryOutcome.Sent => _localizer.Get(LocKeys.InventorySuccess, report.ItemCount ?? 0, report.ScopeCount ?? 0),
+        InventoryOutcome.Sent => _localizer.Get(report.ItemCount == 1 ? LocKeys.InventorySuccessOne : LocKeys.InventorySuccess, report.ItemCount ?? 0),
         InventoryOutcome.Failed => InventoryErrorMessage(report.ErrorKind),
         _ => null, // skipped/unchanged/throttled/backoff/not-connected/not-logged-in: no noise
     };
@@ -2659,7 +2659,7 @@ public sealed class Plugin : IDalamudPlugin
     /// <summary>Maps a weekly report to a user message, or <see langword="null"/> to stay quiet.</summary>
     private string? WeeklyMessage(WeeklyReport report) => report.Outcome switch
     {
-        WeeklyOutcome.Sent => _localizer.Get(LocKeys.WeeklySuccess, report.FieldCount ?? 0),
+        WeeklyOutcome.Sent => _localizer.Get(report.FieldCount == 1 ? LocKeys.WeeklySuccessOne : LocKeys.WeeklySuccess, report.FieldCount ?? 0),
         WeeklyOutcome.Failed => WeeklyErrorMessage(report.ErrorKind),
         _ => null, // skipped/unchanged/backoff/not-connected/not-logged-in/not-resolved/nothing: no noise
     };

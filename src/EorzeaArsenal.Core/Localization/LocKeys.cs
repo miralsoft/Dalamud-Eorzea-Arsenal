@@ -121,6 +121,21 @@ public static class LocKeys
     /// <summary>Push success (arg: gearset count).</summary>
     public const string PushSuccess = "push.success";
 
+    /// <summary>The singular of <see cref="PushSuccess"/>.</summary>
+    public const string PushSuccessOne = "push.success.one";
+
+    /// <summary>Last result in the menu: nothing changed since the last push.</summary>
+    public const string PushSkippedUnchanged = "push.skipped.unchanged";
+
+    /// <summary>Last result in the menu: an automatic push waits a moment.</summary>
+    public const string PushSkippedThrottled = "push.skipped.throttled";
+
+    /// <summary>Last result in the menu: the server asked for a pause.</summary>
+    public const string PushSkippedBackoff = "push.skipped.backoff";
+
+    /// <summary>Last result in the menu: held back while the reconciliation is open.</summary>
+    public const string PushSkippedReviewOpen = "push.skipped.reviewopen";
+
     /// <summary>"Not connected" push message.</summary>
     public const string PushNotConnected = "push.notconnected";
 
@@ -183,6 +198,9 @@ public static class LocKeys
     /// </summary>
     public const string StatusGearsetIdentityAmbiguous = "status.identity.ambiguous";
 
+    /// <summary>The singular of <see cref="StatusGearsetIdentityAmbiguous"/>.</summary>
+    public const string StatusGearsetIdentityAmbiguousOne = "status.identity.ambiguous.one";
+
     /// <summary>
     /// Warning that gearsets were recognised by their position alone (arg: count), because neither the
     /// name nor the gear matched a stored set. Deliberately separate from
@@ -190,6 +208,9 @@ public static class LocKeys
     /// does help is to check the pinned target before the next sync settles the mapping.
     /// </summary>
     public const string StatusGearsetIdentityPositional = "status.identity.positional";
+
+    /// <summary>The singular of <see cref="StatusGearsetIdentityPositional"/>.</summary>
+    public const string StatusGearsetIdentityPositionalOne = "status.identity.positional.one";
 
     /// <summary>
     /// One live gearset this side would not attribute, so its comparison stays empty. Measured locally,
@@ -237,6 +258,9 @@ public static class LocKeys
     /// <summary>Preview header (arg: count).</summary>
     public const string PreviewHeader = "preview.header";
 
+    /// <summary>The singular of <see cref="PreviewHeader"/>.</summary>
+    public const string PreviewHeaderOne = "preview.header.one";
+
     /// <summary>Preview empty/none message.</summary>
     public const string PreviewEmpty = "preview.empty";
 
@@ -256,6 +280,15 @@ public static class LocKeys
 
     /// <summary>Log verbosity label.</summary>
     public const string Verbosity = "config.verbosity";
+
+    /// <summary>Log detail: only what matters.</summary>
+    public const string VerbosityQuiet = "config.verbosity.quiet";
+
+    /// <summary>Log detail: the usual.</summary>
+    public const string VerbosityNormal = "config.verbosity.normal";
+
+    /// <summary>Log detail: everything, for finding a fault.</summary>
+    public const string VerbosityVerbose = "config.verbosity.verbose";
 
     /// <summary>Web app URL label.</summary>
     public const string WebAppUrlLabel = "config.webappurl.label";
@@ -975,6 +1008,9 @@ public static class LocKeys
     /// <summary>Hint for the inventory opt-in.</summary>
     public const string SyncInventoryHint = "config.syncinventory.hint";
 
+    /// <summary>The same hint in the consent dialog, which has no switches above it to point to.</summary>
+    public const string ConsentInventoryHint = "consent.inventory.hint";
+
     /// <summary>Switch: send the currencies the server lists (on by default).</summary>
     public const string SyncCurrencies = "config.synccurrencies";
 
@@ -999,6 +1035,9 @@ public static class LocKeys
     /// <summary>Inventory upload success (args: item count, scope count).</summary>
     public const string InventorySuccess = "inventory.success";
 
+    /// <summary>The singular of <see cref="InventorySuccess"/>.</summary>
+    public const string InventorySuccessOne = "inventory.success.one";
+
     /// <summary>"Last inventory sync" label.</summary>
     public const string StatusLastInventory = "status.lastinventory";
 
@@ -1020,6 +1059,9 @@ public static class LocKeys
 
     /// <summary>Weekly-checklist sync success (arg: merged field count).</summary>
     public const string WeeklySuccess = "weekly.success";
+
+    /// <summary>The singular of <see cref="WeeklySuccess"/>.</summary>
+    public const string WeeklySuccessOne = "weekly.success.one";
 
     /// <summary>"Last weekly sync" label.</summary>
     public const string StatusLastWeekly = "status.lastweekly";
@@ -1603,6 +1645,9 @@ public static class LocKeys
     /// <summary>Termine: show past occurrences ({0} = count).</summary>
     public const string TeamsShowPast = "teams.showpast";
 
+    /// <summary>The singular of <see cref="TeamsShowPast"/>.</summary>
+    public const string TeamsShowPastOne = "teams.showpast.one";
+
     /// <summary>Config: default job view.</summary>
     public const string TeamsDefaultJobLabel = "teams.defaultjob";
 
@@ -1878,8 +1923,14 @@ public static class LocKeys
     /// <summary>Advisor schedule: capped weeks still to save.</summary>
     public const string AdvisorWhenWeeks = "advisor.when.weeks";
 
+    /// <summary>The singular of <see cref="AdvisorWhenWeeks"/>.</summary>
+    public const string AdvisorWhenWeeksOne = "advisor.when.weeks.one";
+
     /// <summary>Advisor schedule: books still to collect.</summary>
     public const string AdvisorWhenBooks = "advisor.when.books";
+
+    /// <summary>The singular of <see cref="AdvisorWhenBooks"/>.</summary>
+    public const string AdvisorWhenBooksOne = "advisor.when.books.one";
 
     /// <summary>Advisor: the tomestone price of a step.</summary>
     public const string AdvisorCostTomes = "advisor.cost.tomes";
@@ -1895,6 +1946,9 @@ public static class LocKeys
 
     /// <summary>Advisor: slots are still open, but none of them is a step you can plan for.</summary>
     public const string AdvisorNoSteps = "advisor.nosteps";
+
+    /// <summary>The singular of <see cref="AdvisorNoSteps"/>.</summary>
+    public const string AdvisorNoStepsOne = "advisor.nosteps.one";
 
     /// <summary>Advisor: heading of the remaining material/book needs.</summary>
     public const string AdvisorNeeds = "advisor.needs";
@@ -2043,6 +2097,9 @@ public static class LocKeys
     /// <summary>BiS: roughly how many capped weeks that is.</summary>
     public const string BisNeedsWeeks = "bis.needs.weeks";
 
+    /// <summary>The singular of <see cref="BisNeedsWeeks"/>.</summary>
+    public const string BisNeedsWeeksOne = "bis.needs.weeks.one";
+
     /// <summary>BiS: the balance already covers the remaining purchases.</summary>
     public const string BisNeedsCovered = "bis.needs.covered";
 
@@ -2051,6 +2108,9 @@ public static class LocKeys
 
     /// <summary>BiS: slots are still open, but nothing is known about what they cost.</summary>
     public const string BisNeedsUnknown = "bis.needs.unknown";
+
+    /// <summary>The singular of <see cref="BisNeedsUnknown"/>.</summary>
+    public const string BisNeedsUnknownOne = "bis.needs.unknown.one";
 
     /// <summary>Config: purchase-advisor text size.</summary>
     public const string AdvisorScale = "advisor.scale";
@@ -2175,6 +2235,9 @@ public static class LocKeys
 
     /// <summary>Relic stage tooltip: held.</summary>
     public const string RelicStageHeld = "relic.stage.held";
+
+    /// <summary>The heading of a stage's tooltip: {0} its number, {1} its name, {2} the item level.</summary>
+    public const string RelicStageHeading = "relic.stage.heading";
 
     /// <summary>Relic stage tooltip: ticked by the player.</summary>
     public const string RelicStageTicked = "relic.stage.ticked";
@@ -2571,6 +2634,9 @@ public static class LocKeys
 
     /// <summary>There was no done goal left on the server.</summary>
     public const string GoalsClearedNone = "goals.cleared.none";
+
+    /// <summary>The done tab when no goal is done.</summary>
+    public const string GoalsNoneDone = "goals.none.done";
 
     /// <summary>A purchase advisor step for a piece the BiS needs that is no stronger on its own (<c>for_bis</c>).</summary>
     public const string AdvisorForBis = "advisor.forbis";

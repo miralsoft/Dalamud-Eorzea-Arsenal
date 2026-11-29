@@ -81,7 +81,7 @@ public sealed class ConsentWindow : Window
         ImGui.Separator();
         ImGui.Spacing();
 
-        Choice(LocKeys.SyncInventory, LocKeys.SyncInventoryHint, ref _inventory);
+        Choice(LocKeys.SyncInventory, LocKeys.ConsentInventoryHint, ref _inventory);
         if (_collectionOffered())
         {
             Choice(LocKeys.ReportCollection, LocKeys.ReportCollectionHint, ref _collection);

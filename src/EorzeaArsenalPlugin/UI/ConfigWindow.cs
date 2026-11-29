@@ -740,12 +740,13 @@ public sealed class ConfigWindow : Window, IDisposable
 
         Section(T(LocKeys.SectionPlugin));
 
-        ImGui.SetNextItemWidth(-1);
+        // A fixed width, as for "Shown": stretched to the full width, the label beside it ran out of the window.
+        ImGui.SetNextItemWidth(260f);
         DrawLanguage();
 
-        ImGui.SetNextItemWidth(-1);
+        ImGui.SetNextItemWidth(260f);
         var verbosity = (int)_config.Verbosity;
-        ReadOnlySpan<string> levels = ["Quiet", "Normal", "Verbose"];
+        string[] levels = [T(LocKeys.VerbosityQuiet), T(LocKeys.VerbosityNormal), T(LocKeys.VerbosityVerbose)];
         if (ImGui.Combo(T(LocKeys.Verbosity), ref verbosity, levels, levels.Length))
         {
             _config.Verbosity = (LogVerbosity)verbosity;

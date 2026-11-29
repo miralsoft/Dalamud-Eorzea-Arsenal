@@ -199,12 +199,12 @@ public sealed class StatusWindow : Window
             using var wrap = ImRaii.PushColor(ImGuiCol.Text, Yellow);
             if (ambiguous > 0)
             {
-                ImGui.TextWrapped(_localizer.Get(LocKeys.StatusGearsetIdentityAmbiguous, ambiguous));
+                ImGui.TextWrapped(_localizer.Get(ambiguous == 1 ? LocKeys.StatusGearsetIdentityAmbiguousOne : LocKeys.StatusGearsetIdentityAmbiguous, ambiguous));
             }
 
             if (positional > 0)
             {
-                ImGui.TextWrapped(_localizer.Get(LocKeys.StatusGearsetIdentityPositional, positional));
+                ImGui.TextWrapped(_localizer.Get(positional == 1 ? LocKeys.StatusGearsetIdentityPositionalOne : LocKeys.StatusGearsetIdentityPositional, positional));
             }
         }
 
@@ -478,7 +478,7 @@ public sealed class StatusWindow : Window
 
         if (_sync.LastReport is { } report)
         {
-            var text = PushReportFormatter.Describe(report, _localizer) ?? report.Outcome.ToString();
+            var text = PushReportFormatter.StatusText(report, _localizer);
             ImGui.TextWrapped($"{T(LocKeys.StatusLastResult)}: {text}");
             if (!string.IsNullOrEmpty(report.RequestId))
             {

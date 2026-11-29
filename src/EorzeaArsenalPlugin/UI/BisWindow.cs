@@ -604,7 +604,7 @@ public sealed class BisWindow : Window
             {
                 using (ImRaii.PushColor(ImGuiCol.Text, Muted))
                 {
-                    ImGui.TextWrapped(_localizer.Get(LocKeys.BisNeedsUnknown, open));
+                    ImGui.TextWrapped(_localizer.Get(open == 1 ? LocKeys.BisNeedsUnknownOne : LocKeys.BisNeedsUnknown, open));
                 }
             }
             else
@@ -683,7 +683,7 @@ public sealed class BisWindow : Window
 
         var weeks = weeklyCap > 0 ? (int)Math.Ceiling(missing / (double)weeklyCap) : 0;
         var suffix = weeks > 0
-            ? $" · {_localizer.Get(LocKeys.BisNeedsShort, missing)} · {_localizer.Get(LocKeys.BisNeedsWeeks, weeks)}"
+            ? $" · {_localizer.Get(LocKeys.BisNeedsShort, missing)} · {_localizer.Get(weeks == 1 ? LocKeys.BisNeedsWeeksOne : LocKeys.BisNeedsWeeks, weeks)}"
             : $" · {_localizer.Get(LocKeys.BisNeedsShort, missing)}";
         ImGui.TextColored(Orange, line + suffix);
     }
@@ -1154,7 +1154,12 @@ public sealed class BisWindow : Window
             title = $"{level} · {craft.Source?.Name}{patch}";
         }
 
-        Wrapped(Muted, CollapseSpaces(title));
+        // The set's heading names the target already; where it says the same, the line would only repeat it.
+        title = CollapseSpaces(title);
+        if (!string.Equals(title, CollapseSpaces(target.TargetName ?? string.Empty), StringComparison.OrdinalIgnoreCase))
+        {
+            Wrapped(Muted, title);
+        }
 
         var attribution = craft.Attribution;
         var linked = false;
@@ -1188,7 +1193,7 @@ public sealed class BisWindow : Window
         if (craft.Totals.Count > 0)
         {
             var stats = string.Join(" · ", OrderedTotals(craft).Select(t => $"{_gearSource.GetBaseParamName(t.Param)} {t.Value}"));
-            Wrapped(Muted, $"{_localizer.Get(LocKeys.BisCraftTotals, stats)} {T(LocKeys.BisCraftNoFood)}");
+            Wrapped(Muted, $"{_localizer.Get(LocKeys.BisCraftTotals, stats)}. {T(LocKeys.BisCraftNoFood)}");
         }
     }
 

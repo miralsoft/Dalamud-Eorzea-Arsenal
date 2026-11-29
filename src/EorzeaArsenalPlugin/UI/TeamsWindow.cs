@@ -325,6 +325,13 @@ public sealed partial class TeamsWindow : Window, IDisposable
             _boardMessage = null;
         }
 
+        // The header's "Saved." belongs to the tab it answered; carried into another tab it stood beside that
+        // tab's own message as a second "Saved.".
+        if (_activeTab != slug)
+        {
+            _actionMessage = null;
+        }
+
         _activeTab = slug;
         // Tabs that can preselect something on the web page set this while drawing.
         _activeQuery = string.Empty;
@@ -460,7 +467,7 @@ public sealed partial class TeamsWindow : Window, IDisposable
         if (pastCount > 0)
         {
             var showPast = _config.TeamsShowPastEvents;
-            if (ImGui.Checkbox(_localizer.Get(LocKeys.TeamsShowPast, pastCount), ref showPast))
+            if (ImGui.Checkbox(_localizer.Get(pastCount == 1 ? LocKeys.TeamsShowPastOne : LocKeys.TeamsShowPast, pastCount), ref showPast))
             {
                 _config.TeamsShowPastEvents = showPast;
                 _save();

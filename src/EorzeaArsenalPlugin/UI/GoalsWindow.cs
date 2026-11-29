@@ -475,6 +475,12 @@ public sealed class GoalsWindow : Window, IDisposable
     {
         var done = mine.Goals.Where(g => g.Done is not null).ToList();
         ImGui.Spacing();
+        if (done.Count == 0)
+        {
+            Wrapped(Dim, T(LocKeys.GoalsNoneDone));
+            return;
+        }
+
         DrawClearDone(done.Count, cid);
         using var child = ImRaii.Child("##goalsDone", Vector2.Zero, false);
         var line = ImGui.GetFrameHeight();

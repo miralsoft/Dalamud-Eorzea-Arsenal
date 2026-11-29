@@ -532,25 +532,38 @@ public sealed class ReviewWindow : Window
         var open = state.OpenOrphans.Count();
         var aside = state.Orphans.Count - open;
 
-        ImGui.SameLine();
-        Text(
-            state.Held.Count > 0 ? Warn : Muted,
-            state.Held.Count == 1
-                ? T(LocKeys.ReviewQuestionsOne)
-                : T(LocKeys.ReviewQuestionsMany, state.Held.Count));
-        ImGui.SameLine();
-        Text(Muted, "·");
-        ImGui.SameLine();
-        Text(
-            open > 0 ? Warn : Muted,
-            open == 1 ? T(LocKeys.ReviewOrphansOpenOne) : T(LocKeys.ReviewOrphansOpenMany, open));
+        // Only what there is: "0 questions" beside a row that waits for a decision read as if nothing did.
+        var parts = new List<(Vector4 Color, string Text)>();
+        if (state.Held.Count > 0)
+        {
+            parts.Add((Warn, state.Held.Count == 1 ? T(LocKeys.ReviewQuestionsOne) : T(LocKeys.ReviewQuestionsMany, state.Held.Count)));
+        }
+
+        if (open > 0)
+        {
+            parts.Add((Warn, open == 1 ? T(LocKeys.ReviewOrphansOpenOne) : T(LocKeys.ReviewOrphansOpenMany, open)));
+        }
 
         if (aside > 0)
         {
+            parts.Add((Muted, T(LocKeys.ReviewOrphansAside, aside)));
+        }
+
+        if (parts.Count == 0)
+        {
+            parts.Add((Muted, T(LocKeys.ReviewNothing)));
+        }
+
+        for (var i = 0; i < parts.Count; i++)
+        {
             ImGui.SameLine();
-            Text(Muted, "·");
-            ImGui.SameLine();
-            Text(Muted, T(LocKeys.ReviewOrphansAside, aside));
+            if (i > 0)
+            {
+                Text(Muted, "·");
+                ImGui.SameLine();
+            }
+
+            Text(parts[i].Color, parts[i].Text);
         }
     }
 

@@ -204,7 +204,11 @@ public sealed class ReportWindow : Window
 
         // Say what travels with the text — the player should never have to guess what they just sent.
         ImGui.Spacing();
-        ImGui.TextDisabled(_localizer.Get(LocKeys.ReportContext, Describe()));
+        // Wrapped: with the game's and Dalamud's version the line ran out of the window.
+        using (ImRaii.PushColor(ImGuiCol.Text, ImGui.GetStyle().Colors[(int)ImGuiCol.TextDisabled]))
+        {
+            ImGui.TextWrapped(_localizer.Get(LocKeys.ReportContext, Describe()));
+        }
 
         DrawDirectContact();
     }

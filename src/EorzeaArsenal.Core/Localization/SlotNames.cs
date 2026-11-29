@@ -20,6 +20,10 @@ public static class SlotNames
         ["Wrists"] = "slot.wrists",
         ["RingLeft"] = "slot.ringleft",
         ["RingRight"] = "slot.ringright",
+
+        // The advisor plan's spelling (advisor-plan.md), the singular of the two above.
+        ["Hand"] = "slot.hands",
+        ["Wrist"] = "slot.wrists",
     };
 
     /// <summary>
@@ -27,7 +31,7 @@ public static class SlotNames
     /// value, so they are not <see cref="LocKeys"/> constants, and the test that keeps the catalogues
     /// honest would otherwise report the whole family as declared by nobody.
     /// </summary>
-    public static IEnumerable<string> AllKeys => Keys.Values;
+    public static IEnumerable<string> AllKeys => Keys.Values.Distinct(StringComparer.Ordinal);
 
     /// <summary>Returns the localization key for a slot, or the slot key itself if unknown.</summary>
     /// <param name="slot">The API slot key.</param>
