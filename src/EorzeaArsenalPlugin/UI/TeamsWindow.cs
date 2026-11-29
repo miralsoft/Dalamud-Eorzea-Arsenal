@@ -76,6 +76,11 @@ public sealed partial class TeamsWindow : Window, IDisposable
     // A team's goals were written elsewhere (the context menu, the goals view): read them again when drawn.
     private volatile bool _teamGoalsChanged;
     private readonly Func<IReadOnlySet<long>> _ownCharacters;
+    private readonly GoalQuantityWindow _quantity;
+    private volatile bool _qtyWriting;
+    private volatile string? _qtyMessage;
+    private volatile bool _qtyMessageGood;
+    private readonly CancellationTokenSource _qtyCts = new();
     private readonly TeamGoalWidgets _teamGoalWidgets;
 
     // The one date whose coverage is unfolded, as "team|event|date", or null. One at a time: the list of
@@ -145,6 +150,7 @@ public sealed partial class TeamsWindow : Window, IDisposable
     /// <param name="waiting">What waits in the teams (server 1.5), expired after an answer in the times tab.</param>
     /// <param name="goals">The goals service: reads the goals of a team and sends the answers (<c>team-goals</c>).</param>
     /// <param name="ownCharacters">The server ids of the characters this machine knows as the player's own.</param>
+    /// <param name="quantity">Asks how many each character is to have, for "Menge ändern" on a goal of the team.</param>
     public TeamsWindow(
         PluginConfig config,
         ConfigStore store,
@@ -165,10 +171,12 @@ public sealed partial class TeamsWindow : Window, IDisposable
         Func<string, bool> hasFeature,
         WaitingCounter waiting,
         GoalsService goals,
-        Func<IReadOnlySet<long>> ownCharacters)
+        Func<IReadOnlySet<long>> ownCharacters,
+        GoalQuantityWindow quantity)
         : base("Eorzea Arsenal · Teams###EorzeaArsenalTeams")
     {
         _hasFeature = hasFeature;
+        _quantity = quantity;
         _goals = goals;
         _goals.TeamGoalsChanged += OnTeamGoalsChanged;
         _ownCharacters = ownCharacters;
@@ -300,6 +308,7 @@ public sealed partial class TeamsWindow : Window, IDisposable
             _goalsSlot.Reset();
             _teamGoalsSlot.Reset();
             _teamGoalWidgets.Reset();
+            _qtyMessage = null;
         }
 
         _activeTab = slug;

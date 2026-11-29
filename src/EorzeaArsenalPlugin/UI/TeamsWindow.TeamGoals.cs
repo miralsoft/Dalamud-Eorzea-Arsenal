@@ -50,6 +50,14 @@ public sealed partial class TeamsWindow
             }
         }
 
+        if (_qtyMessage is { } qtyMessage)
+        {
+            using (ImRaii.PushColor(ImGuiCol.Text, _qtyMessageGood ? Green : Yellow))
+            {
+                ImGui.TextWrapped(qtyMessage);
+            }
+        }
+
         var open = board.Goals.Where(g => !g.Closed && !g.Reached && g.Counted > 0).ToList();
         var folded = board.Goals.Where(g => g.Closed || g.Reached || g.Counted == 0).ToList();
         if (open.Count == 0 && folded.Count == 0)
@@ -62,20 +70,21 @@ public sealed partial class TeamsWindow
         var ownUsers = TeamGoalRules.OwnUsers(board.Goals, own);
         foreach (var goal in open)
         {
-            DrawTeamGoal(team.Id, board, goal, own, ownUsers);
+            DrawTeamGoal(team, board, goal, own, ownUsers, language);
         }
 
         if (folded.Count > 0 && ImGui.CollapsingHeader(T(LocKeys.TeamGoalReachedSection)))
         {
             foreach (var goal in folded)
             {
-                DrawTeamGoal(team.Id, board, goal, own, ownUsers);
+                DrawTeamGoal(team, board, goal, own, ownUsers, language);
             }
         }
     }
 
-    private void DrawTeamGoal(long teamId, TeamGoalBoard board, TeamGoal goal, IReadOnlySet<long> own, IReadOnlySet<long> ownUsers)
+    private void DrawTeamGoal(TeamSummary team, TeamGoalBoard board, TeamGoal goal, IReadOnlySet<long> own, IReadOnlySet<long> ownUsers, string language)
     {
+        var teamId = team.Id;
         var culture = German ? CultureInfo.GetCultureInfo("de-DE") : CultureInfo.GetCultureInfo("en-US");
         var itemId = goal.Item?.Id ?? 0;
         var name = GoalItemName(goal.Item?.Name, itemId);
@@ -104,6 +113,19 @@ public sealed partial class TeamsWindow
             {
                 ImGui.SameLine();
                 ImGui.TextColored(Dim, _localizer.Get(LocKeys.TeamGoalQty, goal.Qty.ToString("N0", culture)));
+            }
+
+            // "Menge ändern" (team-goals-qty): an open goal to collect, for a reader who may manage the team's goals.
+            if (_hasFeature(FeatureNames.TeamGoalsQty) && TeamGoalRules.MayChangeQty(goal, board.MayManage))
+            {
+                ImGui.SameLine();
+                using (ImRaii.Disabled(_qtyWriting))
+                {
+                    if (ImGui.SmallButton(T(LocKeys.TeamGoalQtyChange)))
+                    {
+                        _quantity.AskTeamChange(name, team.Name ?? string.Empty, goal.Qty, quantity => ChangeTeamGoalQty(teamId, goal.Id, (int)quantity, name, language));
+                    }
+                }
             }
 
             if (goal.Closed)
@@ -200,6 +222,52 @@ public sealed partial class TeamsWindow
         });
     }
 
+    /// <summary>
+    /// Sends the new quantity of a goal (off the UI thread). The reply is the team's goals worked out for it and
+    /// replaces what is shown; a 409 or 403 makes the board read again, as for an answer.
+    /// </summary>
+    private void ChangeTeamGoalQty(long teamId, long goalId, int quantity, string itemName, string language)
+    {
+        _qtyWriting = true;
+        _qtyMessage = null;
+        _ = Task.Run(async () =>
+        {
+            try
+            {
+                var result = await _goals.SetTeamGoalQtyAsync(teamId, goalId, quantity, language, _qtyCts.Token).ConfigureAwait(false);
+                if (result.IsSuccess)
+                {
+                    _qtyMessageGood = true;
+                    var culture = German ? CultureInfo.GetCultureInfo("de-DE") : CultureInfo.GetCultureInfo("en-US");
+                    _qtyMessage = _localizer.Get(LocKeys.TeamGoalQtyChanged, itemName, Math.Clamp(quantity, 1, TeamGoalLimits.MaxQty).ToString("N0", culture));
+                    if (result.Value?.Data is { } board)
+                    {
+                        _teamGoalsSlot.Value = new TeamGoalsResponse { Data = board };
+                    }
+                }
+                else
+                {
+                    _qtyMessageGood = false;
+                    _qtyMessage = result.Error?.Kind == ApiErrorKind.Conflict
+                        ? T(LocKeys.TeamGoalQtyConflict)
+                        : TeamGoalMessages.Describe(_localizer, result.Error, itemName);
+                }
+            }
+            catch (OperationCanceledException)
+            {
+                // closing down
+            }
+            catch (Exception ex)
+            {
+                _log.Error($"Team goal quantity failed: {ex.GetType().Name}.");
+            }
+            finally
+            {
+                _qtyWriting = false;
+            }
+        });
+    }
+
     /// <summary>A team's goals were written (off the UI thread): the board reads them again when next drawn.</summary>
     private void OnTeamGoalsChanged(long teamId) => _teamGoalsChanged = true;
 
@@ -208,5 +276,7 @@ public sealed partial class TeamsWindow
     {
         _goals.TeamGoalsChanged -= OnTeamGoalsChanged;
         _teamGoalWidgets.Dispose();
+        _qtyCts.Cancel();
+        _qtyCts.Dispose();
     }
 }

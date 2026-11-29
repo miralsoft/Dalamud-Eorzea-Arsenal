@@ -455,6 +455,9 @@ public sealed class FakeApiClient : IApiClient
     /// <summary>Each request of <see cref="AddTeamGoalAsync"/>, in call order.</summary>
     public List<TeamGoalAddRequest> TeamGoalAddRequests { get; } = [];
 
+    /// <summary>Each quantity change: the team, the goal and the quantity sent, in call order.</summary>
+    public List<(long TeamId, long GoalId, int Qty)> TeamGoalQtyChanges { get; } = [];
+
     /// <summary>Each <c>(team, goal, answer)</c> given, in call order.</summary>
     public List<(long TeamId, long GoalId, TeamGoalMarkRequest Request)> TeamGoalMarks { get; } = [];
 
@@ -467,6 +470,13 @@ public sealed class FakeApiClient : IApiClient
     {
         TeamGoalsAdded.Add((teamId, request.ItemId));
         TeamGoalAddRequests.Add(request);
+        return Task.FromResult(TeamGoalsResult);
+    }
+
+    /// <inheritdoc />
+    public Task<ApiResult<TeamGoalsResponse>> SetTeamGoalQtyAsync(string apiKey, long teamId, long goalId, TeamGoalQtyRequest request, string language, CancellationToken ct)
+    {
+        TeamGoalQtyChanges.Add((teamId, goalId, request.Qty));
         return Task.FromResult(TeamGoalsResult);
     }
 

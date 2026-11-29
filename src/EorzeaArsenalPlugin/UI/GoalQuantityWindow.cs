@@ -3,6 +3,7 @@ using System.Numerics;
 using Dalamud.Bindings.ImGui;
 using Dalamud.Interface.Windowing;
 using EorzeaArsenal.Localization;
+using EorzeaArsenal.Model;
 
 namespace EorzeaArsenal.Plugin.UI;
 
@@ -25,8 +26,13 @@ public sealed class GoalQuantityWindow : Window
     private bool _focus;
 
     // Set while the question is for a goal of a team: the team's name. The bags are then no hint, since the
-    // quantity is what every character of the team is to have.
+    // quantity is what every character of the team is to have, and the server holds it to 9999.
     private string? _team;
+
+    // Set while the question changes the quantity of a goal the team has already.
+    private bool _change;
+
+    private int Max => _team is null ? MaxQuantity : TeamGoalLimits.MaxQty;
 
     /// <summary>Creates the dialog.</summary>
     /// <param name="localizer">UI string resolver.</param>
@@ -46,6 +52,7 @@ public sealed class GoalQuantityWindow : Window
     {
         _name = name;
         _team = null;
+        _change = false;
         _inBags = Math.Max(0, inBags);
         _quantity = Math.Clamp(_inBags + 1, 1, MaxQuantity);
         _confirm = confirm;
@@ -57,12 +64,23 @@ public sealed class GoalQuantityWindow : Window
     /// <param name="name">The item's name.</param>
     /// <param name="team">The team's name.</param>
     /// <param name="confirm">Called with the quantity when the player sets the goal.</param>
-    public void AskForTeam(string name, string team, Action<long> confirm)
+    public void AskForTeam(string name, string team, Action<long> confirm) => OpenForTeam(name, team, 1, change: false, confirm);
+
+    /// <summary>Asks for the new quantity of a goal the team has already, starting from the one it asks for now.</summary>
+    /// <param name="name">The item's name.</param>
+    /// <param name="team">The team's name.</param>
+    /// <param name="current">How many each character is to have now.</param>
+    /// <param name="confirm">Called with the new quantity when the player changes it.</param>
+    public void AskTeamChange(string name, string team, long current, Action<long> confirm) =>
+        OpenForTeam(name, team, (int)Math.Clamp(current, 1, TeamGoalLimits.MaxQty), change: true, confirm);
+
+    private void OpenForTeam(string name, string team, int quantity, bool change, Action<long> confirm)
     {
         _name = name;
         _team = team;
+        _change = change;
         _inBags = 0;
-        _quantity = 1;
+        _quantity = quantity;
         _confirm = confirm;
         _focus = true;
         IsOpen = true;
@@ -71,7 +89,7 @@ public sealed class GoalQuantityWindow : Window
     /// <inheritdoc />
     public override void PreDraw()
     {
-        var title = _team is null ? T(LocKeys.GoalMenuAdd) : T(LocKeys.GoalMenuTeam);
+        var title = _team is null ? T(LocKeys.GoalMenuAdd) : T(_change ? LocKeys.TeamGoalQtyChange : LocKeys.GoalMenuTeam);
         WindowName = $"Eorzea Arsenal · {title}###EorzeaArsenalGoalQuantity";
     }
 
@@ -95,7 +113,7 @@ public sealed class GoalQuantityWindow : Window
 
         if (ImGui.InputInt("##goalQty", ref _quantity))
         {
-            _quantity = Math.Clamp(_quantity, 1, MaxQuantity);
+            _quantity = Math.Clamp(_quantity, 1, Max);
         }
 
         if (_team is null)
@@ -110,7 +128,8 @@ public sealed class GoalQuantityWindow : Window
         }
 
         ImGui.Spacing();
-        if (ImGui.Button(T(_team is null ? LocKeys.GoalQtyAdd : LocKeys.TeamGoalQtySet)))
+        var confirmLabel = _team is null ? LocKeys.GoalQtyAdd : _change ? LocKeys.TeamGoalQtyApply : LocKeys.TeamGoalQtySet;
+        if (ImGui.Button(T(confirmLabel)))
         {
             var confirm = _confirm;
             _confirm = null;

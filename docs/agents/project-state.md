@@ -102,7 +102,10 @@ operator: an answer with `unknown` ids sends everything again an hour later; aft
 retry went through, the server holds 1741, 0 unknown, and ticked 29 relic stages. Achievements done.
 Since: a team goal on something stackable asks how many each character needs; the server's new goal area
 `exchange` (Tauschmittel) is known, and such a goal shows what it buys (`buys`) in the goals window.
-Asked of the server: changing a team goal's quantity from the plugin (PATCH is website-only today).
+The goals window has "Aktualisieren". "Menge ändern" on a team's open goal to collect (`team-goals-qty`,
+server answered; merge to its release branch pending, not yet tried in game).
+Asked of the server, not answered yet: sharing an own goal with teams from the plugin
+(`PUT /me/goals/{id}/teams`), and a goal's source line in `GET /me/goals`.
 Next: the release, PR into main,
 merge and tag in one sitting, the release-note date set to that day.
 

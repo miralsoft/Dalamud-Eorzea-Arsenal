@@ -374,6 +374,19 @@ public interface IApiClient
     /// <returns>The team's goals after it (also when the item was an open goal already), or a classified error (403: the right is missing; 409: 100 open goals).</returns>
     Task<ApiResult<TeamGoalsResponse>> AddTeamGoalAsync(string apiKey, long teamId, TeamGoalAddRequest request, string language, CancellationToken ct);
 
+    /// <summary>
+    /// Changes how many an open goal to collect asks for via <c>PATCH /teams/{id}/team-goals/{goalId}?lang=</c>
+    /// (<c>team-goals-qty</c>, <c>teams:write</c>). Only the quantity goes from a key.
+    /// </summary>
+    /// <param name="apiKey">The API key.</param>
+    /// <param name="teamId">The team id.</param>
+    /// <param name="goalId">The goal of the team.</param>
+    /// <param name="request">The new quantity.</param>
+    /// <param name="language"><c>de</c> or <c>en</c>.</param>
+    /// <param name="ct">Cancellation token.</param>
+    /// <returns>The team's goals after it, or a classified error (403: the right is missing; 409: a goal to learn, unique or closed).</returns>
+    Task<ApiResult<TeamGoalsResponse>> SetTeamGoalQtyAsync(string apiKey, long teamId, long goalId, TeamGoalQtyRequest request, string language, CancellationToken ct);
+
     /// <summary>Answers for a character via <c>PUT /teams/{id}/team-goals/{goalId}/marks?lang=</c> (<c>team-goals</c>, <c>teams:write</c>).</summary>
     /// <param name="apiKey">The API key.</param>
     /// <param name="teamId">The team id.</param>

@@ -335,6 +335,31 @@ public sealed class GoalsService
     }
 
     /// <summary>
+    /// Changes how many an open goal to collect asks for (<c>PATCH /teams/{id}/team-goals/{goalId}</c>,
+    /// <c>team-goals-qty</c>). The quantity is held between 1 and <see cref="TeamGoalLimits.MaxQty"/>, as the
+    /// server holds it. The own goals are read again afterwards.
+    /// </summary>
+    /// <param name="teamId">The team.</param>
+    /// <param name="goalId">The goal of the team.</param>
+    /// <param name="quantity">How many each character is to have.</param>
+    /// <param name="language"><c>de</c> or <c>en</c>.</param>
+    /// <param name="ct">Cancellation token.</param>
+    /// <returns>The team's goals after it, or the error.</returns>
+    public async Task<ApiResult<TeamGoalsResponse>> SetTeamGoalQtyAsync(long teamId, long goalId, int quantity, string language, CancellationToken ct)
+    {
+        var key = _tokens.ApiKey;
+        if (string.IsNullOrEmpty(key))
+        {
+            return ApiResult<TeamGoalsResponse>.Fail(new ApiError { Kind = ApiErrorKind.Unauthorized, Message = "Not connected." });
+        }
+
+        var qty = Math.Clamp(quantity, 1, TeamGoalLimits.MaxQty);
+        var result = await _api.SetTeamGoalQtyAsync(key, teamId, goalId, new TeamGoalQtyRequest { Qty = qty }, language, ct).ConfigureAwait(false);
+        AfterTeamWrite(teamId, result, $"Team goal quantity set to {qty} per character");
+        return result;
+    }
+
+    /// <summary>
     /// Answers for a character or a placeholder (<c>PUT /teams/{id}/team-goals/{goalId}/marks</c>): "have",
     /// "no_interest", or <see langword="null"/> to take the answer back. The own goals are read again afterwards.
     /// </summary>
@@ -595,4 +620,14 @@ public static class TeamGoalRules
     /// <param name="answer">The answer.</param>
     /// <returns><see langword="true"/> for a second click.</returns>
     public static bool AsksTwice(TeamGoal goal, TeamGoalAnswer answer) => answer == TeamGoalAnswer.Have && goal.ToLearn;
+
+    /// <summary>
+    /// Whether "Menge ändern" shows on a goal (<c>team-goals-qty</c>): an open goal to collect, for a reader who may
+    /// manage the team's goals. A goal to learn asks for one, and a closed one takes no change.
+    /// </summary>
+    /// <param name="goal">The goal of the team.</param>
+    /// <param name="mayManage">The reader holds "Teamziele verwalten" in the team.</param>
+    /// <returns><see langword="true"/> when the button may show.</returns>
+    public static bool MayChangeQty(TeamGoal goal, bool mayManage) =>
+        mayManage && !goal.Closed && string.Equals(goal.Purpose, GoalPurposes.Collect, StringComparison.Ordinal);
 }

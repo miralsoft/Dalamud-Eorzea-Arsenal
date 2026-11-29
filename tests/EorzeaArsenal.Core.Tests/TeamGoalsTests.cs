@@ -225,6 +225,42 @@ public sealed class TeamGoalsTests
     }
 
     [Fact]
+    public async Task A_new_quantity_goes_alone_and_is_held_to_what_the_server_takes()
+    {
+        var api = new FakeApiClient
+        {
+            TeamGoalsResult = ApiResult<TeamGoalsResponse>.Ok(new TeamGoalsResponse { Data = new TeamGoalBoard { TeamId = 9 } }),
+        };
+        var service = Service(api);
+        long? changed = null;
+        service.TeamGoalsChanged += id => changed = id;
+
+        Assert.True((await service.SetTeamGoalQtyAsync(9, 12, 8, "de", CancellationToken.None)).IsSuccess);
+        await service.SetTeamGoalQtyAsync(9, 12, 20_000, "de", CancellationToken.None);
+        await service.SetTeamGoalQtyAsync(9, 12, 0, "de", CancellationToken.None);
+
+        Assert.Equal([(9L, 12L, 8), (9L, 12L, TeamGoalLimits.MaxQty), (9L, 12L, 1)], api.TeamGoalQtyChanges);
+        Assert.Equal(9, changed);
+
+        using var body = JsonDocument.Parse(JsonSerializer.Serialize(new TeamGoalQtyRequest { Qty = 8 }, EorzeaJson.Options));
+        Assert.Equal(8, body.RootElement.GetProperty("qty").GetInt32());
+        Assert.Single(body.RootElement.EnumerateObject());
+    }
+
+    [Theory]
+    [InlineData("collect", false, true, true)]
+    [InlineData("collect", false, false, false)]
+    [InlineData("collect", true, true, false)]
+    [InlineData("learn", false, true, false)]
+    [InlineData(null, false, true, false)]
+    public void Change_quantity_shows_on_an_open_goal_to_collect_for_a_manager(string? purpose, bool closed, bool mayManage, bool shows)
+    {
+        var goal = new TeamGoal { Id = 12, Purpose = purpose, Closed = closed, Qty = 6 };
+
+        Assert.Equal(shows, TeamGoalRules.MayChangeQty(goal, mayManage));
+    }
+
+    [Fact]
     public void The_tooltip_names_the_team_with_the_state_and_an_own_goal_names_its_teams_too()
     {
         var de = new Localizer(Localizer.German);

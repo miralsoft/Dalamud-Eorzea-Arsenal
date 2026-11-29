@@ -496,6 +496,20 @@ public sealed class TeamGoalAddRequest
         : new TeamGoalAddRequest { ItemId = itemId };
 }
 
+/// <summary>Body of <c>PATCH /teams/{id}/team-goals/{goalId}</c> (<c>team-goals-qty</c>): the only field a key may send.</summary>
+public sealed class TeamGoalQtyRequest
+{
+    /// <summary>How many each character is to have, 1 to <see cref="TeamGoalLimits.MaxQty"/>.</summary>
+    public required int Qty { get; init; }
+}
+
+/// <summary>What the server holds a goal of a team to.</summary>
+public static class TeamGoalLimits
+{
+    /// <summary>The most a goal of a team asks for per character, as on the website (the server takes more as this).</summary>
+    public const int MaxQty = 9999;
+}
+
 /// <summary>Body of <c>PUT /teams/{id}/team-goals/{goalId}/marks</c>: an answer for a character, or taking it back.</summary>
 public sealed class TeamGoalMarkRequest
 {

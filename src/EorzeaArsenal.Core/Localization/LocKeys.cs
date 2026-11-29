@@ -2563,6 +2563,18 @@ public static class LocKeys
     /// <summary>Setting a goal of the team: the button.</summary>
     public const string TeamGoalQtySet = "goals.team.qty.set";
 
+    /// <summary>Changing how many a goal of the team asks for: the button on the goal and the dialog's title.</summary>
+    public const string TeamGoalQtyChange = "goals.team.qty.change";
+
+    /// <summary>Changing how many a goal of the team asks for: the dialog's button.</summary>
+    public const string TeamGoalQtyApply = "goals.team.qty.apply";
+
+    /// <summary>The quantity was changed: {0} the item, {1} how many each character needs now.</summary>
+    public const string TeamGoalQtyChanged = "goals.team.qty.changed";
+
+    /// <summary>The quantity cannot be changed (a goal to learn, a unique item, a closed goal).</summary>
+    public const string TeamGoalQtyConflict = "goals.team.qty.conflict";
+
     /// <summary>How many of a goal's item the character holds.</summary>
     public const string GoalHeld = "goals.held";
 

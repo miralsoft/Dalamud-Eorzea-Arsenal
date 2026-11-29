@@ -49,6 +49,12 @@ public static class FeatureNames
     public const string TeamGoals = "team-goals";
 
     /// <summary>
+    /// The quantity of a team's open goal to collect changes from a key: <c>PATCH /teams/{id}/team-goals/{goalId}</c>
+    /// with <c>{ "qty": n }</c>, for a member who may manage the team's goals.
+    /// </summary>
+    public const string TeamGoalsQty = "team-goals-qty";
+
+    /// <summary>
     /// Achievements and job levels from the game: <c>PUT /me/achievements</c>. The server ticks relic stages and
     /// marks rewards waiting at the counter from them.
     /// </summary>
