@@ -177,6 +177,10 @@ Built in `release/v1.3.0`; the date is set when it ships. Requires server 1.5.
   and the tracked list is read again, so the new goal's item and costs are counted. The goals view can
   remove a goal too, after a second click, and names what is held of each goal. Ticking, changing and
   "learned" stay on the website.
+- **A BiS piece that is a goal says so** (`GoalHints.Mark`, from the goals last read): under the target line
+  in the BiS window and the game's tooltip, in Gear vs BiS (list, grid, shopping list) and under an advisor
+  step, "Als Ziel gesetzt · auch Teamziel von …", "Teamziel von …" or "Ziel erledigt". The block "Deine Ziele"
+  stays the hovered item's; this is the target's, which is usually not the piece under the cursor.
 - **Goals in the item tooltip** (`GoalHints`; where the server lists `goals-progress`): a block "Deine
   Ziele" beside the BiS block, in the game's tooltip, the plugin's own window or both as the BiS placement
   says, and with the BiS block switched off too. For an item that is a goal: "Als Ziel gesetzt" (to

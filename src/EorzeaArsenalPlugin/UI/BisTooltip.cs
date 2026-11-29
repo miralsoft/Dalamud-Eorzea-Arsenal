@@ -65,6 +65,7 @@ public sealed class BisTooltip
     private List<OverlayLine> _cachedLines = [];
     private string? _cachedHint;
     private readonly Func<long, IReadOnlyList<GoalHintLine>> _goalHints;
+    private readonly Func<long, string?> _goalMark;
     private IReadOnlyList<GoalHintLine> _goalLines = [];
     private bool _showBisNow;
 
@@ -79,7 +80,8 @@ public sealed class BisTooltip
     /// <param name="holdings">Server-side owned counts (retainers included) for the sourcing renderer.</param>
     /// <param name="log">Diagnostics sink (so a draw failure is recorded, never thrown into the game).</param>
     /// <param name="goalHints">The goal lines for an item (server 1.5), from the goals last read; empty where goals are not offered.</param>
-    public BisTooltip(PluginConfig config, Localizer localizer, IGameGui gameGui, BisService bis, GameGearSource gearSource, ObtainService obtain, IWorldActions world, HoldingsService holdings, ILog log, Func<long, IReadOnlyList<GoalHintLine>> goalHints)
+    /// <param name="goalMark">Whether a BiS target is a goal, and of which teams, as a short line under it.</param>
+    public BisTooltip(PluginConfig config, Localizer localizer, IGameGui gameGui, BisService bis, GameGearSource gearSource, ObtainService obtain, IWorldActions world, HoldingsService holdings, ILog log, Func<long, IReadOnlyList<GoalHintLine>> goalHints, Func<long, string?> goalMark)
     {
         _config = config;
         _localizer = localizer;
@@ -90,6 +92,7 @@ public sealed class BisTooltip
         _sourcing = new SourcingView(localizer, world, obtain, holdings);
         _log = log;
         _goalHints = goalHints;
+        _goalMark = goalMark;
     }
 
     private string T(string key) => _localizer.Get(key);
@@ -249,6 +252,12 @@ public sealed class BisTooltip
         var suffix = source is null ? string.Empty : $" · {source}";
         var hq = line.TargetHq ? $" {T(LocKeys.BisHq)}" : string.Empty;
         text.Add(($"{mark} {slotName}: {line.TargetName}{hq} · iLvl {line.TargetIlvl}{suffix}", color));
+
+        // The target is a goal already: say so right under it (the operator, 2026-11-29).
+        if (_goalMark(line.TargetItemId) is { } goal)
+        {
+            text.Add((Indent + goal, Accent));
+        }
 
         if (line.HqMissing)
         {
@@ -444,6 +453,12 @@ public sealed class BisTooltip
         var suffix = source is null ? string.Empty : $" · {source}";
         var hq = line.TargetHq ? $" {T(LocKeys.BisHq)}" : string.Empty;
         IconText(icon, color, $"{slotName}: {line.TargetName}{hq} · iLvl {line.TargetIlvl}{suffix}");
+
+        // The target is a goal already: say so right under it (the operator, 2026-11-29).
+        if (_goalMark(line.TargetItemId) is { } goal)
+        {
+            ImGui.TextColored(Accent, Indent + goal);
+        }
 
         // The right piece in NQ where the target asks for HQ: not reached, and the only thing left to do.
         if (line.HqMissing)

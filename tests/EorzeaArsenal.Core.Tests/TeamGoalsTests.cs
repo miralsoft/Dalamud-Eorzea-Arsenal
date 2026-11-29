@@ -383,6 +383,33 @@ public sealed class TeamGoalsTests
     }
 
     [Fact]
+    public void A_piece_shown_elsewhere_is_marked_as_an_own_goal_a_team_goal_or_both()
+    {
+        var de = new Localizer(Localizer.German);
+        var mine = new MyGoals
+        {
+            Goals =
+            [
+                new Goal { Id = 1, Item = new GoalItem { Id = 49703 }, AlsoTeam = ["Eorzea Arsenal Test"] },
+                new Goal { Id = 2, Item = new GoalItem { Id = 49704 } },
+                new Goal { Id = 3, Item = new GoalItem { Id = 49705 }, Done = new GoalDone { By = "held" } },
+            ],
+            TeamGoals =
+            [
+                new TeamGoal { Id = 7, Item = new GoalItem { Id = 49722 }, Team = new TeamRef { Id = 6, Name = "Static A" } },
+                new TeamGoal { Id = 8, Item = new GoalItem { Id = 49722 }, Team = new TeamRef { Id = 9, Name = "FC" } },
+            ],
+        };
+
+        Assert.Equal("Als Ziel gesetzt · auch Teamziel von Eorzea Arsenal Test", GoalHints.Mark(mine, 49703, de));
+        Assert.Equal("Als Ziel gesetzt", GoalHints.Mark(mine, 49704, de));
+        Assert.Equal("Ziel erledigt", GoalHints.Mark(mine, 49705, de));
+        Assert.Equal("Teamziel von Static A, FC", GoalHints.Mark(mine, 49722, de));
+        Assert.Null(GoalHints.Mark(mine, 1, de));
+        Assert.Null(GoalHints.Mark(null, 49703, de));
+    }
+
+    [Fact]
     public void The_tooltip_names_the_team_with_the_state_and_an_own_goal_names_its_teams_too()
     {
         var de = new Localizer(Localizer.German);

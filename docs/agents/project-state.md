@@ -122,7 +122,8 @@ to align them was handed to the website side.
 The crystal container (own and retainer) is read now, so clusters of a crafted goal count; the game's
 context menu finds the item in shop lists (last hovered item within a second). The goal entries of the
 context menu are shared (`GoalItemActions`) and also offered on a right-click in Gear vs BiS, the purchase
-advisor, the goals window and the team window. Not yet seen in game.
+advisor, the goals window and the team window. A BiS piece that is a goal is marked under its line
+(tooltip, Gear vs BiS, advisor). Not yet seen in game.
 Next: the release, PR into main,
 merge and tag in one sitting, the release-note date set to that day.
 

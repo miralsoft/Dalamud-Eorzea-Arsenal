@@ -30,6 +30,7 @@ public sealed class GoalItemActions : IDisposable
     private readonly GoalsService _goals;
     private readonly Localizer _localizer;
     private readonly Func<bool> _offered;
+    private readonly Func<bool> _shown;
     private readonly Func<string?> _cidHash;
     private readonly Func<int, string> _itemName;
     private readonly Action<string> _chat;
@@ -48,6 +49,7 @@ public sealed class GoalItemActions : IDisposable
     /// <param name="goals">The goals service.</param>
     /// <param name="localizer">UI string resolver.</param>
     /// <param name="offered">Whether the entries may show now (the server's feature, a key, the terms).</param>
+    /// <param name="shown">Whether the goals are read at all (<c>goals-progress</c>), for the mark of a piece.</param>
     /// <param name="cidHash">The logged-in character, or <see langword="null"/>.</param>
     /// <param name="itemName">The game's name of an item, for the chat line.</param>
     /// <param name="chat">Prints a line in the player's own chat.</param>
@@ -63,6 +65,7 @@ public sealed class GoalItemActions : IDisposable
         GoalsService goals,
         Localizer localizer,
         Func<bool> offered,
+        Func<bool> shown,
         Func<string?> cidHash,
         Func<int, string> itemName,
         Action<string> chat,
@@ -78,6 +81,7 @@ public sealed class GoalItemActions : IDisposable
         _goals = goals;
         _localizer = localizer;
         _offered = offered;
+        _shown = shown;
         _cidHash = cidHash;
         _itemName = itemName;
         _chat = chat;
@@ -256,6 +260,15 @@ public sealed class GoalItemActions : IDisposable
             return false;
         }
     }
+
+    /// <summary>
+    /// The mark under a piece shown elsewhere than its own tooltip (a BiS target, an advisor step): "Als Ziel
+    /// gesetzt · auch Teamziel von …", "Teamziel von …", "Ziel erledigt", or <see langword="null"/>. From the goals
+    /// last read (<see cref="GoalHints.Mark"/>), no call of its own.
+    /// </summary>
+    /// <param name="itemId">The piece.</param>
+    /// <returns>The mark, or <see langword="null"/>.</returns>
+    public string? MarkFor(long itemId) => _shown() ? GoalHints.Mark(_goals.Mine, itemId, _localizer) : null;
 
     private string T(string key) => _localizer.Get(key);
 

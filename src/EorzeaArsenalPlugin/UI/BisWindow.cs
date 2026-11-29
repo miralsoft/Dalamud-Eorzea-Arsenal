@@ -777,7 +777,9 @@ public sealed class BisWindow : Window
         var detail = count > 0
             ? $" ×{count}"
             : $" · iLvl {_gearSource.GetItemLevel(itemId)}{(string.IsNullOrEmpty(source) ? string.Empty : $" · {SourceLabel(source)}")}";
-        var line = $"{_gearSource.GetItemName(itemId)}{detail}";
+        // One line per row here, so a goal is named at its end rather than below it.
+        var goal = _goalActions.MarkFor(itemId) is { } mark ? $"  ·  {mark}" : string.Empty;
+        var line = $"{_gearSource.GetItemName(itemId)}{detail}{goal}";
         ClickableItem(Muted, line, itemId, $"##shop{itemId}");
     }
 
@@ -891,6 +893,10 @@ public sealed class BisWindow : Window
         ImGui.PushStyleColor(ImGuiCol.Text, StatusColor(item));
         ImGui.TextWrapped(_gearSource.GetItemName(item.TargetItemId));
         ImGui.PopStyleColor();
+        if (_goalActions.MarkFor(item.TargetItemId) is { } goal)
+        {
+            Wrapped(Accent, goal);
+        }
 
         // The materia still to socket, as small icons (name on hover). The full wrong/missing
         // breakdown stays in the tile's hover tooltip to keep the grid uncluttered.
@@ -965,6 +971,12 @@ public sealed class BisWindow : Window
         var hq = piece?.Hq == true ? $" {T(LocKeys.BisHq)}" : string.Empty;
         var line = $"{slotName}: {_gearSource.GetItemName(slot.TargetItemId)}{hq} · iLvl {_gearSource.GetItemLevel(slot.TargetItemId)}{sourceSuffix}";
         ClickableItem(color, line, slot.TargetItemId, $"##slot{gearIndex}_{slot.Slot}", slot.CurrentItemId ?? 0);
+
+        // The target is a goal already: say so right under it (the operator, 2026-11-29).
+        if (_goalActions.MarkFor(slot.TargetItemId) is { } goal)
+        {
+            Wrapped(Accent, $"    {goal}");
+        }
 
         if (slot.Status == SlotMatch.ItemDiffers && slot.CurrentItemId is { } currentId && currentId > 0)
         {

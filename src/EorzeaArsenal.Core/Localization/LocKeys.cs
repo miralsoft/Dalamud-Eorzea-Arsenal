@@ -2530,6 +2530,9 @@ public static class LocKeys
     /// <summary>An own goal that is a goal of a team too.</summary>
     public const string GoalAlsoTeam = "goals.alsoteam";
 
+    /// <summary>The mark of a piece that is an own goal and a goal of teams: {0} the teams.</summary>
+    public const string GoalMarkAlsoTeam = "goals.mark.alsoteam";
+
     /// <summary>"Teilen": the button that chooses which teams see an own goal.</summary>
     public const string GoalShare = "goals.share";
 

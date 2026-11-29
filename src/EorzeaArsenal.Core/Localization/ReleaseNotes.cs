@@ -142,6 +142,11 @@ public static class ReleaseNotes
                 "Goals from every window: a right-click on an item in Gear vs BiS, the purchase advisor, the goals window and the team window sets it as a goal or team goal."),
             new ReleaseNoteItem(
                 ReleaseNoteKind.Added,
+                "goals-on-bis-pieces",
+                "Ziele am BiS-Teil: Ist ein Teil deines BiS schon dein Ziel oder ein Teamziel, steht das darunter, im Tooltip, in Gear vs BiS und im Kaufberater.",
+                "Goals on BiS pieces: when a piece of your BiS is already your goal or a team goal, it says so below it, in the tooltip, Gear vs BiS and the purchase advisor."),
+            new ReleaseNoteItem(
+                ReleaseNoteKind.Added,
                 "goals-in-the-tooltip",
                 "Ziele im Tooltip: Fährst du über einen Gegenstand, siehst du, ob er dein Ziel ist und wie weit du bist, oder für welches Ziel du ihn brauchst.",
                 "Goals in the tooltip: hovering an item shows whether it is your goal and how far you are, or which goal needs it."),

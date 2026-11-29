@@ -109,6 +109,43 @@ public static class GoalHints
         return WithCost(lines, mine, itemId, localizer, N);
     }
 
+    /// <summary>
+    /// The short mark under a piece shown somewhere else than its own tooltip (a BiS target, an advisor step):
+    /// whether it is a goal and of which teams (the operator, 2026-11-29). "Als Ziel gesetzt · auch Teamziel von
+    /// Static A", "Teamziel von Static A", "Ziel erledigt", or <see langword="null"/> for no goal.
+    /// </summary>
+    /// <param name="mine">The goals last read, or <see langword="null"/>.</param>
+    /// <param name="itemId">The piece.</param>
+    /// <param name="localizer">UI string resolver.</param>
+    /// <returns>The mark, or <see langword="null"/>.</returns>
+    public static string? Mark(MyGoals? mine, long itemId, Localizer localizer)
+    {
+        if (mine is null || itemId <= 0)
+        {
+            return null;
+        }
+
+        // An own goal names the teams that set the item too (the server shows it once, on the own goal).
+        if (mine.Goals.FirstOrDefault(g => g.Item?.Id == itemId) is { } goal)
+        {
+            if (goal.Done is not null)
+            {
+                return localizer.Get(LocKeys.GoalTooltipDone);
+            }
+
+            return goal.AlsoTeam.Count > 0
+                ? localizer.Get(LocKeys.GoalMarkAlsoTeam, string.Join(", ", goal.AlsoTeam))
+                : localizer.Get(LocKeys.GoalTooltipIsGoal);
+        }
+
+        var teams = mine.TeamGoals
+            .Where(t => t.Item?.Id == itemId && !string.IsNullOrEmpty(t.Team?.Name))
+            .Select(t => t.Team!.Name!)
+            .Distinct(StringComparer.Ordinal)
+            .ToList();
+        return teams.Count > 0 ? localizer.Get(LocKeys.GoalTeamOf, string.Join(", ", teams)) : null;
+    }
+
     /// <summary>"Needed for: the wings", and what is held of it against what every open goal needs.</summary>
     private static List<GoalHintLine> WithCost(List<GoalHintLine> lines, MyGoals mine, long itemId, Localizer localizer, Func<long, string> n)
     {

@@ -256,6 +256,21 @@
       }
     },
     {
+      "id": "goals-on-bis-pieces",
+      "version": "1.3.0",
+      "date": "2026-11-22",
+      "kind": "feature",
+      "source": "plugin",
+      "de": {
+        "title": "Ziele am BiS-Teil",
+        "body": "<p>Ist ein Teil deines BiS schon dein Ziel oder ein Teamziel, steht das darunter, im Tooltip, in Gear vs BiS und im Kaufberater.</p>"
+      },
+      "en": {
+        "title": "Goals on BiS pieces",
+        "body": "<p>When a piece of your BiS is already your goal or a team goal, it says so below it, in the tooltip, Gear vs BiS and the purchase advisor.</p>"
+      }
+    },
+    {
       "id": "goals-in-the-tooltip",
       "version": "1.3.0",
       "date": "2026-11-22",

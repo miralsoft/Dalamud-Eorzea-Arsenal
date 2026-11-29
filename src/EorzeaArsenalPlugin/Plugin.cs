@@ -444,7 +444,7 @@ public sealed class Plugin : IDalamudPlugin
         // as the game's context menu does (GoalItemActions).
         _goalsService = new GoalsService(api, _store, _store, _log);
         _goalQuantityWindow = new GoalQuantityWindow(_localizer);
-        _goalActions = new GoalItemActions(dataManager, unlockState, _goalsService, _localizer, GoalsWriteOffered,
+        _goalActions = new GoalItemActions(dataManager, unlockState, _goalsService, _localizer, GoalsWriteOffered, GoalsOffered,
             () => _currentCidHash, _gearSource.GetItemName, Chat, _goalQuantityWindow, OnGoalsChanged, () => _features.Has(FeatureNames.UnlockKinds),
             () => _features.Has(FeatureNames.TeamGoals), IsCurrency, _log);
 
@@ -507,7 +507,7 @@ public sealed class Plugin : IDalamudPlugin
             () => _collectionSync.FullSyncedWithin(CollectionFullPause),
             AchievementsNeedWindow);
         _bisTooltip = new BisTooltip(_config, _localizer, gameGui, _bisService, _gearSource, _obtainService, _worldActions, _holdingsService, _log,
-            itemId => GoalsOffered() ? GoalHints.For(_goalsService.Mine, itemId, _localizer) : []);
+            itemId => GoalsOffered() ? GoalHints.For(_goalsService.Mine, itemId, _localizer) : [], _goalActions.MarkFor);
         _gameTooltipBis = new GameTooltipBis(addonLifecycle, _config, _bisTooltip, _log);
         _windowSystem.AddWindow(_previewWindow);
         _windowSystem.AddWindow(_reviewWindow);

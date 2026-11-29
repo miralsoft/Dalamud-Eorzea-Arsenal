@@ -426,6 +426,11 @@ public sealed class AdvisorWindow : Window
         var (whenText, whenColor) = WhenLabel(best.When);
         var cost = best.Cost > 0 ? $"{_localizer.Get(LocKeys.AdvisorCostTomes, best.Cost)} · " : string.Empty;
         ImGui.TextColored(whenColor, $"{cost}{whenText}");
+        if (_goalActions.MarkFor(itemId) is { } goal)
+        {
+            ImGui.TextColored(Muted, goal);
+        }
+
         ImGui.EndGroup();
 
         // A piece only the BiS needs gains nothing on its own: it says so instead of a percentage.
@@ -608,6 +613,12 @@ public sealed class AdvisorWindow : Window
         var head = $"{rank}. {_sourcing.SlotName(step.Slot)} · {KindLabel(step.Kind)}: " +
             $"{_gearSource.GetItemName(itemId)} · iLvl {_gearSource.GetItemLevel(itemId)}";
         ClickableItem(Muted, head, itemId, $"##step{step.Slot}", (int)(step.From ?? 0));
+
+        // The piece is a goal already: say so right under it (the operator, 2026-11-29).
+        if (_goalActions.MarkFor(itemId) is { } goal)
+        {
+            ImGui.TextColored(Accent, $"    {goal}");
+        }
 
         // The price line: what it costs, when it is doable, and where to buy it.
         var parts = new List<string>();
