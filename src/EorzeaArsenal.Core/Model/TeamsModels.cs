@@ -400,8 +400,37 @@ public sealed class DropEntry
     /// <summary>Drop kind: <c>slot | mat | cosmetic</c>.</summary>
     public string? Kind { get; init; }
 
-    /// <summary>Short human label (e.g. <c>Earrings</c>, <c>Weapon Coffer</c>).</summary>
+    /// <summary>The drop's code (<c>Ears</c>, <c>mat_acc</c>, <c>mount</c>); <see cref="Label"/> is what a person reads.</summary>
     public string? Value { get; init; }
+
+    /// <summary>The item of an upgrade material where the fight is known, else <see langword="null"/>.</summary>
+    public long? ItemId { get; init; }
+
+    /// <summary>
+    /// The drop's name in both languages (<c>content-drop-labels</c>, 2026-11-29): "Ohrringe"/"Earrings",
+    /// "Blitzimprägnierte Glasur"/"Thundersteeping Glaze", "Reittier"/"Mount". <see langword="null"/> from an
+    /// older server, which leaves <see cref="Value"/> to show.
+    /// </summary>
+    public DropLabel? Label { get; init; }
+
+    /// <summary>The text to show in a language: the label, else the code as the server sent it.</summary>
+    /// <param name="german">Whether the German text is wanted.</param>
+    /// <returns>The name, never <see langword="null"/>.</returns>
+    public string Text(bool german)
+    {
+        var label = german ? Label?.De : Label?.En;
+        return !string.IsNullOrWhiteSpace(label) ? label : !string.IsNullOrWhiteSpace(Label?.En) ? Label!.En! : Value ?? string.Empty;
+    }
+}
+
+/// <summary>A drop's name in both languages.</summary>
+public sealed class DropLabel
+{
+    /// <summary>German.</summary>
+    public string? De { get; init; }
+
+    /// <summary>English.</summary>
+    public string? En { get; init; }
 }
 
 /// <summary>A team resource: a plan/video/link (<c>url</c>), a note (<c>body</c>), or an uploaded file.</summary>

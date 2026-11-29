@@ -282,6 +282,8 @@ Built in `release/v1.3.0`; the date is set when it ships. Requires server 1.5.
   - The reconciliation's summary said "0 questions" beside a row awaiting a decision, and the similarity
     line had two brackets in a row ("(#25) (100%)").
   - "My layout" and "Sent along" no longer run out of the window; the done goals tab says when it is empty.
+  - The team content tab showed drops by their code ("mat_acc", "Hand", "roll"); where the server sends
+    `label` (`content-drop-labels`) they read by name in the reader's language, else the code as before.
 - **The connection tab wraps its notes**: the line naming a test server and the result of the connection
   test ran out of a narrow settings window and were cut off.
 - **Opening the same retainer again syncs it again**: the game keeps the last retainer's bags and id after

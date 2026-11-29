@@ -1831,7 +1831,8 @@ public sealed partial class TeamsWindow : Window, IDisposable
             ImGui.TextUnformatted($"{floor}{boss.Name}");
             if (boss.Drops is { Count: > 0 })
             {
-                var drops = string.Join(", ", boss.Drops.Select(d => d.Value));
+                var german = _localizer.Language == Localizer.German;
+                var drops = string.Join(", ", boss.Drops.Select(d => d.Text(german)));
                 ImGui.SameLine();
                 ImGui.TextDisabled($"· {drops}");
             }
