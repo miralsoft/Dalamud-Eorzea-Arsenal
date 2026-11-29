@@ -44,9 +44,12 @@ public sealed class GameInventorySource : IInventorySource
         InventoryType.ArmoryWrist, InventoryType.ArmoryRings,
     ];
 
+    // The crystal container holds shards, crystals and clusters, apart from the four bags: a crafted goal's costs
+    // (3 Water Clusters) were never counted while it was left out. Only tracked ids are sent from it.
     private static readonly InventoryType[] BagTypes =
     [
         InventoryType.Inventory1, InventoryType.Inventory2, InventoryType.Inventory3, InventoryType.Inventory4,
+        InventoryType.Crystals,
     ];
 
     private static readonly InventoryType[] SaddlebagTypes =
@@ -59,7 +62,7 @@ public sealed class GameInventorySource : IInventorySource
     [
         InventoryType.RetainerPage1, InventoryType.RetainerPage2, InventoryType.RetainerPage3,
         InventoryType.RetainerPage4, InventoryType.RetainerPage5, InventoryType.RetainerPage6,
-        InventoryType.RetainerPage7, InventoryType.RetainerEquippedItems,
+        InventoryType.RetainerPage7, InventoryType.RetainerEquippedItems, InventoryType.RetainerCrystals,
     ];
 
     private readonly IClientState _clientState;

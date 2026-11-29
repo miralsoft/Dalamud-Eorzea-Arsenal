@@ -216,6 +216,9 @@ Built in `release/v1.3.0`; the date is set when it ships. Requires server 1.5.
 - **An opened glamour dresser or armoire is sent even when empty**: the plugin sees its window, so an
   emptied storage now clears on the server instead of keeping its last contents.
 - **PvP matches are not watched for drops**: they are instanced content too, but nothing drops there.
+- **The crystal container counts too**, the player's and a retainer's (`InventoryType.Crystals`,
+  `RetainerCrystals`): shards, crystals and clusters on the tracked list go with the bags, so a crafted
+  goal's costs ("3 Water Clusters") show what is held instead of 0.
 - **"Erledigte entfernen" in the goals view** (`POST /me/goals/clear-done`; where the server lists
   `goals-clear-done`): on the done tab, after a question naming how many go and that it cannot be undone.
   Every done goal of the character goes, "done" being the server's; the answer's goals replace the view and
