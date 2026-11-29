@@ -54,6 +54,12 @@ public static class FeatureNames
     /// </summary>
     public const string TeamGoalsQty = "team-goals-qty";
 
+    /// <summary>Every own goal and goal of a team carries <c>source</c>: where its item comes from, as a line to show.</summary>
+    public const string GoalsSource = "goals-source";
+
+    /// <summary>Which teams see an own goal changes from a key: <c>PUT /me/goals/{id}/teams</c>.</summary>
+    public const string GoalsShareFromPlugin = "goals-share-from-plugin";
+
     /// <summary>
     /// Achievements and job levels from the game: <c>PUT /me/achievements</c>. The server ticks relic stages and
     /// marks rewards waiting at the counter from them.

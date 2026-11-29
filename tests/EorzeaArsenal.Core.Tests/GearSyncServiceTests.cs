@@ -392,6 +392,9 @@ public sealed class GearSyncServiceTests
         public Task<ApiResult<MyGoalsResponse>> RemoveGoalAsync(string apiKey, long goalId, string language, CancellationToken ct) =>
             throw new NotSupportedException();
 
+        public Task<ApiResult<MyGoalsResponse>> SetGoalTeamsAsync(string apiKey, long goalId, GoalTeamsRequest request, string language, CancellationToken ct) =>
+            throw new NotSupportedException();
+
         public Task<ApiResult<MyRelicsResponse>> PutRelicTickAsync(string apiKey, RelicTickRequest request, CancellationToken ct) =>
             throw new NotSupportedException();
 

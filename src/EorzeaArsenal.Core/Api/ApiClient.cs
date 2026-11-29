@@ -330,6 +330,10 @@ public sealed class ApiClient : IApiClient
         SendJsonAsync<GoalAddRequest, MyGoalsResponse>(HttpMethod.Post, $"/me/goals?lang={Uri.EscapeDataString(language)}", apiKey, request, ct);
 
     /// <inheritdoc />
+    public Task<ApiResult<MyGoalsResponse>> SetGoalTeamsAsync(string apiKey, long goalId, GoalTeamsRequest request, string language, CancellationToken ct) =>
+        SendJsonAsync<GoalTeamsRequest, MyGoalsResponse>(HttpMethod.Put, $"/me/goals/{goalId}/teams?lang={Uri.EscapeDataString(language)}", apiKey, request, ct);
+
+    /// <inheritdoc />
     public async Task<ApiResult<MyGoalsResponse>> RemoveGoalAsync(string apiKey, long goalId, string language, CancellationToken ct)
     {
         using var message = new HttpRequestMessage(HttpMethod.Delete, Url($"/me/goals/{goalId}?lang={Uri.EscapeDataString(language)}"));

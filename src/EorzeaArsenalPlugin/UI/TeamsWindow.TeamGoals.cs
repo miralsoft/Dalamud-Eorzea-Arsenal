@@ -152,6 +152,7 @@ public sealed partial class TeamsWindow
             }
 
             _teamGoalWidgets.DrawWhere(goal);
+            _teamGoalWidgets.DrawSource(GoalSourceRules.ForTeam(goal));
             foreach (var participant in goal.Participants)
             {
                 DrawTeamGoalParticipant(teamId, board, goal, participant, own, ownUsers, name, culture);

@@ -66,6 +66,9 @@ public sealed class Goal
     /// <summary>For a goal of the area <c>exchange</c>: what the item is exchanged for, else <see langword="null"/>.</summary>
     public GoalBuys? Buys { get; init; }
 
+    /// <summary>Where the item comes from, as the website's short line (<c>goals-source</c>), or <see langword="null"/>.</summary>
+    public GoalSource? Source { get; init; }
+
     /// <summary>The teams the player shows this goal to, chosen on the website (<c>team-goals</c>).</summary>
     public List<long> Teams { get; init; } = [];
 
@@ -105,6 +108,26 @@ public sealed class GoalItem
 
     /// <summary>The item level, where the catalog knows one.</summary>
     public int? Ilvl { get; init; }
+}
+
+/// <summary>Where a goal's item comes from: its first way, worded by the server (<c>goals-source</c>).</summary>
+public sealed class GoalSource
+{
+    /// <summary>The way's kind (<c>drop</c>, <c>trade</c>, <c>craft</c>, …); one the plugin does not know is ignored.</summary>
+    public string? Kind { get; init; }
+
+    /// <summary>The line, ready to show in the language asked, such as "Beute: Zenit der Götter".</summary>
+    public string? Text { get; init; }
+
+    /// <summary>The duty the way names, for a link to its page, or <see langword="null"/>.</summary>
+    public long? DutyId { get; init; }
+}
+
+/// <summary>Body of <c>PUT /me/goals/{id}/teams</c> (<c>goals-share-from-plugin</c>): exactly these teams see the goal.</summary>
+public sealed class GoalTeamsRequest
+{
+    /// <summary>The teams; empty makes the goal private again.</summary>
+    public required List<long> TeamIds { get; init; }
 }
 
 /// <summary>What an exchange item buys: how many items in all, and the first of them by name.</summary>
@@ -360,6 +383,9 @@ public sealed class TeamGoal
 
     /// <summary>Where it comes from: the duty of its first drop, the team's content of it.</summary>
     public TeamGoalWhere? Where { get; init; }
+
+    /// <summary>Where the item comes from, as the website's short line (<c>goals-source</c>), or <see langword="null"/>.</summary>
+    public GoalSource? Source { get; init; }
 
     /// <summary>Whether the team closed it.</summary>
     public bool Closed { get; init; }

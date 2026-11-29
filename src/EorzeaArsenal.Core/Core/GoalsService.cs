@@ -259,6 +259,53 @@ public sealed class GoalsService
     }
 
     /// <summary>
+    /// Shows an own goal to exactly these teams (<c>PUT /me/goals/{id}/teams</c>, <c>goals-share-from-plugin</c>);
+    /// none makes it private again. Nobody is told; the answer replaces what was read.
+    /// </summary>
+    /// <param name="goalId">The goal's id.</param>
+    /// <param name="teamIds">The teams that are to see it.</param>
+    /// <param name="language"><c>de</c> or <c>en</c>.</param>
+    /// <param name="cidHash">The logged-in character.</param>
+    /// <param name="ct">Cancellation token.</param>
+    /// <returns><see langword="null"/> on success, else the error.</returns>
+    public async Task<ApiError?> ShareAsync(long goalId, IReadOnlyCollection<long> teamIds, string language, string cidHash, CancellationToken ct)
+    {
+        var key = _tokens.ApiKey;
+        if (string.IsNullOrEmpty(key))
+        {
+            return new ApiError { Kind = ApiErrorKind.Unauthorized, Message = "Not connected." };
+        }
+
+        var request = new GoalTeamsRequest { TeamIds = teamIds.Where(id => id > 0).Distinct().ToList() };
+        var result = await _api.SetGoalTeamsAsync(key, goalId, request, language, ct).ConfigureAwait(false);
+        return Took(result, language, cidHash, $"share with {request.TeamIds.Count} team(s)");
+    }
+
+    /// <summary>The teams of <c>my_teams</c> with whether an own goal is shown to each, in the server's order.</summary>
+    /// <param name="goal">The own goal.</param>
+    /// <param name="mine">The goals last read.</param>
+    /// <returns>Each team and whether it sees the goal.</returns>
+    public static IReadOnlyList<(TeamRef Team, bool Shared)> ShareChoices(Goal goal, MyGoals mine) =>
+        mine.MyTeams.Select(t => (t, goal.Teams.Contains(t.Id))).ToList();
+
+    /// <summary>The team list after one team was ticked or unticked: the goal's teams that are still active, and the change.</summary>
+    /// <param name="goal">The own goal.</param>
+    /// <param name="mine">The goals last read.</param>
+    /// <param name="teamId">The team ticked or unticked.</param>
+    /// <param name="shared">Whether it is to see the goal now.</param>
+    /// <returns>The whole list to send.</returns>
+    public static IReadOnlyList<long> SharedWith(Goal goal, MyGoals mine, long teamId, bool shared)
+    {
+        var ids = goal.Teams.Where(id => id != teamId && mine.MyTeams.Any(t => t.Id == id)).ToList();
+        if (shared)
+        {
+            ids.Add(teamId);
+        }
+
+        return ids;
+    }
+
+    /// <summary>
     /// The teams "Als Teamziel festlegen" offers for an item (<c>team-goals</c>), from the goals last read: the
     /// teams where the player holds the right (<c>team_goal_teams</c>), less those where the item is an open goal
     /// of the team already. Nothing for gil and currencies, which are no goal of a team (agreed with the operator,

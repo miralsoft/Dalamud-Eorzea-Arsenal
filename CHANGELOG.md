@@ -144,7 +144,11 @@ Built in `release/v1.3.0`; the date is set when it ships. Requires server 1.5.
   website), greyed while reading and for 5 seconds after a press. The team tab "Ziele" shows the shared goals (`GET /teams/{id}/goals`), held in memory only.
   A goal on an exchange item (area `exchange`: totems, raid books, tokens) shows what it buys, from the
   server's `buys` ("Tauschbar gegen: A, B, C und 5 weitere Gegenstände"); `GoalLinks` knows the area's
-  address (`/ziele/tauschmittel`, `/goals/exchange-items`).
+  address (`/ziele/tauschmittel`, `/goals/exchange-items`). Where the server lists `goals-source`, a goal
+  without costs shows where its item comes from (`source.text`, a link to the duty where it names one)
+  instead of "Kein Weg mit Kosten bekannt", and nothing when no way is known; a goal of a team shows it
+  only where "Aus: …" names no duty. Where the server lists `goals-share-from-plugin`, "Teilen" on an open
+  goal ticks the teams that see it (`PUT /me/goals/{id}/teams`, the whole list each time; nobody is told).
 - **Goals from the context menu** (`GoalContextMenu`, `GoalQuantityWindow`; where the server lists
   `goals-from-plugin`): "Ziel entfernen" (`DELETE /me/goals/{id}`) on an item that is a goal, wherever it
   is clicked; "Als Ziel hinzufügen" (`POST /me/goals`, the server picks the area) only for what is still to
@@ -181,7 +185,7 @@ Built in `release/v1.3.0`; the date is set when it ships. Requires server 1.5.
   team tab reads its goals again after a goal is set or answered elsewhere. Where the server lists
   `team-goals-qty`, an open goal to collect has "Menge ändern" for a member who may manage the team's goals
   (`PATCH /teams/{id}/team-goals/{goalId}` with `{ "qty": n }` only); the reply's goals replace the board. The tooltip names a team's goal with the character's state. A number a player hides
-  shows a lock, never a 0. `shared` is gone: which teams see an own goal is the website's. "Zum Sammeln"
+  shows a lock, never a 0. `shared` is gone: which teams see an own goal is `teams`, chosen on the website or with "Teilen". "Zum Sammeln"
   shows only for an item to learn, here, on own goals and in the tooltip: the server sends `collect` for
   everything that unlocks nothing, where it says nothing; such a goal of a team names "Je Charakter: 6".
 - **Achievements and job levels** (`contract-achievements.md`; where the server lists `achievements`):

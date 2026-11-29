@@ -41,6 +41,7 @@ public sealed class GoalsWindow : Window, IDisposable
     private readonly ITextureProvider _textures;
     private readonly ILog _log;
     private readonly Action _goalsChanged;
+    private readonly Func<bool> _shareOffered;
     private readonly TeamGoalWidgets _teamGoals;
     private readonly CancellationTokenSource _cts = new();
     private volatile string? _message;
@@ -60,6 +61,7 @@ public sealed class GoalsWindow : Window, IDisposable
     /// <param name="textures">Loads the icons.</param>
     /// <param name="log">Diagnostics sink.</param>
     /// <param name="goalsChanged">Called after a goal was removed and on "Aktualisieren" (the tracked list follows the goals).</param>
+    /// <param name="shareOffered">Whether the server takes which teams see an own goal from a key (<c>goals-share-from-plugin</c>).</param>
     public GoalsWindow(
         Localizer localizer,
         GoalsService goals,
@@ -71,9 +73,11 @@ public sealed class GoalsWindow : Window, IDisposable
         Func<int, string> gameItemName,
         ITextureProvider textures,
         ILog log,
-        Action goalsChanged)
+        Action goalsChanged,
+        Func<bool> shareOffered)
         : base("Eorzea Arsenal · Goals###EorzeaArsenalGoals")
     {
+        _shareOffered = shareOffered;
         _localizer = localizer;
         _goals = goals;
         _cidHash = cidHash;
@@ -242,6 +246,7 @@ public sealed class GoalsWindow : Window, IDisposable
             {
                 DrawGoalName(goal);
                 DrawRemove(goal, cid);
+                DrawShare(goal, mine, cid);
 
                 // A goal to collect an item to learn (unlock-kinds) counts what is held, not whether it is learned.
                 var collect = string.Equals(goal.Purpose, GoalPurposes.Collect, StringComparison.Ordinal);
@@ -279,10 +284,9 @@ public sealed class GoalsWindow : Window, IDisposable
                         DrawCost(cost);
                     }
                 }
-                else if (!goal.Unused)
-                {
-                    ImGui.TextColored(Dim, T(LocKeys.GoalNoWay));
-                }
+
+                // Nothing to pay: where the item comes from, as the server says it (goals-source); else nothing.
+                _teamGoals.DrawSource(GoalSourceRules.ForOwn(goal));
             }
 
             ImGui.Separator();
@@ -362,6 +366,7 @@ public sealed class GoalsWindow : Window, IDisposable
                 }
 
                 _teamGoals.DrawWhere(goal);
+                _teamGoals.DrawSource(GoalSourceRules.ForTeam(goal));
                 // The character is the reader's own: it may always answer for it.
                 if (goal.Participants.FirstOrDefault() is { } me)
                 {
@@ -528,6 +533,89 @@ public sealed class GoalsWindow : Window, IDisposable
         {
             _armedRemove = goal.Id;
         }
+    }
+
+    /// <summary>
+    /// "Teilen" (<c>goals-share-from-plugin</c>): a small list of the player's teams, ticked where the goal is shown;
+    /// a tick or untick sends the whole list at once. Nobody is told; the team sees it under what members share.
+    /// </summary>
+    private void DrawShare(Goal goal, MyGoals mine, string cid)
+    {
+        if (!_shareOffered() || mine.MyTeams.Count == 0)
+        {
+            return;
+        }
+
+        ImGui.SameLine();
+        using (ImRaii.Disabled(_writing))
+        {
+            if (ImGui.SmallButton(T(LocKeys.GoalShare)))
+            {
+                ImGui.OpenPopup("##goalShare");
+            }
+        }
+
+        using var popup = ImRaii.Popup("##goalShare");
+        if (!popup)
+        {
+            return;
+        }
+
+        ImGui.TextColored(Dim, T(LocKeys.GoalShareTitle));
+        using var disabled = ImRaii.Disabled(_writing);
+        foreach (var (team, shared) in GoalsService.ShareChoices(goal, mine))
+        {
+            var ticked = shared;
+            var label = string.Create(CultureInfo.InvariantCulture, $"{team.Name}##share{team.Id}");
+            if (ImGui.Checkbox(label, ref ticked))
+            {
+                Share(goal, GoalsService.SharedWith(goal, mine, team.Id, ticked), mine, cid);
+            }
+        }
+    }
+
+    private void Share(Goal goal, IReadOnlyList<long> teamIds, MyGoals mine, string cid)
+    {
+        _writing = true;
+        _message = null;
+        var language = Language;
+        var name = Name(goal.Item?.Name, goal.Item?.Id ?? 0);
+        var names = teamIds
+            .Select(id => mine.MyTeams.FirstOrDefault(t => t.Id == id)?.Name)
+            .Where(n => !string.IsNullOrEmpty(n))
+            .ToList();
+        _ = Task.Run(async () =>
+        {
+            try
+            {
+                var error = await _goals.ShareAsync(goal.Id, teamIds, language, cid, _cts.Token).ConfigureAwait(false);
+                _message = error switch
+                {
+                    null when names.Count > 0 => T(LocKeys.GoalSharedWith, name, string.Join(", ", names)),
+                    null => T(LocKeys.GoalSharedNone, name),
+                    { Kind: ApiErrorKind.NotFound } => T(LocKeys.GoalShareNotFound),
+                    _ => GoalMessages.Describe(_localizer, error, name),
+                };
+
+                // A team left or a goal removed elsewhere: what is shown is out of date, read it again.
+                if (error is { Kind: ApiErrorKind.NotFound })
+                {
+                    _goals.Invalidate();
+                }
+            }
+            catch (OperationCanceledException)
+            {
+                // closing down
+            }
+            catch (Exception ex)
+            {
+                _log.Error($"Goal share failed: {ex.GetType().Name}.");
+            }
+            finally
+            {
+                _writing = false;
+            }
+        });
     }
 
     private void Remove(Goal goal, string cid)

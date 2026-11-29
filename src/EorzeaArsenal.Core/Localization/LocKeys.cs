@@ -2389,9 +2389,6 @@ public static class LocKeys
     /// <summary>Why a goal is done.</summary>
     public const string GoalDoneHeld = "goals.done.held";
 
-    /// <summary>An open goal without progress.</summary>
-    public const string GoalNoWay = "goals.noway";
-
     /// <summary>Which goals a missing cost serves.</summary>
     public const string GoalForGoals = "goals.forgoals";
 
@@ -2514,6 +2511,21 @@ public static class LocKeys
 
     /// <summary>An own goal that is a goal of a team too.</summary>
     public const string GoalAlsoTeam = "goals.alsoteam";
+
+    /// <summary>"Teilen": the button that chooses which teams see an own goal.</summary>
+    public const string GoalShare = "goals.share";
+
+    /// <summary>The heading of the team choice.</summary>
+    public const string GoalShareTitle = "goals.share.title";
+
+    /// <summary>Shared: {0} the item, {1} the teams.</summary>
+    public const string GoalSharedWith = "goals.share.with";
+
+    /// <summary>Shared with no team any more: {0} the item.</summary>
+    public const string GoalSharedNone = "goals.share.none";
+
+    /// <summary>A team or the goal is gone for the player.</summary>
+    public const string GoalShareNotFound = "goals.share.notfound";
 
     /// <summary>What an exchange item is exchanged for: {0} the list.</summary>
     public const string GoalBuys = "goals.buys";

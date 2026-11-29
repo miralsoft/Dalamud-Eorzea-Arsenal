@@ -128,6 +128,27 @@ public static class GoalHints
             : new GoalHintLine($"{counts}, {localizer.Get(LocKeys.GoalEnough)}", GoalHintTone.Good);
 }
 
+/// <summary>
+/// Where a goal's item comes from (<c>goals-source</c>): the server's line, shown only where nothing else says it
+/// (agreed with the operator, 2026-11-29). Nothing when the server knows no way.
+/// </summary>
+public static class GoalSourceRules
+{
+    /// <summary>The line for an own goal: only without costs to show and when it is not held unused already.</summary>
+    /// <param name="goal">The own goal.</param>
+    /// <returns>The source, or <see langword="null"/> to show nothing.</returns>
+    public static GoalSource? ForOwn(Goal goal) =>
+        goal.Unused || goal.Progress is { Cost.Count: > 0 } ? null : Usable(goal.Source);
+
+    /// <summary>The line for a goal of a team: only without costs and without the duty "Aus: …" names already.</summary>
+    /// <param name="goal">The goal of the team.</param>
+    /// <returns>The source, or <see langword="null"/> to show nothing.</returns>
+    public static GoalSource? ForTeam(TeamGoal goal) =>
+        goal.Way is { Cost.Count: > 0 } || goal.Where?.Duty is { Id: > 0 } ? null : Usable(goal.Source);
+
+    private static GoalSource? Usable(GoalSource? source) => string.IsNullOrWhiteSpace(source?.Text) ? null : source;
+}
+
 /// <summary>"Tauschbar gegen: …" for a goal on an exchange item (area <c>exchange</c>), from the server's <c>buys</c>.</summary>
 public static class GoalBuysText
 {

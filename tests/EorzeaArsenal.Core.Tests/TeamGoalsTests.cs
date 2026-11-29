@@ -247,6 +247,70 @@ public sealed class TeamGoalsTests
         Assert.Single(body.RootElement.EnumerateObject());
     }
 
+    [Fact]
+    public void The_source_is_read_and_shown_only_where_nothing_else_says_it()
+    {
+        const string json = """
+            { "data": { "character_id": "1", "goals": [
+              { "id": 1, "item": { "id": 45691, "name": "Totem" }, "area": "exchange", "qty": 1, "progress": null,
+                "source": { "kind": "drop", "text": "Beute: Tanzender Wahn", "duty_id": 30162 } },
+              { "id": 2, "item": { "id": 6001, "name": "Horn" }, "area": "mount", "qty": 1, "progress": null,
+                "source": { "kind": "achievement", "text": "Errungenschaft: Befrieder", "duty_id": null } },
+              { "id": 3, "item": { "id": 7001, "name": "Stiefel" }, "area": "glam", "qty": 1,
+                "progress": { "kind": "trade", "cost": [ { "id": 29, "name": "MGP", "count": 1, "need": 1, "have": 0, "missing": 1 } ] },
+                "source": { "kind": "trade", "text": "Tausch: Diener", "duty_id": null } },
+              { "id": 4, "item": { "id": 8001, "name": "Rolle" }, "area": "orchestrion", "qty": 1, "unused": true,
+                "source": { "kind": "trade", "text": "Tausch: Diener", "duty_id": null } },
+              { "id": 5, "item": { "id": 9001, "name": "Etwas" }, "area": "other", "qty": 1, "source": null } ],
+              "team_goals": [
+              { "team": { "id": "6", "name": "Static A" }, "id": "12", "item": { "id": 5057, "name": "Schuppe" }, "purpose": "collect", "qty": 1,
+                "way": null, "where": { "duty": { "id": 30143, "name": "Jagd" } },
+                "source": { "kind": "drop", "text": "Beute: Jagd", "duty_id": 30143 } },
+              { "team": { "id": "6", "name": "Static A" }, "id": "13", "item": { "id": 5058, "name": "Horn" }, "purpose": "learn", "qty": 1,
+                "way": null, "where": null,
+                "source": { "kind": "achievement", "text": "Errungenschaft: X", "duty_id": null } } ], "plan": [] } }
+            """;
+        var mine = JsonSerializer.Deserialize<MyGoalsResponse>(json, EorzeaJson.Options)!.Data!;
+
+        Assert.Equal(30162, mine.Goals[0].Source!.DutyId);
+        Assert.Equal("Beute: Tanzender Wahn", GoalSourceRules.ForOwn(mine.Goals[0])?.Text);
+        Assert.Null(GoalSourceRules.ForOwn(mine.Goals[1])!.DutyId);
+        Assert.Null(GoalSourceRules.ForOwn(mine.Goals[2]));   // the costs say it
+        Assert.Null(GoalSourceRules.ForOwn(mine.Goals[3]));   // held, not used: nothing left to get
+        Assert.Null(GoalSourceRules.ForOwn(mine.Goals[4]));   // the server knows no way
+        Assert.Null(GoalSourceRules.ForTeam(mine.TeamGoals[0]));   // "Aus: Jagd" names the duty already
+        Assert.Equal("Errungenschaft: X", GoalSourceRules.ForTeam(mine.TeamGoals[1])?.Text);
+    }
+
+    [Fact]
+    public async Task Sharing_sends_the_whole_list_and_takes_the_answer()
+    {
+        var mine = new MyGoals
+        {
+            Goals = [new Goal { Id = 17, Teams = [6, 99] }],
+            MyTeams = [new TeamRef { Id = 6, Name = "Static A" }, new TeamRef { Id = 9, Name = "FC" }],
+        };
+        var goal = mine.Goals[0];
+
+        Assert.Equal([("Static A", true), ("FC", false)], GoalsService.ShareChoices(goal, mine).Select(c => (c.Team.Name, c.Shared)));
+
+        // A team left since (99) drops out; the ticked one joins, the unticked one goes.
+        Assert.Equal([6L, 9L], GoalsService.SharedWith(goal, mine, 9, shared: true));
+        Assert.Equal([], GoalsService.SharedWith(goal, mine, 6, shared: false));
+
+        var api = new FakeApiClient
+        {
+            GoalWriteResult = ApiResult<MyGoalsResponse>.Ok(new MyGoalsResponse { Data = new MyGoals { Goals = [new Goal { Id = 17, Teams = [6, 9] }] } }),
+        };
+        var service = Service(api);
+        Assert.Null(await service.ShareAsync(17, [6, 9, 9, 0], "de", "cid", CancellationToken.None));
+        Assert.Equal([6L, 9L], api.GoalsShared.Single().TeamIds);
+        Assert.Equal([6L, 9L], service.Mine!.Goals.Single().Teams);
+
+        using var body = JsonDocument.Parse(JsonSerializer.Serialize(new GoalTeamsRequest { TeamIds = [] }, EorzeaJson.Options));
+        Assert.Equal(0, body.RootElement.GetProperty("team_ids").GetArrayLength());
+    }
+
     [Theory]
     [InlineData("collect", false, true, true)]
     [InlineData("collect", false, false, false)]

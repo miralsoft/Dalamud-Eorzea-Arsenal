@@ -349,6 +349,15 @@ public interface IApiClient
     /// <returns>The goals left, or a classified error.</returns>
     Task<ApiResult<MyGoalsResponse>> RemoveGoalAsync(string apiKey, long goalId, string language, CancellationToken ct);
 
+    /// <summary>Sets which teams see an own goal via <c>PUT /me/goals/{id}/teams?lang=</c> (<c>goals-share-from-plugin</c>).</summary>
+    /// <param name="apiKey">The API key.</param>
+    /// <param name="goalId">The goal's id from the goals read.</param>
+    /// <param name="request">Exactly the teams that are to see it.</param>
+    /// <param name="language"><c>de</c> or <c>en</c>, for the names in the answer.</param>
+    /// <param name="ct">Cancellation token.</param>
+    /// <returns>The goals as <c>GET /me/goals</c>, or a classified error (404: a team the player is not in).</returns>
+    Task<ApiResult<MyGoalsResponse>> SetGoalTeamsAsync(string apiKey, long goalId, GoalTeamsRequest request, string language, CancellationToken ct);
+
     /// <summary>Reads a team's shared goals via <c>GET /teams/{id}/goals?lang=</c> (server 1.5, <c>teams:read</c>). Names members: memory only.</summary>
     /// <param name="apiKey">The API key.</param>
     /// <param name="teamId">The team id.</param>

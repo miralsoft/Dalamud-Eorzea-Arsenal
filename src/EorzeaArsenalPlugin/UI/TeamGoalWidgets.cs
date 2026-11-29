@@ -114,6 +114,44 @@ internal sealed class TeamGoalWidgets : IDisposable
         }
     }
 
+    /// <summary>
+    /// Where the item comes from, as the server words it (<c>goals-source</c>): a link to the duty's page where it
+    /// names one, plain text otherwise. Nothing for <see langword="null"/>.
+    /// </summary>
+    /// <param name="source">The line to show, from <see cref="GoalSourceRules"/>.</param>
+    public void DrawSource(GoalSource? source)
+    {
+        if (source?.Text is not { Length: > 0 } text)
+        {
+            return;
+        }
+
+        if (source.DutyId is not > 0)
+        {
+            using (ImRaii.PushColor(ImGuiCol.Text, Dim))
+            {
+                ImGui.TextWrapped(text);
+            }
+
+            return;
+        }
+
+        using (ImRaii.PushColor(ImGuiCol.Text, Link))
+        {
+            ImGui.TextWrapped(text);
+        }
+
+        if (ImGui.IsItemHovered())
+        {
+            ImGui.SetMouseCursor(ImGuiMouseCursor.Hand);
+        }
+
+        if (ImGui.IsItemClicked())
+        {
+            _openLink(_webAppBase() + GoalLinks.Duty(source.DutyId.Value));
+        }
+    }
+
     /// <summary>The answer buttons on the same line, as <see cref="TeamGoalRules.Answers"/> allows them.</summary>
     /// <param name="teamId">The team.</param>
     /// <param name="goal">The goal of the team.</param>

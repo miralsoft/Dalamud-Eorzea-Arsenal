@@ -510,6 +510,16 @@ public sealed class FakeApiClient : IApiClient
         return Task.FromResult(GoalWriteResult);
     }
 
+    /// <summary>Each share: the goal and the teams sent, in call order.</summary>
+    public List<(long GoalId, List<long> TeamIds)> GoalsShared { get; } = [];
+
+    /// <inheritdoc />
+    public Task<ApiResult<MyGoalsResponse>> SetGoalTeamsAsync(string apiKey, long goalId, GoalTeamsRequest request, string language, CancellationToken ct)
+    {
+        GoalsShared.Add((goalId, request.TeamIds));
+        return Task.FromResult(GoalWriteResult);
+    }
+
     /// <inheritdoc />
     public Task<ApiResult<MyRelicsResponse>> GetMyRelicsAsync(string apiKey, long? characterId, CancellationToken ct)
     {
