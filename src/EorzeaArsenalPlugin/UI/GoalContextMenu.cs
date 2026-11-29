@@ -23,6 +23,7 @@ public sealed class GoalContextMenu : IDisposable
     private readonly GoalItemActions _actions;
     private readonly ILog _log;
     private readonly HashSet<string> _unresolvedAddons = new(StringComparer.Ordinal);
+    private readonly HashSet<string> _emptyAddons = new(StringComparer.Ordinal);
     private ulong _lastHovered;
     private long _lastHoveredAt = long.MinValue / 2;
 
@@ -51,7 +52,13 @@ public sealed class GoalContextMenu : IDisposable
                 return;
             }
 
-            foreach (var entry in _actions.EntriesFor(itemId, ownStorage: args.Target is MenuTargetInventory))
+            var entries = _actions.EntriesFor(itemId, ownStorage: args.Target is MenuTargetInventory);
+            if (entries.Count == 0 && args.AddonName is { } addon && _emptyAddons.Add(addon))
+            {
+                _log.Info($"Goal menu in {addon}: item {itemId}, nothing to offer.");
+            }
+
+            foreach (var entry in entries)
             {
                 if (entry.Children is { } children)
                 {
@@ -84,26 +91,31 @@ public sealed class GoalContextMenu : IDisposable
     /// </summary>
     private uint ItemOf(IMenuOpenedArgs args)
     {
-        switch (args.Target)
+        if (args.Target is MenuTargetInventory inventory && inventory.TargetItem is { } item && item.BaseItemId > 0)
         {
-            case MenuTargetInventory inventory when inventory.TargetItem is { } item && item.BaseItemId > 0:
-                return item.BaseItemId;
-
-            case MenuTargetInventory:
-            case MenuTargetDefault { TargetContentId: 0 } target when args.AddonName is not null && string.IsNullOrEmpty(target.TargetName):
-                var hovered = Hovered();
-                if (hovered == 0 && args.AddonName is { } addon && _unresolvedAddons.Add(addon))
-                {
-                    // Once per window and session: where the menu finds no item, so a window that never offers the
-                    // entries can be told apart from one where the goals were simply not read yet.
-                    _log.Info($"Goal menu: no item found in {addon} ({args.Target.GetType().Name}).");
-                }
-
-                return hovered;
-
-            default:
-                return 0;
+            return item.BaseItemId;
         }
+
+        // A menu about another player is never about an item. Any other menu of a window (a shop, an exchange,
+        // the Gold Saucer's prizes) is about the item under the cursor, if there is one; some of them carry a
+        // name or an object in the target, so neither rules an item out.
+        if (args.AddonName is not { } addon || args.Target is MenuTargetDefault { TargetContentId: not 0 })
+        {
+            return 0;
+        }
+
+        var hovered = Hovered();
+        if (hovered == 0 && _unresolvedAddons.Add(addon))
+        {
+            // Once per window and session: where the menu finds no item, so a window that never offers the entries
+            // can be told apart from one where the goals were simply not read yet. No name is written, only whether
+            // the target carries one.
+            var named = args.Target is MenuTargetDefault { TargetName: { Length: > 0 } } ? "named" : "unnamed";
+            var age = Environment.TickCount64 - _lastHoveredAt;
+            _log.Info($"Goal menu: no item found in {addon} ({args.Target.GetType().Name}, {named}, hovered {_gameGui.HoveredItem}, last hover {(age < 60_000 ? $"{age} ms" : "long")} ago).");
+        }
+
+        return hovered;
     }
 
     /// <summary>

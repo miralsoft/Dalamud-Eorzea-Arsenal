@@ -162,7 +162,8 @@ Built in `release/v1.3.0`; the date is set when it ships. Requires server 1.5.
   popup opens only when an entry applies.
 - **Goals from the context menu** (`GoalContextMenu`, `GoalQuantityWindow`; where the server lists
   `goals-from-plugin`): in shop lists (the Gold Saucer's prizes, exchanges), where the game reports no
-  hovered item once the menu closed its tooltip, the item hovered within the last second counts; a window
+  hovered item once the menu closed its tooltip, the item hovered within the last second counts, also where
+  the menu carries a name or an object (only a menu about another player is never about an item); a window
   where the menu finds no item is logged once a session. "Ziel entfernen" (`DELETE /me/goals/{id}`) on an
   item that is a goal, wherever it is clicked; "Als Ziel hinzufügen" (`POST /me/goals`, the server picks the area) only for what is still to
   get: never something learned; a single thing (gear, a mount whistle) only outside the player's own
