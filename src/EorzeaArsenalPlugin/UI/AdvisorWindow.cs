@@ -68,6 +68,7 @@ public sealed class AdvisorWindow : Window
     private readonly SourcingView _sourcing;
     private readonly Func<string?, long?> _resolveCharacterId;
     private readonly Action<int> _linkItem;
+    private readonly GoalItemActions _goalActions;
 
     // The gearset the user is looking at; -1 means "not chosen yet — take the one being worn".
     private int _selectedGearIndex = -1;
@@ -106,6 +107,7 @@ public sealed class AdvisorWindow : Window
     /// <param name="textures">Loads game icons.</param>
     /// <param name="resolveCharacterId">Fallback <c>cid_hash</c> → server character id, learned from pushes.</param>
     /// <param name="linkItem">Posts a clickable item link to the game chat (arg: item id).</param>
+    /// <param name="goalActions">The goal entries of an item's right-click, shared with the game's context menu.</param>
     public AdvisorWindow(
         PluginConfig config,
         ConfigStore store,
@@ -119,7 +121,8 @@ public sealed class AdvisorWindow : Window
         IWorldActions world,
         ITextureProvider textures,
         Func<string?, long?> resolveCharacterId,
-        Action<int> linkItem)
+        Action<int> linkItem,
+        GoalItemActions goalActions)
         : base("Eorzea Arsenal###EorzeaArsenalAdvisor")
     {
         _config = config;
@@ -136,6 +139,7 @@ public sealed class AdvisorWindow : Window
         _sourcing = new SourcingView(localizer, world, obtain, holdings);
         _resolveCharacterId = resolveCharacterId;
         _linkItem = linkItem;
+        _goalActions = goalActions;
 
         SizeConstraints = new WindowSizeConstraints
         {
@@ -373,7 +377,7 @@ public sealed class AdvisorWindow : Window
             var open = slots.Count(kv => !IsOnBis(kv.Key, kv.Value, slots));
             if (open > 0)
             {
-                Wrapped(Muted, _localizer.Get(LocKeys.AdvisorNoSteps, open));
+                Wrapped(Muted, _localizer.Get(open == 1 ? LocKeys.AdvisorNoStepsOne : LocKeys.AdvisorNoSteps, open));
             }
             else
             {
@@ -422,9 +426,20 @@ public sealed class AdvisorWindow : Window
         var (whenText, whenColor) = WhenLabel(best.When);
         var cost = best.Cost > 0 ? $"{_localizer.Get(LocKeys.AdvisorCostTomes, best.Cost)} · " : string.Empty;
         ImGui.TextColored(whenColor, $"{cost}{whenText}");
+        if (_goalActions.MarkFor(itemId) is { } goal)
+        {
+            ImGui.TextColored(Muted, goal);
+        }
+
         ImGui.EndGroup();
 
-        if (best.Pct > 0)
+        // A piece only the BiS needs gains nothing on its own: it says so instead of a percentage.
+        if (best.ForBis)
+        {
+            ImGui.SameLine();
+            ImGui.TextColored(Accent, T(LocKeys.AdvisorForBis));
+        }
+        else if (best.Pct > 0)
         {
             ImGui.SameLine();
             ImGui.TextColored(Green, $"+{best.Pct}% {T(LocKeys.AdvisorProgress)}");
@@ -599,8 +614,19 @@ public sealed class AdvisorWindow : Window
             $"{_gearSource.GetItemName(itemId)} · iLvl {_gearSource.GetItemLevel(itemId)}";
         ClickableItem(Muted, head, itemId, $"##step{step.Slot}", (int)(step.From ?? 0));
 
+        // The piece is a goal already: say so right under it (the operator, 2026-11-29).
+        if (_goalActions.MarkFor(itemId) is { } goal)
+        {
+            ImGui.TextColored(Accent, $"    {goal}");
+        }
+
         // The price line: what it costs, when it is doable, and where to buy it.
         var parts = new List<string>();
+        if (step.ForBis)
+        {
+            parts.Add(T(LocKeys.AdvisorForBis));
+        }
+
         if (step.Cost > 0)
         {
             parts.Add(_localizer.Get(LocKeys.AdvisorCostTomes, step.Cost));
@@ -627,6 +653,7 @@ public sealed class AdvisorWindow : Window
             var owned = Math.Max(material.Owned, Owned((int)material.Id));
             ImGui.TextColored(owned >= material.Count ? Green : Orange,
                 $"    {material.Count}× {_gearSource.GetItemName((int)material.Id)} ({owned}/{material.Count})");
+            _goalActions.DrawContextPopup(material.Id, $"##stepmat{step.Slot}_{material.Id}");
         }
 
         ImGui.EndGroup();
@@ -657,8 +684,8 @@ public sealed class AdvisorWindow : Window
 
     private (string Text, Vector4 Color) WhenLabel(AdvisorWhen? when) => when switch
     {
-        { Week: { } weeks and > 0 } => (_localizer.Get(LocKeys.AdvisorWhenWeeks, weeks), Orange),
-        { Books: { } books and > 0 } => (_localizer.Get(LocKeys.AdvisorWhenBooks, books), Orange),
+        { Week: { } weeks and > 0 } => (_localizer.Get(weeks == 1 ? LocKeys.AdvisorWhenWeeksOne : LocKeys.AdvisorWhenWeeks, weeks), Orange),
+        { Books: { } books and > 0 } => (_localizer.Get(books == 1 ? LocKeys.AdvisorWhenBooksOne : LocKeys.AdvisorWhenBooks, books), Orange),
         _ => (T(LocKeys.AdvisorWhenNow), Green),
     };
 
@@ -695,8 +722,8 @@ public sealed class AdvisorWindow : Window
         ImGui.TextColored(Accent, T(LocKeys.AdvisorViewPlan));
         if (plan is null)
         {
-            ImGui.SameLine();
-            ImGui.TextDisabled($"· {T(LocKeys.AdvisorNoPlan)}");
+            // Its own line, wrapped: beside the heading it ran out of the window.
+            Wrapped(Muted, T(LocKeys.AdvisorNoPlan));
         }
         else if (!string.IsNullOrEmpty(plan.UpdatedAt))
         {
@@ -1128,6 +1155,7 @@ public sealed class AdvisorWindow : Window
             _sourcing.DrawMapMenuItem(info?.Routes);
         }
 
+        _goalActions.DrawMenuItems(itemId);
         ImGui.EndPopup();
     }
 

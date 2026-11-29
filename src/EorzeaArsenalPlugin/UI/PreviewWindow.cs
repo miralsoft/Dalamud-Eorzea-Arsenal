@@ -77,7 +77,7 @@ public sealed class PreviewWindow : Window
             return;
         }
 
-        ImGui.TextUnformatted(_localizer.Get(LocKeys.PreviewHeader, lines.Length));
+        ImGui.TextUnformatted(_localizer.Get(lines.Length == 1 ? LocKeys.PreviewHeaderOne : LocKeys.PreviewHeader, lines.Length));
         foreach (var line in lines)
         {
             ImGui.BulletText(line);

@@ -1,6 +1,516 @@
 {
   "entries": [
     {
+      "id": "relics-in-game",
+      "version": "1.3.0",
+      "date": "2026-11-29",
+      "kind": "feature",
+      "source": "plugin",
+      "de": {
+        "title": "Relikte im Spiel",
+        "body": "<p>Ein neues Fenster zeigt für jeden Job, welche Stufe deiner Reliktwaffe oder deines Reliktwerkzeugs erreicht ist und welche als Nächstes kommt.</p>"
+      },
+      "en": {
+        "title": "Relics in game",
+        "body": "<p>A new window shows for every job which stage of your relic weapon or tool you have reached and which comes next.</p>"
+      }
+    },
+    {
+      "id": "times-and-polls-in-game",
+      "version": "1.3.0",
+      "date": "2026-11-29",
+      "kind": "feature",
+      "source": "plugin",
+      "de": {
+        "title": "Zeiten und Umfragen im Spiel",
+        "body": "<p>Im Team-Fenster beantwortest du Terminumfragen, siehst deinen Wochenplan und wie viele zum nächsten Termin können.</p>"
+      },
+      "en": {
+        "title": "Times and polls in game",
+        "body": "<p>In the team window you answer date polls, see your week's plan and how many can make the next event.</p>"
+      }
+    },
+    {
+      "id": "not-tonight-button",
+      "version": "1.3.0",
+      "date": "2026-11-29",
+      "kind": "feature",
+      "source": "plugin",
+      "de": {
+        "title": "Heute nicht",
+        "body": "<p>Ein Knopf im Team-Fenster trägt dich für heute aus, für alle Teams oder nur für eines.</p>"
+      },
+      "en": {
+        "title": "Not tonight",
+        "body": "<p>One button in the team window takes you out for today, for all teams or just one.</p>"
+      }
+    },
+    {
+      "id": "absences-with-hours",
+      "version": "1.3.0",
+      "date": "2026-11-29",
+      "kind": "change",
+      "source": "plugin",
+      "de": {
+        "title": "Abwesenheiten mit Uhrzeit",
+        "body": "<p>Du kannst auch nur einige Stunden eintragen und sagen, ob du dann nicht da bist, kannst oder nur wenn nötig.</p>"
+      },
+      "en": {
+        "title": "Absences with hours",
+        "body": "<p>You can also enter just a few hours and say whether you are away then, can come, or only if needed.</p>"
+      }
+    },
+    {
+      "id": "away-shown-on-events",
+      "version": "1.3.0",
+      "date": "2026-11-29",
+      "kind": "feature",
+      "source": "plugin",
+      "de": {
+        "title": "Abwesend bei Terminen",
+        "body": "<p>Wo deine Abwesenheit gilt, steht in der Terminliste jetzt \"Abwesend\", mit einem Hinweis, wo du sie löschst.</p>"
+      },
+      "en": {
+        "title": "Away shown on events",
+        "body": "<p>Where your absence applies, the event list now says \"Away\", with a hint where to delete it.</p>"
+      }
+    },
+    {
+      "id": "open-items-on-the-teams-entry",
+      "version": "1.3.0",
+      "date": "2026-11-29",
+      "kind": "feature",
+      "source": "plugin",
+      "de": {
+        "title": "Offene Punkte auf einen Blick",
+        "body": "<p>Im Menü steht bei Teams, wie viele Umfragen und Termine noch auf deine Antwort warten.</p>"
+      },
+      "en": {
+        "title": "Open items at a glance",
+        "body": "<p>The menu shows next to Teams how many polls and dates still wait for your answer.</p>"
+      }
+    },
+    {
+      "id": "your-currencies-come-along",
+      "version": "1.3.0",
+      "date": "2026-11-29",
+      "kind": "feature",
+      "source": "plugin",
+      "de": {
+        "title": "Deine Währungen kommen mit",
+        "body": "<p>Farmplan, Kaufberater und Scrip-Rechner kennen jetzt deine Tomesteine, Scrips und anderen Währungen, ohne dass du sie eintippst.</p>"
+      },
+      "en": {
+        "title": "Your currencies come along",
+        "body": "<p>The farm plan, purchase advisor and scrip calculator now know your tomestones, scrips and other currencies without you typing them in.</p>"
+      }
+    },
+    {
+      "id": "retainer-gil-counts",
+      "version": "1.3.0",
+      "date": "2026-11-29",
+      "kind": "feature",
+      "source": "plugin",
+      "de": {
+        "title": "Gil bei Gehilfen",
+        "body": "<p>Das Gil deiner Gehilfen wird mit übertragen und zählt bei deinem Vermögen und bei Kosten in Gil mit.</p>"
+      },
+      "en": {
+        "title": "Retainer gil",
+        "body": "<p>Your retainers' gil is sent along and counts toward your wealth and toward costs in gil.</p>"
+      }
+    },
+    {
+      "id": "goals-tick-themselves-off",
+      "version": "1.3.0",
+      "date": "2026-11-29",
+      "kind": "feature",
+      "source": "plugin",
+      "de": {
+        "title": "Ziele haken sich selbst ab",
+        "body": "<p>Lernst du ein Reittier, einen Begleiter, eine Orchestrion-Rolle oder eine Karte aus deinen Zielen, sieht die Webseite das von selbst.</p>"
+      },
+      "en": {
+        "title": "Goals tick themselves off",
+        "body": "<p>Once you learn a mount, minion, orchestrion roll or card from your goals, the website sees it by itself.</p>"
+      }
+    },
+    {
+      "id": "your-collection-on-the-website",
+      "version": "1.3.0",
+      "date": "2026-11-29",
+      "kind": "feature",
+      "source": "plugin",
+      "de": {
+        "title": "Deine Sammlung auf der Webseite",
+        "body": "<p>Die Webseite kennt deine gelernten Reittiere, Begleiter, Orchestrion-Rollen, Karten, Emotes, Frisuren und mehr, abschaltbar in den Einstellungen.</p>"
+      },
+      "en": {
+        "title": "Your collection on the website",
+        "body": "<p>The website knows your learned mounts, minions, orchestrion rolls, cards, emotes, hairstyles and more, which you can turn off in the settings.</p>"
+      }
+    },
+    {
+      "id": "the-armoire-counts-too",
+      "version": "1.3.0",
+      "date": "2026-11-29",
+      "kind": "feature",
+      "source": "plugin",
+      "de": {
+        "title": "Das Kabinett zählt mit",
+        "body": "<p>Was dort liegt, wird mit deinem Besitz übertragen, sobald du es einmal geöffnet hast.</p>"
+      },
+      "en": {
+        "title": "The armoire counts too",
+        "body": "<p>What it holds is synced with your items once you have opened it.</p>"
+      }
+    },
+    {
+      "id": "dresser-and-armoire-right-away",
+      "version": "1.3.0",
+      "date": "2026-11-29",
+      "kind": "change",
+      "source": "plugin",
+      "de": {
+        "title": "Projektionstruhe und Kabinett gleich aktuell",
+        "body": "<p>Schließt du eines der beiden, wird dein Besitz sofort übertragen.</p>"
+      },
+      "en": {
+        "title": "Glamour dresser and armoire right away",
+        "body": "<p>When you close either of them, your items are sent at once.</p>"
+      }
+    },
+    {
+      "id": "bis-in-the-game-tooltip",
+      "version": "1.3.0",
+      "date": "2026-11-29",
+      "kind": "feature",
+      "source": "plugin",
+      "de": {
+        "title": "BiS im Tooltip des Spiels",
+        "body": "<p>Die BiS-Info steht jetzt auch im Tooltip des Spiels, und in den Einstellungen wählst du eigenes Fenster, Tooltip oder beides.</p>"
+      },
+      "en": {
+        "title": "BiS in the game's tooltip",
+        "body": "<p>The BiS info now also shows in the game's tooltip, and in the settings you choose its own window, the tooltip or both.</p>"
+      }
+    },
+    {
+      "id": "drop-and-spot-reports",
+      "version": "1.3.0",
+      "date": "2026-11-29",
+      "kind": "feature",
+      "source": "plugin",
+      "de": {
+        "title": "Drop- und Fundort-Meldungen",
+        "body": "<p>Wenn du zustimmst, meldet das Plugin anonym, was in Duties droppt und wo fehlende NPCs, Monster und FATEs stehen.</p>"
+      },
+      "en": {
+        "title": "Drop and spot reports",
+        "body": "<p>If you agree, the plugin reports anonymously what drops in duties and where missing NPCs, monsters and FATEs stand.</p>"
+      }
+    },
+    {
+      "id": "your-goals-in-game",
+      "version": "1.3.0",
+      "date": "2026-11-29",
+      "kind": "feature",
+      "source": "plugin",
+      "de": {
+        "title": "Deine Ziele im Spiel",
+        "body": "<p>Ein neues Fenster zeigt deine Ziele, wie weit du bist und was noch fehlt, und im Team die geteilten Ziele.</p>"
+      },
+      "en": {
+        "title": "Your goals in game",
+        "body": "<p>A new window shows your goals, how far you are and what is still missing, and the team's shared goals.</p>"
+      }
+    },
+    {
+      "id": "goals-from-the-context-menu",
+      "version": "1.3.0",
+      "date": "2026-11-29",
+      "kind": "feature",
+      "source": "plugin",
+      "de": {
+        "title": "Ziele per Rechtsklick",
+        "body": "<p>Im Kontextmenü eines Gegenstands fügst du ihn als Ziel hinzu oder entfernst das Ziel.</p>"
+      },
+      "en": {
+        "title": "Goals by right-click",
+        "body": "<p>In an item's context menu you add it as a goal or remove the goal.</p>"
+      }
+    },
+    {
+      "id": "goals-from-every-window",
+      "version": "1.3.0",
+      "date": "2026-11-29",
+      "kind": "feature",
+      "source": "plugin",
+      "de": {
+        "title": "Ziele aus jedem Fenster",
+        "body": "<p>Ein Rechtsklick auf einen Gegenstand in Gear vs BiS, im Kaufberater, im Zielfenster und im Team-Fenster setzt ihn als Ziel oder Teamziel.</p>"
+      },
+      "en": {
+        "title": "Goals from every window",
+        "body": "<p>A right-click on an item in Gear vs BiS, the purchase advisor, the goals window and the team window sets it as a goal or team goal.</p>"
+      }
+    },
+    {
+      "id": "goals-on-bis-pieces",
+      "version": "1.3.0",
+      "date": "2026-11-29",
+      "kind": "feature",
+      "source": "plugin",
+      "de": {
+        "title": "Ziele am BiS-Teil",
+        "body": "<p>Ist ein Teil deines BiS schon dein Ziel oder ein Teamziel, steht das darunter, im Tooltip, in Gear vs BiS und im Kaufberater.</p>"
+      },
+      "en": {
+        "title": "Goals on BiS pieces",
+        "body": "<p>When a piece of your BiS is already your goal or a team goal, it says so below it, in the tooltip, Gear vs BiS and the purchase advisor.</p>"
+      }
+    },
+    {
+      "id": "goals-in-the-tooltip",
+      "version": "1.3.0",
+      "date": "2026-11-29",
+      "kind": "feature",
+      "source": "plugin",
+      "de": {
+        "title": "Ziele im Tooltip",
+        "body": "<p>Fährst du über einen Gegenstand, siehst du, ob er dein Ziel ist und wie weit du bist, oder für welches Ziel du ihn brauchst.</p>"
+      },
+      "en": {
+        "title": "Goals in the tooltip",
+        "body": "<p>Hovering an item shows whether it is your goal and how far you are, or which goal needs it.</p>"
+      }
+    },
+    {
+      "id": "what-exchange-items-buy",
+      "version": "1.3.0",
+      "date": "2026-11-29",
+      "kind": "feature",
+      "source": "plugin",
+      "de": {
+        "title": "Tauschmittel im Zielfenster",
+        "body": "<p>Bei Totems, Raidbüchern und Marken siehst du, wogegen du sie tauschen kannst.</p>"
+      },
+      "en": {
+        "title": "Exchange items in the goals window",
+        "body": "<p>For totems, raid books and tokens you see what you can exchange them for.</p>"
+      }
+    },
+    {
+      "id": "where-a-goal-comes-from",
+      "version": "1.3.0",
+      "date": "2026-11-29",
+      "kind": "feature",
+      "source": "plugin",
+      "de": {
+        "title": "Woher ein Ziel kommt",
+        "body": "<p>Im Zielfenster und bei den Teamzielen steht, wo es den Gegenstand gibt, und eine Duty öffnest du mit einem Klick.</p>"
+      },
+      "en": {
+        "title": "Where a goal comes from",
+        "body": "<p>The goals window and team goals say where the item is found, and a duty opens with one click.</p>"
+      }
+    },
+    {
+      "id": "share-goals-with-teams",
+      "version": "1.3.0",
+      "date": "2026-11-29",
+      "kind": "feature",
+      "source": "plugin",
+      "de": {
+        "title": "Ziele mit Teams teilen",
+        "body": "<p>Mit \"Teilen\" wählst du im Zielfenster, welche deiner Teams ein Ziel sehen.</p>"
+      },
+      "en": {
+        "title": "Share goals with teams",
+        "body": "<p>With \"Share\" in the goals window you choose which of your teams see a goal.</p>"
+      }
+    },
+    {
+      "id": "remove-done-goals",
+      "version": "1.3.0",
+      "date": "2026-11-29",
+      "kind": "feature",
+      "source": "plugin",
+      "de": {
+        "title": "Erledigte Ziele entfernen",
+        "body": "<p>Im Zielfenster entfernst du alle erledigten Ziele auf einmal, nach einer Rückfrage.</p>"
+      },
+      "en": {
+        "title": "Remove done goals",
+        "body": "<p>In the goals window you remove all done goals at once, after a confirmation.</p>"
+      }
+    },
+    {
+      "id": "team-goals-in-game",
+      "version": "1.3.0",
+      "date": "2026-11-29",
+      "kind": "feature",
+      "source": "plugin",
+      "de": {
+        "title": "Teamziele im Spiel",
+        "body": "<p>Du siehst die Ziele deiner Teams und wer sie schon hat, antwortest mit \"Habe ich schon\" oder \"Kein Interesse\" und legst neue per Rechtsklick fest.</p>"
+      },
+      "en": {
+        "title": "Team goals in game",
+        "body": "<p>You see your teams' goals and who has them already, answer with \"Have it already\" or \"No interest\" and set new ones by right-click.</p>"
+      }
+    },
+    {
+      "id": "manage-team-goals-in-game",
+      "version": "1.3.0",
+      "date": "2026-11-29",
+      "kind": "feature",
+      "source": "plugin",
+      "de": {
+        "title": "Teamziele verwalten im Spiel",
+        "body": "<p>Wer Teamziele verwalten darf, ändert die Menge eines Ziels und macht ein geteiltes Ziel mit einem Klick zum Teamziel.</p>"
+      },
+      "en": {
+        "title": "Manage team goals in game",
+        "body": "<p>Whoever may manage team goals changes a goal's quantity and turns a shared goal into a team goal with one click.</p>"
+      }
+    },
+    {
+      "id": "achievements-and-levels",
+      "version": "1.3.0",
+      "date": "2026-11-29",
+      "kind": "feature",
+      "source": "plugin",
+      "de": {
+        "title": "Errungenschaften",
+        "body": "<p>Deine Errungenschaften und Joblevel werden mit deinem Gear übertragen.</p>"
+      },
+      "en": {
+        "title": "Achievements",
+        "body": "<p>Your achievements and job levels are sent along with your gear.</p>"
+      }
+    },
+    {
+      "id": "for-your-bis-in-the-advisor",
+      "version": "1.3.0",
+      "date": "2026-11-29",
+      "kind": "feature",
+      "source": "plugin",
+      "de": {
+        "title": "Für dein BiS im Kaufberater",
+        "body": "<p>Teile, die dein BiS braucht, auch wenn sie allein nicht stärker sind, stehen als eigener Schritt mit dem Hinweis \"Für dein BiS\".</p>"
+      },
+      "en": {
+        "title": "For your BiS in the purchase advisor",
+        "body": "<p>Pieces your BiS needs, even when they are no stronger on their own, appear as a step marked \"For your BiS\".</p>"
+      }
+    },
+    {
+      "id": "errors-in-your-language",
+      "version": "1.3.0",
+      "date": "2026-11-29",
+      "kind": "change",
+      "source": "plugin",
+      "de": {
+        "title": "Fehlermeldungen in deiner Sprache",
+        "body": "<p>Lehnt die Webseite etwas ab, steht ihre Begründung jetzt auf Deutsch statt auf Englisch da.</p>"
+      },
+      "en": {
+        "title": "Errors in your language",
+        "body": "<p>When the website refuses something, its reason now shows in the plugin's language.</p>"
+      }
+    },
+    {
+      "id": "safer-connecting",
+      "version": "1.3.0",
+      "date": "2026-11-29",
+      "kind": "change",
+      "source": "plugin",
+      "de": {
+        "title": "Sicherer verbinden",
+        "body": "<p>Beim Verbinden zeigt die Webseite, dass die Anfrage von diesem Plugin kommt und in welcher Version.</p>"
+      },
+      "en": {
+        "title": "Safer connecting",
+        "body": "<p>When you connect, the website shows that the request comes from this plugin and which version.</p>"
+      }
+    },
+    {
+      "id": "restore-default-settings",
+      "version": "1.3.0",
+      "date": "2026-11-29",
+      "kind": "feature",
+      "source": "plugin",
+      "de": {
+        "title": "Einstellungen zurücksetzen",
+        "body": "<p>Ein Knopf in den Einstellungen stellt alle Schalter wieder so ein, wie das Plugin ausgeliefert wird.</p>"
+      },
+      "en": {
+        "title": "Reset settings",
+        "body": "<p>A button in the settings puts every switch back to how the plugin comes.</p>"
+      }
+    },
+    {
+      "id": "ready-from-the-start",
+      "version": "1.3.0",
+      "date": "2026-11-29",
+      "kind": "change",
+      "source": "plugin",
+      "de": {
+        "title": "Von Anfang an bereit",
+        "body": "<p>Nach dem Verbinden ist alles eingeschaltet, was das Plugin überträgt, nur die Drop- und Fundort-Meldungen fragen erst nach.</p>"
+      },
+      "en": {
+        "title": "Ready from the start",
+        "body": "<p>Once connected, everything the plugin sends is switched on; only the drop and spot reports ask first.</p>"
+      }
+    },
+    {
+      "id": "current-after-shopping",
+      "version": "1.3.0",
+      "date": "2026-11-29",
+      "kind": "change",
+      "source": "plugin",
+      "de": {
+        "title": "Aktuell nach dem Einkauf",
+        "body": "<p>Schließt du einen Händler oder Tausch, werden dein Besitz und deine Währungen gleich übertragen.</p>"
+      },
+      "en": {
+        "title": "Current after shopping",
+        "body": "<p>When you close a shop or an exchange, your items and currencies are sent right away.</p>"
+      }
+    },
+    {
+      "id": "retainers-sync-again",
+      "version": "1.3.0",
+      "date": "2026-11-29",
+      "kind": "fix",
+      "source": "plugin",
+      "de": {
+        "title": "Gehilfen erneut abgleichen",
+        "body": "<p>Öffnest du denselben Gehilfen noch einmal, wird sein Inhalt wieder übertragen.</p>"
+      },
+      "en": {
+        "title": "Retainers sync again",
+        "body": "<p>Opening the same retainer again sends its contents again.</p>"
+      }
+    },
+    {
+      "id": "clearer-texts",
+      "version": "1.3.0",
+      "date": "2026-11-29",
+      "kind": "fix",
+      "source": "plugin",
+      "de": {
+        "title": "Klarere Texte",
+        "body": "<p>Menü, Kaufberater und Farm zeigen keine internen Namen wie SkippedUnchanged oder RingLeft mehr, und Zähler stehen in Einzahl oder Mehrzahl.</p>"
+      },
+      "en": {
+        "title": "Clearer texts",
+        "body": "<p>The menu, purchase advisor and farm no longer show internal names like SkippedUnchanged or RingLeft, and counts read in singular or plural.</p>"
+      }
+    },
+    {
       "id": "team-lineup-in-game",
       "version": "1.2.0",
       "date": "2026-10-10",

@@ -58,6 +58,7 @@ public sealed class BisWindow : Window
     private readonly Func<string?, long?> _resolveCharacterId;
     private readonly Func<JobTableResponse?> _jobTable;
     private readonly Action<string> _openLink;
+    private readonly GoalItemActions _goalActions;
 
     // Target ids we have already asked the obtain service to resolve, so Draw fires one prefetch per
     // new set of pieces instead of a task every frame.
@@ -79,6 +80,7 @@ public sealed class BisWindow : Window
     /// <param name="linkItem">Posts a clickable item link to the game chat (arg: item id).</param>
     /// <param name="jobTable">The job table held for this server, which says per job whether BiS lists exist.</param>
     /// <param name="openLink">Opens an http(s) url, already guarded against other schemes (a crafter set's source).</param>
+    /// <param name="goalActions">The goal entries of an item's right-click, shared with the game's context menu.</param>
     public BisWindow(
         PluginConfig config,
         ConfigStore store,
@@ -94,7 +96,8 @@ public sealed class BisWindow : Window
         Action save,
         Action<int> linkItem,
         Func<JobTableResponse?> jobTable,
-        Action<string> openLink)
+        Action<string> openLink,
+        GoalItemActions goalActions)
         : base("Eorzea Arsenal###EorzeaArsenalBis")
     {
         _config = config;
@@ -112,6 +115,7 @@ public sealed class BisWindow : Window
         _resolveCharacterId = resolveCharacterId;
         _jobTable = jobTable;
         _openLink = openLink;
+        _goalActions = goalActions;
 
         SizeConstraints = new WindowSizeConstraints
         {
@@ -600,7 +604,7 @@ public sealed class BisWindow : Window
             {
                 using (ImRaii.PushColor(ImGuiCol.Text, Muted))
                 {
-                    ImGui.TextWrapped(_localizer.Get(LocKeys.BisNeedsUnknown, open));
+                    ImGui.TextWrapped(_localizer.Get(open == 1 ? LocKeys.BisNeedsUnknownOne : LocKeys.BisNeedsUnknown, open));
                 }
             }
             else
@@ -679,7 +683,7 @@ public sealed class BisWindow : Window
 
         var weeks = weeklyCap > 0 ? (int)Math.Ceiling(missing / (double)weeklyCap) : 0;
         var suffix = weeks > 0
-            ? $" · {_localizer.Get(LocKeys.BisNeedsShort, missing)} · {_localizer.Get(LocKeys.BisNeedsWeeks, weeks)}"
+            ? $" · {_localizer.Get(LocKeys.BisNeedsShort, missing)} · {_localizer.Get(weeks == 1 ? LocKeys.BisNeedsWeeksOne : LocKeys.BisNeedsWeeks, weeks)}"
             : $" · {_localizer.Get(LocKeys.BisNeedsShort, missing)}";
         ImGui.TextColored(Orange, line + suffix);
     }
@@ -773,7 +777,9 @@ public sealed class BisWindow : Window
         var detail = count > 0
             ? $" ×{count}"
             : $" · iLvl {_gearSource.GetItemLevel(itemId)}{(string.IsNullOrEmpty(source) ? string.Empty : $" · {SourceLabel(source)}")}";
-        var line = $"{_gearSource.GetItemName(itemId)}{detail}";
+        // One line per row here, so a goal is named at its end rather than below it.
+        var goal = _goalActions.MarkFor(itemId) is { } mark ? $"  ·  {mark}" : string.Empty;
+        var line = $"{_gearSource.GetItemName(itemId)}{detail}{goal}";
         ClickableItem(Muted, line, itemId, $"##shop{itemId}");
     }
 
@@ -876,6 +882,7 @@ public sealed class BisWindow : Window
                 _sourcing.DrawMapMenuItem(info?.Routes);
             }
 
+            _goalActions.DrawMenuItems(item.TargetItemId);
             ImGui.EndPopup();
         }
     }
@@ -886,6 +893,10 @@ public sealed class BisWindow : Window
         ImGui.PushStyleColor(ImGuiCol.Text, StatusColor(item));
         ImGui.TextWrapped(_gearSource.GetItemName(item.TargetItemId));
         ImGui.PopStyleColor();
+        if (_goalActions.MarkFor(item.TargetItemId) is { } goal)
+        {
+            Wrapped(Accent, goal);
+        }
 
         // The materia still to socket, as small icons (name on hover). The full wrong/missing
         // breakdown stays in the tile's hover tooltip to keep the grid uncluttered.
@@ -961,6 +972,12 @@ public sealed class BisWindow : Window
         var line = $"{slotName}: {_gearSource.GetItemName(slot.TargetItemId)}{hq} · iLvl {_gearSource.GetItemLevel(slot.TargetItemId)}{sourceSuffix}";
         ClickableItem(color, line, slot.TargetItemId, $"##slot{gearIndex}_{slot.Slot}", slot.CurrentItemId ?? 0);
 
+        // The target is a goal already: say so right under it (the operator, 2026-11-29).
+        if (_goalActions.MarkFor(slot.TargetItemId) is { } goal)
+        {
+            Wrapped(Accent, $"    {goal}");
+        }
+
         if (slot.Status == SlotMatch.ItemDiffers && slot.CurrentItemId is { } currentId && currentId > 0)
         {
             Wrapped(Muted, $"    {_localizer.Get(LocKeys.BisYouHave, $"{_gearSource.GetItemName(currentId)} · iLvl {_gearSource.GetItemLevel(currentId)}")}");
@@ -1031,6 +1048,7 @@ public sealed class BisWindow : Window
                 _sourcing.DrawMapMenuItem(info?.Routes);
             }
 
+            _goalActions.DrawMenuItems(itemId);
             ImGui.EndPopup();
         }
     }
@@ -1136,7 +1154,12 @@ public sealed class BisWindow : Window
             title = $"{level} · {craft.Source?.Name}{patch}";
         }
 
-        Wrapped(Muted, CollapseSpaces(title));
+        // The set's heading names the target already; where it says the same, the line would only repeat it.
+        title = CollapseSpaces(title);
+        if (!string.Equals(title, CollapseSpaces(target.TargetName ?? string.Empty), StringComparison.OrdinalIgnoreCase))
+        {
+            Wrapped(Muted, title);
+        }
 
         var attribution = craft.Attribution;
         var linked = false;
@@ -1170,7 +1193,7 @@ public sealed class BisWindow : Window
         if (craft.Totals.Count > 0)
         {
             var stats = string.Join(" · ", OrderedTotals(craft).Select(t => $"{_gearSource.GetBaseParamName(t.Param)} {t.Value}"));
-            Wrapped(Muted, $"{_localizer.Get(LocKeys.BisCraftTotals, stats)} {T(LocKeys.BisCraftNoFood)}");
+            Wrapped(Muted, $"{_localizer.Get(LocKeys.BisCraftTotals, stats)}. {T(LocKeys.BisCraftNoFood)}");
         }
     }
 

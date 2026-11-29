@@ -36,10 +36,17 @@ public sealed class ConfigWindow : Window, IDisposable
 
     /// <summary>What the host's interface language resolves to, for the "same as the host" entry.</summary>
     private readonly Func<string> _hostLanguage;
+    private readonly Func<bool> _collectionOffered;
+    private readonly Action _syncCollectionAgain;
+    private readonly Func<bool> _collectionJustSynced;
+    private readonly Func<bool> _achievementsNeedWindow;
+    private readonly Func<Task> _refreshFeatures;
 
     private string _baseUrl;
     private string _webAppUrl;
     private string _pasteKey = string.Empty;
+    private bool _armedRestore;
+    private bool _restored;
 
     private CancellationTokenSource? _deviceFlowCts;
     private volatile DeviceCodeResponse? _deviceCode;
@@ -61,6 +68,17 @@ public sealed class ConfigWindow : Window, IDisposable
     /// The catalogue the host's interface language resolves to. Named in the "same as the host" entry, so
     /// that choice is not made blind.
     /// </param>
+    /// <param name="collectionOffered">Whether the server takes the collection (<c>unlock-collection</c>).</param>
+    /// <param name="syncCollectionAgain">Sends every kind of the collection in full, for the button.</param>
+    /// <param name="collectionJustSynced">Whether a full sync went through a few minutes ago, which greys the button.</param>
+    /// <param name="achievementsNeedWindow">
+    /// Whether the achievement report is on and the game's full list has never gone up for the character, which
+    /// asks to open the achievement window once.
+    /// </param>
+    /// <param name="refreshFeatures">
+    /// Reads the server's features again, after a successful connection test: the natural button to press
+    /// after a server update, and it should not wait for the half-hourly read.
+    /// </param>
     public ConfigWindow(
         PluginConfig config,
         ConfigStore store,
@@ -70,9 +88,19 @@ public sealed class ConfigWindow : Window, IDisposable
         KeyScopeService keyScopes,
         ILog log,
         Action save,
-        Func<string> hostLanguage)
+        Func<string> hostLanguage,
+        Func<bool> collectionOffered,
+        Action syncCollectionAgain,
+        Func<bool> collectionJustSynced,
+        Func<bool> achievementsNeedWindow,
+        Func<Task> refreshFeatures)
         : base("Eorzea Arsenal###EorzeaArsenalConfig")
     {
+        _refreshFeatures = refreshFeatures;
+        _collectionOffered = collectionOffered;
+        _achievementsNeedWindow = achievementsNeedWindow;
+        _syncCollectionAgain = syncCollectionAgain;
+        _collectionJustSynced = collectionJustSynced;
         _config = config;
         _store = store;
         _localizer = localizer;
@@ -332,6 +360,10 @@ public sealed class ConfigWindow : Window, IDisposable
     /// blind: somebody picking "same as the host" has no way of knowing from here what the host is set to,
     /// and the one thing they want to know is whether it lands on the language they read.
     /// </remarks>
+    /// <summary>The width of a picker that shows its longest entry whole, at least as wide as the others here.</summary>
+    private static float PickerWidth(IEnumerable<string> entries) =>
+        Math.Max(260f, entries.Max(e => ImGui.CalcTextSize(e).X) + ImGui.GetFrameHeight() + (ImGui.GetStyle().FramePadding.X * 2f));
+
     private void DrawLanguage()
     {
         var follows = string.Equals(_config.Language, Localizer.FollowHost, StringComparison.Ordinal);
@@ -340,6 +372,8 @@ public sealed class ConfigWindow : Window, IDisposable
         var hostName = _hostLanguage() == Localizer.German ? "Deutsch" : "English";
         string[] labels = [_localizer.Get(LocKeys.LanguageFollowHost, hostName), "English", "Deutsch"];
 
+        // Wide enough for "Same as Dalamud (English)" with its closing bracket; at a fixed 260 it was cut.
+        ImGui.SetNextItemWidth(PickerWidth(labels));
         if (ImGui.Combo(T(LocKeys.Language), ref index, labels, labels.Length))
         {
             _config.Language = index switch
@@ -373,7 +407,7 @@ public sealed class ConfigWindow : Window, IDisposable
         // against live that only exists on a test server.
         if (_store.IsCustomAddress)
         {
-            ImGui.TextColored(Yellow, _localizer.Get(LocKeys.BaseUrlCustom, _store.AddressKey));
+            Wrapped(Yellow, _localizer.Get(LocKeys.BaseUrlCustom, _store.AddressKey));
         }
 
         if (ImGui.Button(T(LocKeys.TestConnection)))
@@ -381,11 +415,20 @@ public sealed class ConfigWindow : Window, IDisposable
             RunTestConnection();
         }
 
+        // Wrapped too: an error from the test can be longer than the line beside the button.
         if (!string.IsNullOrEmpty(_testStatus))
         {
             ImGui.SameLine();
-            ImGui.TextUnformatted(_testStatus);
+            ImGui.TextWrapped(_testStatus);
         }
+    }
+
+    /// <summary>Coloured text that wraps at the window edge instead of running out of it.</summary>
+    private static void Wrapped(Vector4 color, string text)
+    {
+        ImGui.PushStyleColor(ImGuiCol.Text, color);
+        ImGui.TextWrapped(text);
+        ImGui.PopStyleColor();
     }
 
     /// <summary>The "get connected" flow shown before an account is linked (no tabs yet).</summary>
@@ -557,6 +600,66 @@ public sealed class ConfigWindow : Window, IDisposable
             ImGui.Unindent();
         }
 
+        // Its own switch, not nested under the inventory: the currency sync runs with the inventory off.
+        var syncCurrencies = _config.SyncCurrencies;
+        if (ImGui.Checkbox(T(LocKeys.SyncCurrencies), ref syncCurrencies))
+        {
+            _config.SyncCurrencies = syncCurrencies;
+            _save();
+        }
+
+        Help(T(LocKeys.SyncCurrenciesHint));
+
+        // The achievements go with the gear sync and have no switch; the game holds their full list only after
+        // its window was opened, and the plugin never asks the game server for it.
+        if (_achievementsNeedWindow())
+        {
+            using (ImRaii.PushColor(ImGuiCol.Text, Yellow))
+            {
+                ImGui.TextWrapped(T(LocKeys.AchievementsOpenWindow));
+            }
+        }
+
+        // The collection (server 1.5): its own consent, shown only where the server takes it.
+        if (_collectionOffered())
+        {
+            var collection = _config.ReportCollection;
+            if (ImGui.Checkbox(T(LocKeys.ReportCollection), ref collection))
+            {
+                _config.ReportCollection = collection;
+                _save();
+
+                // Just turned on: every kind in full, even if this machine still holds records from before.
+                if (collection)
+                {
+                    _syncCollectionAgain();
+                }
+            }
+
+            Help(T(LocKeys.ReportCollectionHint));
+            if (_config.ReportCollection)
+            {
+                ImGui.Indent();
+
+                // Greyed for a few minutes after a full sync: another so soon would only send the same again.
+                var justSynced = _collectionJustSynced();
+                using (ImRaii.Disabled(justSynced))
+                {
+                    if (ImGui.SmallButton(T(LocKeys.CollectionSyncAgain)))
+                    {
+                        _syncCollectionAgain();
+                    }
+                }
+
+                if (justSynced)
+                {
+                    Help(T(LocKeys.CollectionSyncAgainWait));
+                }
+
+                ImGui.Unindent();
+            }
+        }
+
         var syncWeekly = _config.SyncWeekly;
         if (ImGui.Checkbox(T(LocKeys.SyncWeekly), ref syncWeekly))
         {
@@ -574,6 +677,17 @@ public sealed class ConfigWindow : Window, IDisposable
         }
 
         Help(T(LocKeys.SyncTeamsHint));
+
+        // The two reports of server 1.5, drops and spots, behind one switch: the only thing off by default, as it
+        // goes to a shared database rather than serving the player's own data. Last, apart from the rest.
+        var shareReports = _config.ShareReports;
+        if (ImGui.Checkbox(T(LocKeys.ShareReports), ref shareReports))
+        {
+            _config.ShareReports = shareReports;
+            _save();
+        }
+
+        Help(T(LocKeys.ShareReportsHint));
     }
 
     private void DrawDisplayTab()
@@ -592,6 +706,22 @@ public sealed class ConfigWindow : Window, IDisposable
         {
             _config.ShowBisTooltip = bisTooltip;
             _save();
+        }
+
+        if (_config.ShowBisTooltip)
+        {
+            ImGui.Indent();
+            string[] placements = [T(LocKeys.BisPlacementOverlay), T(LocKeys.BisPlacementTooltip), T(LocKeys.BisPlacementBoth)];
+            var placement = (int)_config.BisPlacement;
+            ImGui.SetNextItemWidth(220f);
+            if (ImGui.Combo(T(LocKeys.BisPlacement), ref placement, placements, placements.Length))
+            {
+                _config.BisPlacement = (BisTooltipPlacement)Math.Clamp(placement, 0, 2);
+                _save();
+            }
+
+            Help(T(LocKeys.BisPlacementHint));
+            ImGui.Unindent();
         }
 
         var bisSourcing = _config.BisShowSourcing;
@@ -623,12 +753,13 @@ public sealed class ConfigWindow : Window, IDisposable
 
         Section(T(LocKeys.SectionPlugin));
 
-        ImGui.SetNextItemWidth(-1);
+        // Not stretched to the full width: the label beside it ran out of the window. Each picker is as wide as
+        // its longest entry needs.
         DrawLanguage();
 
-        ImGui.SetNextItemWidth(-1);
         var verbosity = (int)_config.Verbosity;
-        ReadOnlySpan<string> levels = ["Quiet", "Normal", "Verbose"];
+        string[] levels = [T(LocKeys.VerbosityQuiet), T(LocKeys.VerbosityNormal), T(LocKeys.VerbosityVerbose)];
+        ImGui.SetNextItemWidth(PickerWidth(levels));
         if (ImGui.Combo(T(LocKeys.Verbosity), ref verbosity, levels, levels.Length))
         {
             _config.Verbosity = (LogVerbosity)verbosity;
@@ -643,6 +774,61 @@ public sealed class ConfigWindow : Window, IDisposable
         {
             _config.WebAppUrl = string.IsNullOrWhiteSpace(_webAppUrl) ? null : _webAppUrl.Trim();
             _save();
+        }
+
+        DrawRestoreDefaults();
+    }
+
+    /// <summary>
+    /// "Restore defaults": the first click asks, the second puts every setting back as a new installation has it
+    /// (<see cref="PluginConfig.RestoreDefaults"/>). The connection, the characters and the main switch stay.
+    /// </summary>
+    private void DrawRestoreDefaults()
+    {
+        ImGui.Spacing();
+        ImGui.Separator();
+        ImGui.Spacing();
+        if (!_armedRestore)
+        {
+            if (ImGui.Button(T(LocKeys.SettingsRestore)))
+            {
+                _armedRestore = true;
+                _restored = false;
+            }
+
+            Help(T(LocKeys.SettingsRestoreHint));
+            if (_restored)
+            {
+                ImGui.TextColored(Green, T(LocKeys.SettingsRestored));
+            }
+
+            return;
+        }
+
+        using (ImRaii.PushColor(ImGuiCol.Text, Yellow))
+        {
+            ImGui.TextWrapped(T(LocKeys.SettingsRestoreAsk));
+        }
+
+        if (ImGui.Button(T(LocKeys.SettingsRestoreYes)))
+        {
+            _config.RestoreDefaults();
+
+            // What the window holds beside the config follows: the language at once, the address field's text.
+            _localizer.Language = string.Equals(_config.Language, Localizer.FollowHost, StringComparison.Ordinal)
+                ? _hostLanguage()
+                : _config.Language;
+            _webAppUrl = _config.WebAppUrl ?? string.Empty;
+            _save();
+            _log.Info("Settings restored to their defaults.");
+            _armedRestore = false;
+            _restored = true;
+        }
+
+        ImGui.SameLine();
+        if (ImGui.Button(T(LocKeys.SettingsRestoreNo)))
+        {
+            _armedRestore = false;
         }
     }
 
@@ -689,6 +875,8 @@ public sealed class ConfigWindow : Window, IDisposable
 
                 _log.Info($"Test connection OK (protocol v{result.Value!.ProtocolVersion}) at {_store.BaseUrl}/version.");
                 var ok = _localizer.Get(LocKeys.TestOk, result.Value.ProtocolVersion);
+                // What the server offers may have changed with an update; read it now, not in half an hour.
+                await _refreshFeatures().ConfigureAwait(false);
                 // R17: if a key is present, warn when it lacks gear:write. Asked of the key itself: the
                 // scopes /version lists are the server's catalogue, the same for everybody, so checking
                 // them could never fail. A server before 1.4 cannot say (404), and then nothing is judged.

@@ -350,6 +350,93 @@ public sealed class GearSyncServiceTests
         public Task<ApiResult<TomeBalanceResponse>> PutTomeBalanceAsync(string apiKey, long characterId, int balance, CancellationToken ct) =>
             throw new NotSupportedException();
 
+        public Task<ApiResult<CurrencyStockResult>> PushCurrenciesAsync(string apiKey, CurrencyStockRequest request, CancellationToken ct) =>
+            throw new NotSupportedException();
+
+        public Task<ApiResult<AchievementsResponse>> PutAchievementsAsync(string apiKey, AchievementsRequest request, CancellationToken ct) =>
+            throw new NotSupportedException();
+
+        public Task<ApiResult<UnlocksResult>> PutUnlocksAsync(string apiKey, UnlocksRequest request, CancellationToken ct) =>
+            throw new NotSupportedException();
+
+        public Task<ApiResult<MyUnlocksResponse>> GetMyUnlocksAsync(string apiKey, string cidHash, CancellationToken ct) =>
+            throw new NotSupportedException();
+
+        public Task<ApiResult<RelicCatalogResponse>> GetRelicCatalogAsync(string apiKey, string language, CancellationToken ct) =>
+            throw new NotSupportedException();
+
+        public Task<ApiResult<MyRelicsResponse>> GetMyRelicsAsync(string apiKey, long? characterId, CancellationToken ct) =>
+            throw new NotSupportedException();
+
+        public Task<ApiResult<MyGoalsResponse>> GetMyGoalsAsync(string apiKey, string cidHash, string language, CancellationToken ct) =>
+            throw new NotSupportedException();
+
+        public Task<ApiResult<SharedGoalsResponse>> GetSharedGoalsAsync(string apiKey, long teamId, string language, CancellationToken ct) =>
+            throw new NotSupportedException();
+
+        public Task<ApiResult<TeamGoalsResponse>> GetTeamGoalsAsync(string apiKey, long teamId, string language, CancellationToken ct) =>
+            throw new NotSupportedException();
+
+        public Task<ApiResult<TeamGoalsResponse>> AddTeamGoalAsync(string apiKey, long teamId, TeamGoalAddRequest request, string language, CancellationToken ct) =>
+            throw new NotSupportedException();
+
+        public Task<ApiResult<TeamGoalsResponse>> MarkTeamGoalAsync(string apiKey, long teamId, long goalId, TeamGoalMarkRequest request, string language, CancellationToken ct) =>
+            throw new NotSupportedException();
+
+        public Task<ApiResult<TeamGoalsResponse>> SetTeamGoalQtyAsync(string apiKey, long teamId, long goalId, TeamGoalQtyRequest request, string language, CancellationToken ct) =>
+            throw new NotSupportedException();
+
+        public Task<ApiResult<MyGoalsResponse>> AddGoalAsync(string apiKey, GoalAddRequest request, string language, CancellationToken ct) =>
+            throw new NotSupportedException();
+
+        public Task<ApiResult<MyGoalsResponse>> RemoveGoalAsync(string apiKey, long goalId, string language, CancellationToken ct) =>
+            throw new NotSupportedException();
+
+        public Task<ApiResult<MyGoalsResponse>> SetGoalTeamsAsync(string apiKey, long goalId, GoalTeamsRequest request, string language, CancellationToken ct) =>
+            throw new NotSupportedException();
+
+        public Task<ApiResult<MyGoalsResponse>> ClearDoneGoalsAsync(string apiKey, GoalClearDoneRequest request, string language, CancellationToken ct) =>
+            throw new NotSupportedException();
+
+        public Task<ApiResult<MyRelicsResponse>> PutRelicTickAsync(string apiKey, RelicTickRequest request, CancellationToken ct) =>
+            throw new NotSupportedException();
+
+        public Task<ApiResult<MyAvailabilityResponse>> GetMyAvailabilityAsync(string apiKey, CancellationToken ct) =>
+            throw new NotSupportedException();
+
+        public Task<ApiResult<bool>> PutAvailabilityWeekAsync(string apiKey, AvailabilityWeekRequest request, CancellationToken ct) =>
+            throw new NotSupportedException();
+
+        public Task<ApiResult<bool>> PostNotTonightAsync(string apiKey, NotTonightRequest request, CancellationToken ct) =>
+            throw new NotSupportedException();
+
+        public Task<ApiResult<bool>> DeleteMyAbsenceAsync(string apiKey, long absenceId, CancellationToken ct) =>
+            throw new NotSupportedException();
+
+        public Task<ApiResult<MyPollsResponse>> GetMyPollsAsync(string apiKey, CancellationToken ct) =>
+            throw new NotSupportedException();
+
+        public Task<ApiResult<bool>> PutPollAnswerAsync(string apiKey, long teamId, long pollId, PollAnswerRequest request, CancellationToken ct) =>
+            throw new NotSupportedException();
+
+        public Task<ApiResult<TeamAvailabilityResponse>> GetTeamAvailabilityAsync(string apiKey, long teamId, string? week, CancellationToken ct) =>
+            throw new NotSupportedException();
+
+        public Task<ApiResult<MyWaitingResponse>> GetMyWaitingAsync(string apiKey, CancellationToken ct) =>
+            throw new NotSupportedException();
+
+        public Task<ApiResult<TeamPulseResponse>> GetTeamPulseAsync(string apiKey, long teamId, CancellationToken ct) =>
+            throw new NotSupportedException();
+
+        public Task<ApiResult<ReportAck>> PostDropReportsAsync(string apiKey, DropReportRequest request, CancellationToken ct) =>
+            throw new NotSupportedException();
+
+        public Task<ApiResult<WorldWantedResponse>> GetWorldWantedAsync(string apiKey, CancellationToken ct) =>
+            throw new NotSupportedException();
+
+        public Task<ApiResult<ReportAck>> PostWorldReportsAsync(string apiKey, WorldReportRequest request, CancellationToken ct) =>
+            throw new NotSupportedException();
+
         public Task<ApiResult<AdvisorPlanResponse>> GetAdvisorPlanAsync(string apiKey, long characterId, string job, string target, CancellationToken ct) =>
             throw new NotSupportedException();
 

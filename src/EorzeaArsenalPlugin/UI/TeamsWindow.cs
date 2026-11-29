@@ -24,7 +24,7 @@ namespace EorzeaArsenal.Plugin.UI;
 /// window. Purely renders server-authoritative data via <see cref="TeamsService"/> (R8/R9); links open
 /// in the browser and large images open in a dedicated window.
 /// </summary>
-public sealed class TeamsWindow : Window
+public sealed partial class TeamsWindow : Window, IDisposable
 {
     private static readonly Vector4 Green = new(0.4f, 0.8f, 0.4f, 1f);
     private static readonly Vector4 Red = new(0.9f, 0.4f, 0.4f, 1f);
@@ -58,11 +58,35 @@ public sealed class TeamsWindow : Window
     private readonly Slot<FarmResponse> _farmSlot = new();
     private readonly Slot<LogsResponse> _logsSlot = new();
     private readonly Slot<AbsencesResponse> _absenceSlot = new();
+    private readonly Func<string, bool> _hasFeature;
+    private readonly TimesView _timesView;
 
     // Both carry the names of team members. They live here and nowhere else: never persisted, and dropped
     // together with every other team read the moment the key is gone.
     private readonly Slot<LineupResponse> _lineupSlot = new();
     private readonly Slot<CoverageResponse> _coverageSlot = new();
+
+    // The team's shared goals (server 1.5) name members and characters too: memory only, like the line-up.
+    private readonly Slot<SharedGoalsResponse> _goalsSlot = new();
+
+    // The goals of the team (team-goals) name members and characters too: memory only.
+    private readonly Slot<TeamGoalsResponse> _teamGoalsSlot = new();
+    private readonly GoalsService _goals;
+
+    // A team's goals were written elsewhere (the context menu, the goals view): read them again when drawn.
+    private volatile bool _teamGoalsChanged;
+    private readonly Func<IReadOnlySet<long>> _ownCharacters;
+    private readonly GoalQuantityWindow _quantity;
+    private readonly Func<uint, bool> _countedInNumbers;
+    private readonly Func<uint, bool> _isCurrency;
+    private readonly GoalItemActions _goalActions;
+
+    // A write on the team's goals from this tab ("Menge ändern", "Als Teamziel festlegen") and what it answered.
+    private volatile bool _boardWriting;
+    private volatile string? _boardMessage;
+    private volatile bool _boardMessageGood;
+    private readonly CancellationTokenSource _boardCts = new();
+    private readonly TeamGoalWidgets _teamGoalWidgets;
 
     // The one date whose coverage is unfolded, as "team|event|date", or null. One at a time: the list of
     // dates is long, and several unfolded panels would push the rest of it off the screen.
@@ -96,6 +120,10 @@ public sealed class TeamsWindow : Window
     private string _absFrom = DateTime.UtcNow.ToString("yyyy-MM-dd");
     private string _absTo = DateTime.UtcNow.ToString("yyyy-MM-dd");
     private string _absNote = string.Empty;
+    private bool _absWholeDay = true;
+    private string _absFromTime = "19:00";
+    private string _absToTime = "23:00";
+    private string _absLevel = AbsenceRules.LevelAway;
     private long _editingAbsenceId;
     private volatile string? _actionMessage;
     private string? _absenceError;
@@ -123,6 +151,14 @@ public sealed class TeamsWindow : Window
     /// Writes one line into the player's own chat log, which nobody else sees. Used to confirm a copied
     /// invitation link, and never with the link in it.
     /// </param>
+    /// <param name="hasFeature">Whether the server lists a feature in <c>features</c> of <c>GET /version</c>.</param>
+    /// <param name="waiting">What waits in the teams (server 1.5), expired after an answer in the times tab.</param>
+    /// <param name="goals">The goals service: reads the goals of a team and sends the answers (<c>team-goals</c>).</param>
+    /// <param name="ownCharacters">The server ids of the characters this machine knows as the player's own.</param>
+    /// <param name="quantity">Asks how many each character is to have, for "Menge ändern" and "Als Teamziel festlegen".</param>
+    /// <param name="countedInNumbers">Whether an item is collected in numbers, so a goal of the team on it has a quantity.</param>
+    /// <param name="isCurrency">Whether an item is gil or a currency, never a goal of a team.</param>
+    /// <param name="goalActions">The goal entries of an item's right-click, shared with the game's context menu.</param>
     public TeamsWindow(
         PluginConfig config,
         ConfigStore store,
@@ -139,9 +175,27 @@ public sealed class TeamsWindow : Window
         Action save,
         Action openConfig,
         Action<long, long, string?> openImage,
-        Action<string> ownChatNotice)
+        Action<string> ownChatNotice,
+        Func<string, bool> hasFeature,
+        WaitingCounter waiting,
+        GoalsService goals,
+        Func<IReadOnlySet<long>> ownCharacters,
+        GoalQuantityWindow quantity,
+        Func<uint, bool> countedInNumbers,
+        Func<uint, bool> isCurrency,
+        GoalItemActions goalActions)
         : base("Eorzea Arsenal · Teams###EorzeaArsenalTeams")
     {
+        _hasFeature = hasFeature;
+        _quantity = quantity;
+        _countedInNumbers = countedInNumbers;
+        _isCurrency = isCurrency;
+        _goalActions = goalActions;
+        _goals = goals;
+        _goals.TeamGoalsChanged += OnTeamGoalsChanged;
+        _ownCharacters = ownCharacters;
+        _teamGoalWidgets = new TeamGoalWidgets(localizer, goals, AppUrl, OpenExternal, log);
+        _timesView = new TimesView(localizer, teams, waiting, hasFeature, path => OpenApp(path), log);
         _myCharacterId = myCharacterId;
         _config = config;
         _store = store;
@@ -219,6 +273,14 @@ public sealed class TeamsWindow : Window
         }
 
         Tab(LocKeys.TeamsTabEvents, "termine", DrawEvents);
+
+        // Times and polls (server 1.5): only where the server lists them, so an older server never shows
+        // a tab whose every read would answer 404.
+        if (_timesView.Offered && CurrentTeam() is { } timesTeam)
+        {
+            Tab(LocKeys.TeamsTabTimes, "zeiten", () => _timesView.Draw(timesTeam.Id));
+        }
+
         // Only where the server sends the line-up summary. A server before 1.4 answers the line-up read with
         // a 404, which this window would have to render as "not a member of this team": false, and alarming
         // to a member reading it. The field's presence is the test, agreed with the server side, not a
@@ -229,6 +291,12 @@ public sealed class TeamsWindow : Window
         }
         Tab(LocKeys.TeamsTabMit, "mit", DrawMit);
         Tab(LocKeys.TeamsTabContent, "inhalte", DrawContent);
+        // The shared goals: only where the server offers the goals to read.
+        if (_hasFeature(FeatureNames.GoalsProgress))
+        {
+            Tab(LocKeys.TeamsTabGoals, "ziele", DrawGoals);
+        }
+
         Tab(LocKeys.TeamsTabFarm, "farm", DrawFarm);
         Tab(LocKeys.TeamsTabLogs, "logs", DrawLogs);
         Tab(LocKeys.TeamsTabAbsence, "termine", DrawAbsence);
@@ -240,6 +308,28 @@ public sealed class TeamsWindow : Window
         if (!tab)
         {
             return;
+        }
+
+        // Opening the times tab is when the contract says to read the polls.
+        if (slug == "zeiten" && _activeTab != slug)
+        {
+            _timesView.Invalidate();
+        }
+
+        // And opening the goals tab is when the contract says to read the shared goals.
+        if (slug == "ziele" && _activeTab != slug)
+        {
+            _goalsSlot.Reset();
+            _teamGoalsSlot.Reset();
+            _teamGoalWidgets.Reset();
+            _boardMessage = null;
+        }
+
+        // The header's "Saved." belongs to the tab it answered; carried into another tab it stood beside that
+        // tab's own message as a second "Saved.".
+        if (_activeTab != slug)
+        {
+            _actionMessage = null;
         }
 
         _activeTab = slug;
@@ -276,7 +366,10 @@ public sealed class TeamsWindow : Window
             // The short form of what each team still needs rides on its entry, so the whole list can be read
             // without switching teams. The written-out form for the selected team follows below the row.
             var names = teams.Select(t => LineupText.TeamLabel(t.Name ?? $"#{t.Id}", t.LineupSummary, _localizer)).ToArray();
-            ImGui.SetNextItemWidth(320f);
+
+            // As wide as the longest entry needs (within reason): at a fixed 320 the summary was cut off.
+            var longest = names.Length == 0 ? 0f : names.Max(n => ImGui.CalcTextSize(n).X);
+            ImGui.SetNextItemWidth(Math.Clamp(longest + ImGui.GetFrameHeight() + (ImGui.GetStyle().FramePadding.X * 2f), 320f, 560f));
             var idxRef = _teamIndex;
             if (ImGui.Combo(T(LocKeys.TeamsTeamLabel), ref idxRef, names, names.Length))
             {
@@ -377,7 +470,7 @@ public sealed class TeamsWindow : Window
         if (pastCount > 0)
         {
             var showPast = _config.TeamsShowPastEvents;
-            if (ImGui.Checkbox(_localizer.Get(LocKeys.TeamsShowPast, pastCount), ref showPast))
+            if (ImGui.Checkbox(_localizer.Get(pastCount == 1 ? LocKeys.TeamsShowPastOne : LocKeys.TeamsShowPast, pastCount), ref showPast))
             {
                 _config.TeamsShowPastEvents = showPast;
                 _save();
@@ -491,7 +584,9 @@ public sealed class TeamsWindow : Window
         }
 
         ImGui.TableSetupColumn("##st", ImGuiTableColumnFlags.WidthFixed, 14f * scale);
-        ImGui.TableSetupColumn("##when", ImGuiTableColumnFlags.WidthFixed, ImGui.CalcTextSize("Mo., 00.00.0000    00:00-00:00").X);
+        // Room for "Away" beside the time too: without it the marker was cut to "Aw".
+        var awayWidth = ImGui.CalcTextSize(T(LocKeys.TeamsAwayHere)).X + ImGui.GetStyle().ItemSpacing.X;
+        ImGui.TableSetupColumn("##when", ImGuiTableColumnFlags.WidthFixed, ImGui.CalcTextSize("Mo., 00.00.0000    00:00-00:00").X + awayWidth);
         ImGui.TableSetupColumn("##cnt", ImGuiTableColumnFlags.WidthFixed, ImGui.CalcTextSize(_localizer.Get(LocKeys.TeamsAttendCounts, 88, 88, 88, 88)).X);
         ImGui.TableSetupColumn("##rsvp", ImGuiTableColumnFlags.WidthStretch);
         return true;
@@ -620,6 +715,21 @@ public sealed class TeamsWindow : Window
             }
         }
 
+        // Where the player's own absence is why the status reads "no", say so. Only on a "no": since the
+        // server's rule of 2026-11-22 what the player said last counts, so an answer given after the absence
+        // wins and the row then shows that answer, with nothing to explain.
+        _timesView.EnsureTimes();
+        if (signedOff && _timesView.Times is { } times &&
+            AbsenceCoverage.AwayAt(times.Absences, occ.TeamId, occ.Date, occ.Time, occ.EndTime) is not null)
+        {
+            ImGui.SameLine();
+            ImGui.TextColored(Red, T(LocKeys.TeamsAwayHere));
+            if (ImGui.IsItemHovered())
+            {
+                ImGui.SetTooltip(T(LocKeys.TeamsAwayHereHint));
+            }
+        }
+
         ImGui.TableNextColumn();
         ImGui.AlignTextToFramePadding();
         ImGui.TextDisabled(_localizer.Get(LocKeys.TeamsAttendCounts, occ.Yes, occ.Maybe, occ.No, occ.Total));
@@ -715,6 +825,197 @@ public sealed class TeamsWindow : Window
     //
     // Rendered, never computed. Every count, every gap and every open position is the server's, so the
     // plugin and the website cannot disagree about what a team needs.
+
+    /// <summary>
+    /// The team's goals tab: on a server with goals of a team (<c>team-goals</c>) first those, with every
+    /// character's state and the answers, then what members show the team of their own goals.
+    /// </summary>
+    private void DrawGoals()
+    {
+        var team = CurrentTeam();
+        if (team is null)
+        {
+            ImGui.TextDisabled(T(LocKeys.TeamsNoTeams));
+            return;
+        }
+
+        var language = _localizer.Language == Localizer.German ? Localizer.German : Localizer.English;
+        using var child = ImRaii.Child("##teamGoalsTab", Vector2.Zero, false);
+        if (_hasFeature(FeatureNames.TeamGoals))
+        {
+            ImGui.TextColored(Yellow, T(LocKeys.TeamGoalsSection));
+            ImGui.Spacing();
+            DrawTeamGoalBoard(team, language);
+            ImGui.Spacing();
+            ImGui.Spacing();
+            ImGui.TextColored(Yellow, T(LocKeys.SharedGoalsSection));
+            ImGui.Spacing();
+        }
+
+        DrawSharedGoals(team, language);
+    }
+
+    /// <summary>
+    /// The goals the team's members share (server 1.5): per item its first way's costs, then each member who
+    /// wants it with what is done or what they hold of each cost. Read only; every number is the server's.
+    /// A number the member keeps to themselves shows a lock, never a 0.
+    /// </summary>
+    private void DrawSharedGoals(TeamSummary team, string language)
+    {
+        Ensure(_goalsSlot, $"{team.Id.ToString(CultureInfo.InvariantCulture)}|{language}", ct => _teams.GetSharedGoalsAsync(team.Id, language, ct));
+        if (_goalsSlot.Loading)
+        {
+            ImGui.TextDisabled(T(LocKeys.TeamsLoading));
+            return;
+        }
+
+        if (_goalsSlot.Error is { } err)
+        {
+            ImGui.TextColored(Red, err);
+            return;
+        }
+
+        if (_goalsSlot.Value?.Data is not { } goals)
+        {
+            return;
+        }
+
+        if (goals.Items.Count == 0)
+        {
+            ImGui.TextDisabled(T(LocKeys.TeamGoalsNone));
+            return;
+        }
+
+        var culture = _localizer.Language == Localizer.German ? CultureInfo.GetCultureInfo("de-DE") : CultureInfo.GetCultureInfo("en-US");
+        var size = ImGui.GetFrameHeight() * 1.4f;
+        foreach (var entry in goals.Items)
+        {
+            var itemId = entry.Item?.Id ?? 0;
+            using var id = ImRaii.PushId($"tg{itemId}");
+            DrawGoalIcon(itemId, size);
+            ImGui.SameLine();
+            using (ImRaii.Group())
+            {
+                var name = GoalItemName(entry.Item?.Name, itemId);
+                ImGui.TextUnformatted(name);
+                _goalActions.DrawContextPopup(itemId, "##shareditem");
+                DrawSetFromShared(team, entry, name, language);
+                if (entry.Way is { Cost.Count: > 0 } way)
+                {
+                    var costs = string.Join(", ", way.Cost.Select(c => $"{c.Count.ToString("N0", culture)} {GoalItemName(c.Name, c.Id)}"));
+                    ImGui.TextColored(Dim, _localizer.Get(LocKeys.TeamGoalCost, costs));
+                }
+
+                foreach (var want in entry.Wanted)
+                {
+                    DrawGoalWant(entry, want, culture);
+                }
+            }
+
+            ImGui.Separator();
+        }
+    }
+
+    private void DrawGoalWant(SharedGoalItem entry, SharedGoalWant want, CultureInfo culture)
+    {
+        var who = string.IsNullOrEmpty(want.Member) || want.Member == want.Character ? want.Character ?? string.Empty : $"{want.Character} ({want.Member})";
+        ImGui.Bullet();
+        ImGui.SameLine();
+        ImGui.TextUnformatted(who);
+        ImGui.SameLine();
+        if (want.Done is { } done)
+        {
+            ImGui.TextColored(Green, done.By switch
+            {
+                "hand" => T(LocKeys.GoalDoneHand),
+                "learned" => T(LocKeys.GoalDoneLearned),
+                "held" => T(LocKeys.GoalDoneHeld),
+                _ => string.Empty,
+            });
+            return;
+        }
+
+        if (want.Unused)
+        {
+            ImGui.TextColored(Green, T(LocKeys.GoalUnused));
+            return;
+        }
+
+        // What the member holds of each cost, against what one costs: the server's numbers side by side. A cost
+        // the member hides is left out by the server; the lock says so instead of a 0.
+        var parts = new List<string>();
+        var hidden = false;
+        foreach (var cost in entry.Way?.Cost ?? [])
+        {
+            if (want.CostHave.FirstOrDefault(c => c.Id == cost.Id) is { } held)
+            {
+                parts.Add($"{held.Have.ToString("N0", culture)} / {cost.Count.ToString("N0", culture)} {GoalItemName(cost.Name, cost.Id)}");
+            }
+            else if (want.CountsHidden)
+            {
+                hidden = true;
+            }
+            else
+            {
+                parts.Add($"0 / {cost.Count.ToString("N0", culture)} {GoalItemName(cost.Name, cost.Id)}");
+            }
+        }
+
+        if (want.Qty > 1)
+        {
+            if (want.Held is { } count)
+            {
+                parts.Insert(0, _localizer.Get(LocKeys.GoalHeldOf, count.ToString("N0", culture), want.Qty.ToString("N0", culture)));
+            }
+            else
+            {
+                hidden = true;
+            }
+        }
+
+        if (parts.Count == 0 && hidden)
+        {
+            ImGui.TextColored(Dim, T(LocKeys.TeamGoalStateOpen));
+            ImGui.SameLine();
+        }
+        else if (parts.Count > 0)
+        {
+            ImGui.TextColored(Dim, string.Join("  ·  ", parts));
+            if (hidden)
+            {
+                ImGui.SameLine();
+            }
+        }
+
+        if (hidden)
+        {
+            _teamGoalWidgets.DrawHidden();
+        }
+    }
+
+    private void DrawGoalIcon(long itemId, float size)
+    {
+        var icon = itemId > 0 ? _data.GetExcelSheet<Lumina.Excel.Sheets.Item>()?.GetRowOrDefault((uint)itemId)?.Icon ?? 0 : 0;
+        if (icon == 0)
+        {
+            ImGui.Dummy(new Vector2(size, size));
+            return;
+        }
+
+        var wrap = _textures.GetFromGameIcon(new GameIconLookup((uint)icon)).GetWrapOrEmpty();
+        ImGui.Image(wrap.Handle, new Vector2(size, size));
+    }
+
+    /// <summary>The server's name, or the game's where the server sends none (<c>#&lt;id&gt;</c>).</summary>
+    private string GoalItemName(string? name, long itemId)
+    {
+        if (!string.IsNullOrEmpty(name) && !name.StartsWith('#'))
+        {
+            return name;
+        }
+
+        return itemId > 0 ? _data.GetExcelSheet<Lumina.Excel.Sheets.Item>()?.GetRowOrDefault((uint)itemId)?.Name.ExtractText() ?? string.Empty : string.Empty;
+    }
 
     private void DrawLineup()
     {
@@ -1535,7 +1836,8 @@ public sealed class TeamsWindow : Window
             ImGui.TextUnformatted($"{floor}{boss.Name}");
             if (boss.Drops is { Count: > 0 })
             {
-                var drops = string.Join(", ", boss.Drops.Select(d => d.Value));
+                var german = _localizer.Language == Localizer.German;
+                var drops = string.Join(", ", boss.Drops.Select(d => d.Text(german)));
                 ImGui.SameLine();
                 ImGui.TextDisabled($"· {drops}");
             }
@@ -1668,7 +1970,7 @@ public sealed class TeamsWindow : Window
 
         // The colours mean the same thing here as everywhere else in the plugin, but a farm row mixes
         // your own character with other people's — so say once what they stand for.
-        ImGui.TextDisabled(T(LocKeys.TeamsFarmLegend));
+        DisabledWrapped(T(LocKeys.TeamsFarmLegend));
         ImGui.Separator();
 
         using var child = ImRaii.Child("##farm", new Vector2(0, 0), false);
@@ -1879,12 +2181,18 @@ public sealed class TeamsWindow : Window
         // everyone; what differs is the stock, and that is exactly what cannot be seen here — saying
         // "still missing" about a teammate would be a claim the plugin has no basis for.
         var label = isSelf ? string.Empty : $"{T(LocKeys.TeamsNeedsRequires)} ";
-        ImGui.TextDisabled($"·  {label}{string.Join(", ", parts)}");
+        var stock = isSelf ? string.Empty : $" ({T(LocKeys.TeamsStockUnknown)})";
 
-        if (!isSelf)
+        // Wrapped: a set needing tomestones, twine and glaze ran out of the window on one line.
+        DisabledWrapped($"·  {label}{string.Join(", ", parts)}{stock}");
+    }
+
+    /// <summary>Text in the disabled colour that wraps at the window's edge instead of running out of it.</summary>
+    private static void DisabledWrapped(string text)
+    {
+        using (ImRaii.PushColor(ImGuiCol.Text, ImGui.GetStyle().Colors[(int)ImGuiCol.TextDisabled]))
         {
-            ImGui.SameLine();
-            ImGui.TextDisabled($"({T(LocKeys.TeamsStockUnknown)})");
+            ImGui.TextWrapped(text);
         }
     }
 
@@ -1953,7 +2261,7 @@ public sealed class TeamsWindow : Window
                 ImGui.TextColored(Green, T(isSelf ? LocKeys.TeamsFarmJustEquip : LocKeys.TeamsFarmAlreadyHas));
             }
 
-            foreach (var (slot, _, sourcing, equipped) in missing)
+            foreach (var (slot, item, sourcing, equipped) in missing)
             {
                 using var rowId = ImRaii.PushId(slot);
                 ImGui.TableNextRow();
@@ -1968,10 +2276,18 @@ public sealed class TeamsWindow : Window
                 ImGui.TableNextColumn();
                 DrawFarmHow(sourcing.Source, sourcing.Routes, equipped, isSelf);
 
-                // Right-click the piece → pin its vendor on the map (when the route has one).
-                if (_sourcing.HasMapTarget(sourcing.Routes) && ImGui.BeginPopupContextItem("##farmctx"))
+                // Right-click the piece: pin its vendor on the map (when the route has one) and the goal entries,
+                // as the game's context menu offers them. Opened only where at least one of them applies.
+                var mapTarget = _sourcing.HasMapTarget(sourcing.Routes);
+                if (ImGui.IsItemClicked(ImGuiMouseButton.Right) && (mapTarget || _goalActions.HasEntries(item.Id)))
+                {
+                    ImGui.OpenPopup("##farmctx");
+                }
+
+                if (ImGui.BeginPopup("##farmctx"))
                 {
                     _sourcing.DrawMapMenuItem(sourcing.Routes);
+                    _goalActions.DrawMenuItems(item.Id, separatorFirst: mapTarget);
                     ImGui.EndPopup();
                 }
             }
@@ -2091,8 +2407,36 @@ public sealed class TeamsWindow : Window
         ImGui.SameLine();
         DrawDatePicker("to", ref _absTo);
 
+        // Hours and levels arrived with server 1.5; before it the form is the one of Phase D.
+        if (AbsenceTimesOffered)
+        {
+            ImGui.Checkbox(T(LocKeys.TeamsAbsenceWholeDay), ref _absWholeDay);
+            if (!_absWholeDay)
+            {
+                ImGui.SameLine();
+                DrawHalfHourCombo("from", ref _absFromTime, asEnd: false);
+                ImGui.SameLine();
+                ImGui.TextUnformatted(T(LocKeys.TeamsAbsenceTo));
+                ImGui.SameLine();
+                DrawHalfHourCombo("to", ref _absToTime, asEnd: true);
+            }
+
+            ImGui.AlignTextToFramePadding();
+            ImGui.TextUnformatted(T(LocKeys.TeamsAbsenceLevel));
+            foreach (var level in AbsenceRules.Levels)
+            {
+                ImGui.SameLine();
+                if (ImGui.RadioButton($"{LevelLabel(level)}##lvl{level}", _absLevel == level))
+                {
+                    _absLevel = level;
+                }
+            }
+
+            ImGui.TextDisabled(T(LocKeys.TeamsAbsenceLevelHint));
+        }
+
         ImGui.SetNextItemWidth(280f);
-        ImGui.InputText(T(LocKeys.TeamsAbsenceNote), ref _absNote, 200);
+        ImGui.InputText(T(LocKeys.TeamsAbsenceNote), ref _absNote, AbsenceRules.MaxNote);
 
         if (ImGui.Button(_editingAbsenceId != 0 ? T(LocKeys.TeamsAbsenceUpdate) : T(LocKeys.TeamsAbsenceAdd)))
         {
@@ -2143,11 +2487,42 @@ public sealed class TeamsWindow : Window
         {
             using var id = ImRaii.PushId($"abs_{absence.Id}");
             ImGui.AlignTextToFramePadding();
-            ImGui.TextUnformatted($"{LocalDate(absence.FromDate)}  →  {LocalDate(absence.ToDate)}");
+            ImGui.TextUnformatted(absence.FromDate == absence.ToDate
+                ? LocalDate(absence.FromDate)
+                : $"{LocalDate(absence.FromDate)}  →  {LocalDate(absence.ToDate)}");
+            if (!string.IsNullOrEmpty(absence.FromTime) && !string.IsNullOrEmpty(absence.ToTime))
+            {
+                ImGui.SameLine();
+                ImGui.TextUnformatted(AbsenceRules.RunsPastMidnight(absence.FromTime, absence.ToTime)
+                    ? $"{absence.FromTime}-{absence.ToTime} ({T(LocKeys.TeamsAbsenceNextDay)})"
+                    : $"{absence.FromTime}-{absence.ToTime}");
+            }
+
+            // An older server sends no level, and every absence there is "not there", which needs no label.
+            if (absence.Level is { } level && !AbsenceRules.CountsAsAway(level))
+            {
+                ImGui.SameLine();
+                ImGui.TextColored(Yellow, LevelLabel(level));
+            }
+
+            if (absence.TeamId == 0)
+            {
+                ImGui.SameLine();
+                ImGui.TextColored(Dim, $"[{T(LocKeys.TeamsAbsenceAllTeams)}]");
+            }
+
             if (!string.IsNullOrEmpty(absence.Note))
             {
                 ImGui.SameLine();
                 ImGui.TextDisabled($"({absence.Note})");
+            }
+
+            // One for every team belongs to the player's own times, not to this team: editing it here
+            // would turn it into an absence for this team alone. It is managed under the times instead.
+            if (absence.TeamId == 0)
+            {
+                ImGui.Spacing();
+                continue;
             }
 
             ImGui.SameLine();
@@ -2157,6 +2532,10 @@ public sealed class TeamsWindow : Window
                 _absFrom = absence.FromDate ?? _absFrom;
                 _absTo = absence.ToDate ?? _absTo;
                 _absNote = absence.Note ?? string.Empty;
+                _absWholeDay = string.IsNullOrEmpty(absence.FromTime) || string.IsNullOrEmpty(absence.ToTime);
+                _absFromTime = absence.FromTime ?? _absFromTime;
+                _absToTime = absence.ToTime ?? _absToTime;
+                _absLevel = absence.Level ?? AbsenceRules.LevelAway;
                 _absenceError = null;
             }
 
@@ -2174,7 +2553,44 @@ public sealed class TeamsWindow : Window
     {
         _editingAbsenceId = 0;
         _absNote = string.Empty;
+        _absWholeDay = true;
+        _absLevel = AbsenceRules.LevelAway;
         _absenceError = null;
+    }
+
+    /// <summary>Whether the server takes hours and levels on an absence (server 1.5).</summary>
+    private bool AbsenceTimesOffered => _hasFeature(FeatureNames.TeamAvailability);
+
+    private string LevelLabel(string level) => level switch
+    {
+        AbsenceRules.LevelCan => T(LocKeys.TeamsAbsenceLevelCan),
+        AbsenceRules.LevelIfNeeded => T(LocKeys.TeamsAbsenceLevelIfNeeded),
+        _ => T(LocKeys.TeamsAbsenceLevelAway),
+    };
+
+    /// <summary>A combo of the day's half hours; an end also offers 24:00.</summary>
+    private static void DrawHalfHourCombo(string id, ref string value, bool asEnd)
+    {
+        ImGui.SetNextItemWidth(80f);
+        using var combo = ImRaii.Combo($"##hh{id}", value);
+        if (!combo)
+        {
+            return;
+        }
+
+        foreach (var time in AbsenceRules.HalfHours(asEnd))
+        {
+            var selected = time == value;
+            if (ImGui.Selectable(time, selected))
+            {
+                value = time;
+            }
+
+            if (selected)
+            {
+                ImGui.SetItemDefaultFocus();
+            }
+        }
     }
 
     /// <summary>A button showing the localized date; clicking opens a mini month-grid picker.</summary>
@@ -2265,23 +2681,28 @@ public sealed class TeamsWindow : Window
 
     private void SubmitAbsence(long teamId)
     {
-        if (!DateOnly.TryParseExact(_absFrom, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var from) ||
-            !DateOnly.TryParseExact(_absTo, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var to))
+        // The server's checks, made here first so the player reads the plugin's sentence, not a 400 (R18).
+        var timed = AbsenceTimesOffered && !_absWholeDay;
+        var level = AbsenceTimesOffered ? _absLevel : AbsenceRules.LevelAway;
+        var fromTime = timed ? _absFromTime : null;
+        var toTime = timed ? _absToTime : null;
+        var problem = AbsenceRules.Validate(_absFrom, _absTo, fromTime, toTime, level, DateOnly.FromDateTime(DateTime.Now));
+        if (problem is { } p)
         {
-            _absenceError = T(LocKeys.TeamsAbsenceInvalid);
-            return;
-        }
-
-        if (to < from)
-        {
-            _absenceError = T(LocKeys.TeamsAbsenceRangeInvalid);
+            _absenceError = p switch
+            {
+                AbsenceInputError.RangeInvalid => T(LocKeys.TeamsAbsenceRangeInvalid),
+                AbsenceInputError.OutOfWindow => T(LocKeys.TeamsAbsenceOutOfWindow),
+                AbsenceInputError.InvalidTimes => T(LocKeys.TeamsAbsenceTimesInvalid),
+                _ => T(LocKeys.TeamsAbsenceInvalid),
+            };
             return;
         }
 
         _absenceError = null;
         _actionMessage = T(LocKeys.TeamsWorking);
         var oldId = _editingAbsenceId;
-        var req = new AbsenceCreateRequest { FromDate = _absFrom, ToDate = _absTo, Note = string.IsNullOrWhiteSpace(_absNote) ? null : _absNote };
+        var req = AbsenceRules.BuildRequest(_absFrom, _absTo, fromTime, toTime, level, _absNote, AbsenceTimesOffered);
         _ = Task.Run(async () =>
         {
             try
@@ -2510,6 +2931,7 @@ public sealed class TeamsWindow : Window
     private void RefreshAll()
     {
         ResetSlots();
+        _timesView.Invalidate();
         _teams.RequestPoll(force: true);
     }
 
@@ -2524,6 +2946,8 @@ public sealed class TeamsWindow : Window
         _absenceSlot.Reset();
         _lineupSlot.Reset();
         _coverageSlot.Reset();
+        _goalsSlot.Reset();
+        _teamGoalsSlot.Reset();
     }
 
     /// <summary>Drops every team read, values included, after the key went away.</summary>
@@ -2541,6 +2965,8 @@ public sealed class TeamsWindow : Window
         _absenceSlot.Forget();
         _lineupSlot.Forget();
         _coverageSlot.Forget();
+        _goalsSlot.Forget();
+        _teamGoalsSlot.Forget();
         _coverageOpen = null;
         CloseInvite();
     }
@@ -2616,6 +3042,11 @@ public sealed class TeamsWindow : Window
             ApiErrorKind.NotFound => T(LocKeys.TeamsNotMember),
             ApiErrorKind.Unauthorized => T(LocKeys.TeamsDisabledHint),
             ApiErrorKind.Network => T(LocKeys.TeamsErrorNetwork),
+            ApiErrorKind.RateLimited => T(LocKeys.TeamsErrorRateLimited),
+
+            // A 400 carries the server's sentence on what it refused; the plugin's own checks catch the
+            // usual cases first, so what gets here is the rare one worth reading verbatim.
+            ApiErrorKind.BadRequest when error.Readable(_localizer.Language) is { } said => $"{T(LocKeys.TeamsErrorGeneric)} ({said})",
             _ => error.StatusCode is { } sc ? $"{T(LocKeys.TeamsErrorGeneric)} (HTTP {sc})" : $"{T(LocKeys.TeamsErrorGeneric)} ({error.Message})",
         };
     }

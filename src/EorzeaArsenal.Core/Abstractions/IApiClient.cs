@@ -291,6 +291,234 @@ public interface IApiClient
     Task<ApiResult<TomeBalanceResponse>> PutTomeBalanceAsync(string apiKey, long characterId, int balance, CancellationToken ct);
 
     /// <summary>
+    /// Sends the character's currencies (tomestones, scrips, gil and what else the server lists) via <c>POST /inventory/currencies</c> (server 1.5,
+    /// <c>inventory:write</c>): a full snapshot of the listed ids, which the server stores in place of the
+    /// previous one. Also sets the purchase advisor's balance, so it replaces <c>PUT /me/tome-balance</c>.
+    /// </summary>
+    /// <param name="apiKey">The API key.</param>
+    /// <param name="request">The snapshot.</param>
+    /// <param name="ct">Cancellation token.</param>
+    /// <returns>The stored row count, or a classified error (404: sync gear first; 429: wait an hour).</returns>
+    Task<ApiResult<CurrencyStockResult>> PushCurrenciesAsync(string apiKey, CurrencyStockRequest request, CancellationToken ct);
+
+    /// <summary>
+    /// Reports the character's earned achievements and job levels via <c>PUT /me/achievements</c> (server 1.5,
+    /// feature <c>achievements</c>, <c>characters:write</c>). Only adds; the server works out the consequences.
+    /// </summary>
+    /// <param name="apiKey">The API key.</param>
+    /// <param name="request">The achievements and levels.</param>
+    /// <param name="ct">Cancellation token.</param>
+    /// <returns>What the server kept, or a classified error (404: sync gear first; 429: wait for Retry-After).</returns>
+    Task<ApiResult<AchievementsResponse>> PutAchievementsAsync(string apiKey, AchievementsRequest request, CancellationToken ct);
+
+    /// <summary>Reports the learned unlocks of goal items via <c>PUT /me/unlocks</c> (server 1.5, <c>inventory:write</c>).</summary>
+    /// <param name="apiKey">The API key.</param>
+    /// <param name="request">What was looked at and what of it is learned.</param>
+    /// <param name="ct">Cancellation token.</param>
+    /// <returns>The count kept, or a classified error (404: sync gear first; 429: wait for Retry-After).</returns>
+    Task<ApiResult<UnlocksResult>> PutUnlocksAsync(string apiKey, UnlocksRequest request, CancellationToken ct);
+
+    /// <summary>Reads the stored collection state per kind via <c>GET /me/unlocks</c> (<c>unlock-collection</c>, <c>characters:read</c>).</summary>
+    /// <param name="apiKey">The API key.</param>
+    /// <param name="cidHash">The character.</param>
+    /// <param name="ct">Cancellation token.</param>
+    /// <returns>The state per kind, or a classified error (404: not the caller's character).</returns>
+    Task<ApiResult<MyUnlocksResponse>> GetMyUnlocksAsync(string apiKey, string cidHash, CancellationToken ct);
+
+    /// <summary>Reads the character's goals via <c>GET /me/goals?cid_hash=&amp;lang=</c> (server 1.5, <c>goals-progress</c>, <c>characters:read</c>).</summary>
+    /// <param name="apiKey">The API key.</param>
+    /// <param name="cidHash">The logged-in character.</param>
+    /// <param name="language"><c>de</c> or <c>en</c>.</param>
+    /// <param name="ct">Cancellation token.</param>
+    /// <returns>The goals, or a classified error (404: not the caller's character or not synced yet).</returns>
+    Task<ApiResult<MyGoalsResponse>> GetMyGoalsAsync(string apiKey, string cidHash, string language, CancellationToken ct);
+
+    /// <summary>Adds a goal via <c>POST /me/goals?lang=</c> (server 1.5, <c>goals-from-plugin</c>, <c>characters:write</c>).</summary>
+    /// <param name="apiKey">The API key.</param>
+    /// <param name="request">The character and the item.</param>
+    /// <param name="language"><c>de</c> or <c>en</c>, for the names in the answer.</param>
+    /// <param name="ct">Cancellation token.</param>
+    /// <returns>The goals after the change (as <c>GET /me/goals</c>), or a classified error (409: learned already or 500 goals).</returns>
+    Task<ApiResult<MyGoalsResponse>> AddGoalAsync(string apiKey, GoalAddRequest request, string language, CancellationToken ct);
+
+    /// <summary>Removes a goal via <c>DELETE /me/goals/{id}?lang=</c> (server 1.5, <c>goals-from-plugin</c>).</summary>
+    /// <param name="apiKey">The API key.</param>
+    /// <param name="goalId">The goal's id from the goals read.</param>
+    /// <param name="language"><c>de</c> or <c>en</c>, for the names in the answer.</param>
+    /// <param name="ct">Cancellation token.</param>
+    /// <returns>The goals left, or a classified error.</returns>
+    Task<ApiResult<MyGoalsResponse>> RemoveGoalAsync(string apiKey, long goalId, string language, CancellationToken ct);
+
+    /// <summary>Sets which teams see an own goal via <c>PUT /me/goals/{id}/teams?lang=</c> (<c>goals-share-from-plugin</c>).</summary>
+    /// <param name="apiKey">The API key.</param>
+    /// <param name="goalId">The goal's id from the goals read.</param>
+    /// <param name="request">Exactly the teams that are to see it.</param>
+    /// <param name="language"><c>de</c> or <c>en</c>, for the names in the answer.</param>
+    /// <param name="ct">Cancellation token.</param>
+    /// <returns>The goals as <c>GET /me/goals</c>, or a classified error (404: a team the player is not in).</returns>
+    Task<ApiResult<MyGoalsResponse>> SetGoalTeamsAsync(string apiKey, long goalId, GoalTeamsRequest request, string language, CancellationToken ct);
+
+    /// <summary>Removes every done goal of a character via <c>POST /me/goals/clear-done?lang=</c> (<c>goals-clear-done</c>, <c>characters:write</c>).</summary>
+    /// <param name="apiKey">The API key.</param>
+    /// <param name="request">The character, and an area to clear only that one.</param>
+    /// <param name="language"><c>de</c> or <c>en</c>, for the names in the answer.</param>
+    /// <param name="ct">Cancellation token.</param>
+    /// <returns>The goals left with <c>removed</c>, or a classified error (404: not the caller's character).</returns>
+    Task<ApiResult<MyGoalsResponse>> ClearDoneGoalsAsync(string apiKey, GoalClearDoneRequest request, string language, CancellationToken ct);
+
+    /// <summary>Reads a team's shared goals via <c>GET /teams/{id}/goals?lang=</c> (server 1.5, <c>teams:read</c>). Names members: memory only.</summary>
+    /// <param name="apiKey">The API key.</param>
+    /// <param name="teamId">The team id.</param>
+    /// <param name="language"><c>de</c> or <c>en</c>.</param>
+    /// <param name="ct">Cancellation token.</param>
+    /// <returns>The team's goals, or a classified error.</returns>
+    Task<ApiResult<SharedGoalsResponse>> GetSharedGoalsAsync(string apiKey, long teamId, string language, CancellationToken ct);
+
+    /// <summary>Reads the goals of a team via <c>GET /teams/{id}/team-goals?lang=</c> (<c>team-goals</c>, <c>teams:read</c>). Names members: memory only.</summary>
+    /// <param name="apiKey">The API key.</param>
+    /// <param name="teamId">The team id.</param>
+    /// <param name="language"><c>de</c> or <c>en</c>.</param>
+    /// <param name="ct">Cancellation token.</param>
+    /// <returns>The team's goals with each character's state, or a classified error.</returns>
+    Task<ApiResult<TeamGoalsResponse>> GetTeamGoalsAsync(string apiKey, long teamId, string language, CancellationToken ct);
+
+    /// <summary>Sets an item as a goal of a team via <c>POST /teams/{id}/team-goals?lang=</c> (<c>team-goals</c>, <c>teams:write</c>).</summary>
+    /// <param name="apiKey">The API key.</param>
+    /// <param name="teamId">The team id.</param>
+    /// <param name="request">The item.</param>
+    /// <param name="language"><c>de</c> or <c>en</c>.</param>
+    /// <param name="ct">Cancellation token.</param>
+    /// <returns>The team's goals after it (also when the item was an open goal already), or a classified error (403: the right is missing; 409: 100 open goals).</returns>
+    Task<ApiResult<TeamGoalsResponse>> AddTeamGoalAsync(string apiKey, long teamId, TeamGoalAddRequest request, string language, CancellationToken ct);
+
+    /// <summary>
+    /// Changes how many an open goal to collect asks for via <c>PATCH /teams/{id}/team-goals/{goalId}?lang=</c>
+    /// (<c>team-goals-qty</c>, <c>teams:write</c>). Only the quantity goes from a key.
+    /// </summary>
+    /// <param name="apiKey">The API key.</param>
+    /// <param name="teamId">The team id.</param>
+    /// <param name="goalId">The goal of the team.</param>
+    /// <param name="request">The new quantity.</param>
+    /// <param name="language"><c>de</c> or <c>en</c>.</param>
+    /// <param name="ct">Cancellation token.</param>
+    /// <returns>The team's goals after it, or a classified error (403: the right is missing; 409: a goal to learn, unique or closed).</returns>
+    Task<ApiResult<TeamGoalsResponse>> SetTeamGoalQtyAsync(string apiKey, long teamId, long goalId, TeamGoalQtyRequest request, string language, CancellationToken ct);
+
+    /// <summary>Answers for a character via <c>PUT /teams/{id}/team-goals/{goalId}/marks?lang=</c> (<c>team-goals</c>, <c>teams:write</c>).</summary>
+    /// <param name="apiKey">The API key.</param>
+    /// <param name="teamId">The team id.</param>
+    /// <param name="goalId">The goal of the team.</param>
+    /// <param name="request">The character or placeholder and the answer, or <see langword="null"/> to take it back.</param>
+    /// <param name="language"><c>de</c> or <c>en</c>.</param>
+    /// <param name="ct">Cancellation token.</param>
+    /// <returns>The team's goals after it, or a classified error (403: not allowed; 409: the goal is closed).</returns>
+    Task<ApiResult<TeamGoalsResponse>> MarkTeamGoalAsync(string apiKey, long teamId, long goalId, TeamGoalMarkRequest request, string language, CancellationToken ct);
+
+    /// <summary>Reads the relic catalog via <c>GET /relics?lang=</c> (server 1.5, public; the key counts the limit per account).</summary>
+    /// <param name="apiKey">The API key.</param>
+    /// <param name="language"><c>de</c> or <c>en</c>.</param>
+    /// <param name="ct">Cancellation token.</param>
+    /// <returns>The catalog, or a classified error.</returns>
+    Task<ApiResult<RelicCatalogResponse>> GetRelicCatalogAsync(string apiKey, string language, CancellationToken ct);
+
+    /// <summary>Reads a character's relic progress via <c>GET /me/relics</c> (server 1.5, <c>gear:read</c>).</summary>
+    /// <param name="apiKey">The API key.</param>
+    /// <param name="characterId">The caller's own character, or <see langword="null"/> for the account's active one.</param>
+    /// <param name="ct">Cancellation token.</param>
+    /// <returns>The progress, or a classified error (404: not the caller's character).</returns>
+    Task<ApiResult<MyRelicsResponse>> GetMyRelicsAsync(string apiKey, long? characterId, CancellationToken ct);
+
+    /// <summary>Ticks or clears a relic stage via <c>PUT /me/relics</c> (server 1.5, <c>characters:write</c>).</summary>
+    /// <param name="apiKey">The API key.</param>
+    /// <param name="request">The tick.</param>
+    /// <param name="ct">Cancellation token.</param>
+    /// <returns>The new progress, as <c>GET /me/relics</c> answers it.</returns>
+    Task<ApiResult<MyRelicsResponse>> PutRelicTickAsync(string apiKey, RelicTickRequest request, CancellationToken ct);
+
+    /// <summary>Reads the player's own times via <c>GET /me/availability</c> (server 1.5, <c>teams:read</c>).</summary>
+    /// <param name="apiKey">The API key.</param>
+    /// <param name="ct">Cancellation token.</param>
+    /// <returns>The scopes, absences and teams.</returns>
+    Task<ApiResult<MyAvailabilityResponse>> GetMyAvailabilityAsync(string apiKey, CancellationToken ct);
+
+    /// <summary>Sets a week to a plan via <c>PUT /me/availability/weeks</c> (server 1.5, <c>teams:write</c>).</summary>
+    /// <param name="apiKey">The API key.</param>
+    /// <param name="request">The week and plan.</param>
+    /// <param name="ct">Cancellation token.</param>
+    /// <returns>Success, or a classified error.</returns>
+    Task<ApiResult<bool>> PutAvailabilityWeekAsync(string apiKey, AvailabilityWeekRequest request, CancellationToken ct);
+
+    /// <summary>"Not tonight" via <c>POST /me/availability/not-tonight</c> (server 1.5, <c>teams:write</c>); once per day and scope.</summary>
+    /// <param name="apiKey">The API key.</param>
+    /// <param name="request">One team, or every team.</param>
+    /// <param name="ct">Cancellation token.</param>
+    /// <returns>Success, or a classified error (429 beyond 30 absences an hour).</returns>
+    Task<ApiResult<bool>> PostNotTonightAsync(string apiKey, NotTonightRequest request, CancellationToken ct);
+
+    /// <summary>Deletes one of the player's own absences via <c>DELETE /me/availability/absences/{id}</c> (server 1.5).</summary>
+    /// <param name="apiKey">The API key.</param>
+    /// <param name="absenceId">The absence.</param>
+    /// <param name="ct">Cancellation token.</param>
+    /// <returns>Success, or a classified error.</returns>
+    Task<ApiResult<bool>> DeleteMyAbsenceAsync(string apiKey, long absenceId, CancellationToken ct);
+
+    /// <summary>Reads every open poll of the player's teams via <c>GET /me/polls</c> (server 1.5; 10 a minute).</summary>
+    /// <param name="apiKey">The API key.</param>
+    /// <param name="ct">Cancellation token.</param>
+    /// <returns>The polls, newest first.</returns>
+    Task<ApiResult<MyPollsResponse>> GetMyPollsAsync(string apiKey, CancellationToken ct);
+
+    /// <summary>Answers a candidate via <c>PUT /teams/{id}/polls/{pid}/answer</c> (server 1.5); a null answer takes it back.</summary>
+    /// <param name="apiKey">The API key.</param>
+    /// <param name="teamId">The team.</param>
+    /// <param name="pollId">The poll.</param>
+    /// <param name="request">The candidate and answer.</param>
+    /// <param name="ct">Cancellation token.</param>
+    /// <returns>Success, or a classified error (400 for a closed poll or a chosen candidate).</returns>
+    Task<ApiResult<bool>> PutPollAnswerAsync(string apiKey, long teamId, long pollId, PollAnswerRequest request, CancellationToken ct);
+
+    /// <summary>Reads a team's week in numbers via <c>GET /teams/{id}/availability</c> (server 1.5).</summary>
+    /// <param name="apiKey">The API key.</param>
+    /// <param name="teamId">The team.</param>
+    /// <param name="week">Any date of the week, or <see langword="null"/> for this week.</param>
+    /// <param name="ct">Cancellation token.</param>
+    /// <returns>The week.</returns>
+    Task<ApiResult<TeamAvailabilityResponse>> GetTeamAvailabilityAsync(string apiKey, long teamId, string? week, CancellationToken ct);
+
+    /// <summary>Reads what waits in every team via <c>GET /me/waiting</c> (server 1.5; 10 a minute).</summary>
+    /// <param name="apiKey">The API key.</param>
+    /// <param name="ct">Cancellation token.</param>
+    /// <returns>The counts per team.</returns>
+    Task<ApiResult<MyWaitingResponse>> GetMyWaitingAsync(string apiKey, CancellationToken ct);
+
+    /// <summary>Reads a team's change mark via <c>GET /teams/{id}/pulse</c> (server 1.5; 20 a minute per team).</summary>
+    /// <param name="apiKey">The API key.</param>
+    /// <param name="teamId">The team.</param>
+    /// <param name="ct">Cancellation token.</param>
+    /// <returns>The mark and what waits.</returns>
+    Task<ApiResult<TeamPulseResponse>> GetTeamPulseAsync(string apiKey, long teamId, CancellationToken ct);
+
+    /// <summary>Sends drop reports via <c>POST /loot/reports</c> (server 1.5, <c>loot:report</c>; 20 an hour).</summary>
+    /// <param name="apiKey">The API key.</param>
+    /// <param name="request">The reports.</param>
+    /// <param name="ct">Cancellation token.</param>
+    /// <returns>The 202 answer, or a classified error (409 intake closed, 413 too many, 429 limit).</returns>
+    Task<ApiResult<ReportAck>> PostDropReportsAsync(string apiKey, DropReportRequest request, CancellationToken ct);
+
+    /// <summary>Reads what the world database still wants placed via <c>GET /world/wanted</c> (server 1.5, <c>world:report</c>).</summary>
+    /// <param name="apiKey">The API key.</param>
+    /// <param name="ct">Cancellation token.</param>
+    /// <returns>The lists and their version.</returns>
+    Task<ApiResult<WorldWantedResponse>> GetWorldWantedAsync(string apiKey, CancellationToken ct);
+
+    /// <summary>Sends spots via <c>POST /world/reports</c> (server 1.5, <c>world:report</c>; 20 an hour).</summary>
+    /// <param name="apiKey">The API key.</param>
+    /// <param name="request">The reports.</param>
+    /// <param name="ct">Cancellation token.</param>
+    /// <returns>The 202 answer, or a classified error.</returns>
+    Task<ApiResult<ReportAck>> PostWorldReportsAsync(string apiKey, WorldReportRequest request, CancellationToken ct);
+
+    /// <summary>
     /// Reads the purchase advice for one set via <c>GET /me/advisor-options</c> (<c>gear:read</c>):
     /// the ranked deterministic steps, the pieces selectable per slot, and what the open slots still
     /// need in material. Computed server-side so the plugin and the web can never disagree, and so a

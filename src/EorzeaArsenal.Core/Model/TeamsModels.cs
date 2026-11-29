@@ -400,8 +400,37 @@ public sealed class DropEntry
     /// <summary>Drop kind: <c>slot | mat | cosmetic</c>.</summary>
     public string? Kind { get; init; }
 
-    /// <summary>Short human label (e.g. <c>Earrings</c>, <c>Weapon Coffer</c>).</summary>
+    /// <summary>The drop's code (<c>Ears</c>, <c>mat_acc</c>, <c>mount</c>); <see cref="Label"/> is what a person reads.</summary>
     public string? Value { get; init; }
+
+    /// <summary>The item of an upgrade material where the fight is known, else <see langword="null"/>.</summary>
+    public long? ItemId { get; init; }
+
+    /// <summary>
+    /// The drop's name in both languages (<c>content-drop-labels</c>, 2026-11-29): "Ohrringe"/"Earrings",
+    /// "Blitzimprägnierte Glasur"/"Thundersteeping Glaze", "Reittier"/"Mount". <see langword="null"/> from an
+    /// older server, which leaves <see cref="Value"/> to show.
+    /// </summary>
+    public DropLabel? Label { get; init; }
+
+    /// <summary>The text to show in a language: the label, else the code as the server sent it.</summary>
+    /// <param name="german">Whether the German text is wanted.</param>
+    /// <returns>The name, never <see langword="null"/>.</returns>
+    public string Text(bool german)
+    {
+        var label = german ? Label?.De : Label?.En;
+        return !string.IsNullOrWhiteSpace(label) ? label : !string.IsNullOrWhiteSpace(Label?.En) ? Label!.En! : Value ?? string.Empty;
+    }
+}
+
+/// <summary>A drop's name in both languages.</summary>
+public sealed class DropLabel
+{
+    /// <summary>German.</summary>
+    public string? De { get; init; }
+
+    /// <summary>English.</summary>
+    public string? En { get; init; }
 }
 
 /// <summary>A team resource: a plan/video/link (<c>url</c>), a note (<c>body</c>), or an uploaded file.</summary>
@@ -718,6 +747,18 @@ public sealed class TrackedItemsResponse
     /// upgrade stone, then the raid books). Absent on an older server, which just means no stock view.
     /// </summary>
     public List<TrackedItemGroup>? Groups { get; init; }
+
+    /// <summary>
+    /// The currency ids the currency sync reports (server 1.5): tomestones, scrips, gil and the rest of the game's currency window, sorted ascending.
+    /// Absent on an older server, which takes no currency sync.
+    /// </summary>
+    public List<long>? Currencies { get; init; }
+
+    /// <summary>
+    /// The goal items of the account that unlock a mount, a minion, an orchestrion roll or a card (server 1.5,
+    /// goals), sorted ascending. Empty without such goals, absent before 1.5.
+    /// </summary>
+    public List<long>? Unlocks { get; init; }
 }
 
 /// <summary>One display group of tracked items: what kind they are and which ids belong to it.</summary>
@@ -876,6 +917,27 @@ public sealed class Absence
 
     /// <summary>Optional note.</summary>
     public string? Note { get; init; }
+
+    /// <summary>
+    /// Server 1.5: <c>0</c> for one of a player's absences that holds for every team; otherwise the team.
+    /// Absent on an older server.
+    /// </summary>
+    public long? TeamId { get; init; }
+
+    /// <summary>Server 1.5: start of the hours, <c>HH:MM</c>; <see langword="null"/> for the whole day.</summary>
+    public string? FromTime { get; init; }
+
+    /// <summary>Server 1.5: end of the hours, <c>HH:MM</c> (may be <c>24:00</c>, before the start runs past midnight).</summary>
+    public string? ToTime { get; init; }
+
+    /// <summary>
+    /// Server 1.5: <c>x</c> not there, <c>2</c> can, <c>1</c> if needed. <see langword="null"/> on an older
+    /// server, where every absence is "not there".
+    /// </summary>
+    public string? Level { get; init; }
+
+    /// <summary>Server 1.5: the clock the times are on; <see langword="null"/> for the team's clock.</summary>
+    public string? Timezone { get; init; }
 }
 
 /// <summary>Body of <c>POST /teams/{id}/absences</c> (report your own vacation range).</summary>
@@ -887,8 +949,17 @@ public sealed class AbsenceCreateRequest
     /// <summary>End date <c>YYYY-MM-DD</c>.</summary>
     public required string ToDate { get; init; }
 
-    /// <summary>Optional note.</summary>
+    /// <summary>Optional note, at most <see cref="EorzeaArsenal.Core.AbsenceRules.MaxNote"/> characters.</summary>
     public string? Note { get; init; }
+
+    /// <summary>Server 1.5: start of the hours, <c>HH:MM</c>; both times or neither (whole day).</summary>
+    public string? FromTime { get; init; }
+
+    /// <summary>Server 1.5: end of the hours, <c>HH:MM</c>; <c>24:00</c> allowed.</summary>
+    public string? ToTime { get; init; }
+
+    /// <summary>Server 1.5: <c>x</c>, <c>2</c> or <c>1</c>; omitted for the default "not there".</summary>
+    public string? Level { get; init; }
 }
 
 /// <summary>Response of <c>POST /teams/{id}/absences</c>: <c>{ "data": { "id": "9" } }</c>.</summary>

@@ -66,6 +66,18 @@ public sealed class VersionResponse
 
     /// <summary>Webhook event names the server can emit (informational; unused by the plugin).</summary>
     public List<string>? WebhookEvents { get; init; }
+
+    /// <summary>
+    /// What this server offers the plugin, by name (server 1.5): <c>team-availability</c>, <c>polls</c>,
+    /// <c>relics</c>, <c>currency-sync</c>, and so on. <see langword="null"/> on a server before 1.5, which
+    /// offers none of them.
+    /// </summary>
+    /// <remarks>
+    /// This is how a feature is recognised, never <see cref="AppVersion"/>: the dev site carries the new
+    /// features under an older version number until a release stamps it, and a version check would hide
+    /// on dev exactly what is there to be tested. Names are only ever added; an unknown one is ignored.
+    /// </remarks>
+    public List<string>? Features { get; init; }
 }
 
 /// <summary>
@@ -95,6 +107,28 @@ public sealed class ProblemDetails
 
     /// <summary>Human-readable explanation specific to this occurrence.</summary>
     public string? Detail { get; init; }
+
+    /// <summary>
+    /// The same sentence for people in both languages, <c>{ "de": "…", "en": "…" }</c> (server 1.5, every error a
+    /// person may read). Kept as raw JSON so a server that sent anything else here can never break the parsing of
+    /// the members that decide (status, <see cref="MissingScope"/>, ...). Read with <see cref="TextIn"/>.
+    /// </summary>
+    public System.Text.Json.JsonElement? Message { get; init; }
+
+    /// <summary>The text of <see cref="Message"/> in one language, or <see langword="null"/> where there is none.</summary>
+    /// <param name="language"><c>de</c> or <c>en</c>.</param>
+    /// <returns>The sentence, or <see langword="null"/>.</returns>
+    public string? TextIn(string language)
+    {
+        if (Message is not { ValueKind: System.Text.Json.JsonValueKind.Object } message
+            || !message.TryGetProperty(language, out var text)
+            || text.ValueKind != System.Text.Json.JsonValueKind.String)
+        {
+            return null;
+        }
+
+        return string.IsNullOrWhiteSpace(text.GetString()) ? null : text.GetString();
+    }
 
     /// <summary>Server-assigned correlation id — safe to log for support.</summary>
     public string? RequestId { get; init; }

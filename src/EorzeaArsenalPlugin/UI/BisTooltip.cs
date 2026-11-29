@@ -64,6 +64,10 @@ public sealed class BisTooltip
     private ulong _cachedEquippedSig;
     private List<OverlayLine> _cachedLines = [];
     private string? _cachedHint;
+    private readonly Func<long, IReadOnlyList<GoalHintLine>> _goalHints;
+    private readonly Func<long, string?> _goalMark;
+    private IReadOnlyList<GoalHintLine> _goalLines = [];
+    private bool _showBisNow;
 
     /// <summary>Creates the overlay.</summary>
     /// <param name="config">Live config (holds the on/off toggle).</param>
@@ -75,7 +79,9 @@ public sealed class BisTooltip
     /// <param name="world">Game actions (owned counts, map) for the sourcing renderer.</param>
     /// <param name="holdings">Server-side owned counts (retainers included) for the sourcing renderer.</param>
     /// <param name="log">Diagnostics sink (so a draw failure is recorded, never thrown into the game).</param>
-    public BisTooltip(PluginConfig config, Localizer localizer, IGameGui gameGui, BisService bis, GameGearSource gearSource, ObtainService obtain, IWorldActions world, HoldingsService holdings, ILog log)
+    /// <param name="goalHints">The goal lines for an item (server 1.5), from the goals last read; empty where goals are not offered.</param>
+    /// <param name="goalMark">Whether a BiS target is a goal, and of which teams, as a short line under it.</param>
+    public BisTooltip(PluginConfig config, Localizer localizer, IGameGui gameGui, BisService bis, GameGearSource gearSource, ObtainService obtain, IWorldActions world, HoldingsService holdings, ILog log, Func<long, IReadOnlyList<GoalHintLine>> goalHints, Func<long, string?> goalMark)
     {
         _config = config;
         _localizer = localizer;
@@ -85,6 +91,8 @@ public sealed class BisTooltip
         _obtain = obtain;
         _sourcing = new SourcingView(localizer, world, obtain, holdings);
         _log = log;
+        _goalHints = goalHints;
+        _goalMark = goalMark;
     }
 
     private string T(string key) => _localizer.Get(key);
@@ -104,7 +112,7 @@ public sealed class BisTooltip
 
     private void DrawInternal()
     {
-        if (!_config.ShowBisTooltip || !_config.Enabled)
+        if (!_config.Enabled || _config.BisPlacement == BisTooltipPlacement.Tooltip)
         {
             return;
         }
@@ -116,26 +124,163 @@ public sealed class BisTooltip
         }
 
         var itemId = ItemIdNormalizer.Normalize((uint)raw);
-        var gearIndex = _gearSource.GetCurrentGearsetIndex();
-        var equippedSig = _gearSource.GetEquippedSignature();
 
-        // Recompute when the hovered item, the gearset, or the worn gear changes — so the
-        // comparison is always live (e.g. right after swapping a piece), independent of the cache.
-        if (itemId != _cachedItemId || gearIndex != _cachedGearIndex || equippedSig != _cachedEquippedSig)
+        // The goals block (server 1.5) shows with or without the BiS block: it has its own reason to be there.
+        _goalLines = _goalHints(itemId);
+        var showBis = _config.ShowBisTooltip;
+        if (showBis)
         {
-            _cachedItemId = itemId;
-            _cachedGearIndex = gearIndex;
-            _cachedEquippedSig = equippedSig;
-            _cachedLines = BuildLines(itemId, gearIndex);
-            _cachedHint = _cachedLines.Count == 0 ? NoTargetHint(itemId, gearIndex) : null;
+            var gearIndex = _gearSource.GetCurrentGearsetIndex();
+            var equippedSig = _gearSource.GetEquippedSignature();
+
+            // Recompute when the hovered item, the gearset, or the worn gear changes — so the
+            // comparison is always live (e.g. right after swapping a piece), independent of the cache.
+            if (itemId != _cachedItemId || gearIndex != _cachedGearIndex || equippedSig != _cachedEquippedSig)
+            {
+                _cachedItemId = itemId;
+                _cachedGearIndex = gearIndex;
+                _cachedEquippedSig = equippedSig;
+                _cachedLines = BuildLines(itemId, gearIndex);
+                _cachedHint = _cachedLines.Count == 0 ? NoTargetHint(itemId, gearIndex) : null;
+            }
         }
 
-        if ((_cachedLines.Count == 0 && _cachedHint is null) || !TryGetDockPosition(out var position))
+        _showBisNow = showBis && (_cachedLines.Count > 0 || _cachedHint is not null);
+        if ((!_showBisNow && _goalLines.Count == 0) || !TryGetDockPosition(out var position))
         {
             return;
         }
 
         DrawWindow(position);
+    }
+
+    /// <summary>The colour of a goal line, the same palette as the BiS lines (so the game's tooltip maps it too).</summary>
+    /// <param name="tone">The line's tone.</param>
+    /// <returns>The colour.</returns>
+    public static Vector4 ColorOf(GoalHintTone tone) => tone switch
+    {
+        GoalHintTone.Good => Green,
+        GoalHintTone.Missing => Orange,
+        _ => Muted,
+    };
+
+    /// <summary>The goal lines for the hovered item, for the game's tooltip. Framework thread.</summary>
+    /// <returns>The lines, empty when the item is neither a goal nor a cost of one.</returns>
+    public IReadOnlyList<GoalHintLine> GoalLinesForHovered()
+    {
+        var raw = _gameGui.HoveredItem;
+        return raw is 0 or > uint.MaxValue ? [] : _goalHints(ItemIdNormalizer.Normalize((uint)raw));
+    }
+
+    /// <summary>The heading of the goals block, the same in the window and in the game's tooltip.</summary>
+    public string GoalsHeader => T(LocKeys.GoalTooltipHeader);
+
+    /// <summary>The heading of the BiS block, the same in the window and in the game's tooltip.</summary>
+    public string Header => T(LocKeys.BisTooltipHeader);
+
+    /// <summary>
+    /// The short form for the game's own tooltip: what the window says for the hovered item, as coloured
+    /// lines of text without icons and without the sourcing chain, which needs the window's room.
+    /// </summary>
+    /// <returns>The lines, empty when there is nothing to say for this item. Framework thread.</returns>
+    public IReadOnlyList<(string Text, Vector4 Color)> TooltipLines()
+    {
+        var raw = _gameGui.HoveredItem;
+        if (raw is 0 or > uint.MaxValue)
+        {
+            return [];
+        }
+
+        var itemId = ItemIdNormalizer.Normalize((uint)raw);
+        var gearIndex = _gearSource.GetCurrentGearsetIndex();
+        var lines = BuildLines(itemId, gearIndex);
+        var text = new List<(string, Vector4)>();
+        if (lines.Count == 0)
+        {
+            if (NoTargetHint(itemId, gearIndex) is { } hint)
+            {
+                text.Add((hint, Yellow));
+            }
+
+            return text;
+        }
+
+        foreach (var line in lines)
+        {
+            AddTextLines(text, line);
+        }
+
+        return text;
+    }
+
+    /// <summary>
+    /// The game's own colour (a row of its <c>UIColor</c> sheet) a line takes in the game's tooltip, or
+    /// <see langword="null"/> for the tooltip's own text colour.
+    /// </summary>
+    /// <remarks>
+    /// A row of the sheet has a value per UI theme, so the game picks the shade that reads on its light or dark
+    /// tooltip, the way the lines of other plugins there are coloured. A fixed RGB colour came out with a dark
+    /// edge around every letter and read badly on the light tooltip. The rows, light-theme shade in brackets:
+    /// 45 green (#199400), 508 red (#C34646), 32 orange (#A34C00), 25 yellow (#919111), 37 blue (#005791).
+    /// </remarks>
+    /// <param name="color">The window's colour of the line.</param>
+    /// <returns>The <c>UIColor</c> row for the game's tooltip.</returns>
+    public static uint? GameTooltipColor(Vector4 color) =>
+        color == Green ? 45u
+        : color == Red ? 508u
+        : color == Orange ? 32u
+        : color == Yellow ? 25u
+        : color == Accent ? 37u
+        : null;
+
+    /// <summary>The colour of the heading in the window, for <see cref="GameTooltipColor"/>.</summary>
+    public static Vector4 HeaderColor => Accent;
+
+    /// <summary>The window's <see cref="DrawLine"/> as plain coloured lines, in the same order and colours, without what is worn.</summary>
+    private void AddTextLines(List<(string, Vector4)> text, OverlayLine line)
+    {
+        var clean = line.Missing.Count == 0 && line.Wrong.Count == 0 && !line.HqMissing;
+        var (mark, color) = line.Status switch
+        {
+            SlotMatch.Match when clean => ("✓", Green),
+            SlotMatch.Match => ("!", Orange),
+            _ => ("×", Red),
+        };
+
+        var slotName = _localizer.Get(SlotNames.LocKey(line.Slot));
+        var source = SourceLabel(line.Source);
+        var suffix = source is null ? string.Empty : $" · {source}";
+        var hq = line.TargetHq ? $" {T(LocKeys.BisHq)}" : string.Empty;
+        text.Add(($"{mark} {slotName}: {line.TargetName}{hq} · iLvl {line.TargetIlvl}{suffix}", color));
+
+        // The target is a goal already: say so right under it (the operator, 2026-11-29).
+        if (_goalMark(line.TargetItemId) is { } goal)
+        {
+            text.Add((Indent + goal, Accent));
+        }
+
+        if (line.HqMissing)
+        {
+            text.Add((Indent + T(LocKeys.BisHqMissing), Orange));
+        }
+
+        // What is worn is left out here, unlike in the window: in the game's tooltip the player is usually
+        // hovering that very piece, so the line would only repeat the tooltip's own heading.
+        if (line.Status is SlotMatch.ItemDiffers or SlotMatch.MissingCurrent)
+        {
+            text.Add((Indent + (line.Owned ? T(LocKeys.BisOwned) : T(LocKeys.BisNotOwned)), line.Owned ? Green : Red));
+        }
+
+        if (line.Wrong.Count > 0)
+        {
+            text.Add((Indent + _localizer.Get(LocKeys.BisMateriaWrong, string.Join(", ", line.Wrong)), Red));
+        }
+
+        if (line.Missing.Count > 0)
+        {
+            var key = line.Status == SlotMatch.Match ? LocKeys.BisMateriaMissing : LocKeys.BisMateriaList;
+            text.Add((Indent + _localizer.Get(key, string.Join(", ", line.Missing)), line.Status == SlotMatch.Match ? Orange : Muted));
+        }
     }
 
     private List<OverlayLine> BuildLines(int itemId, int gearIndex)
@@ -251,18 +396,36 @@ public sealed class BisTooltip
 
         if (ImGui.Begin("##EorzeaArsenalBisOverlay", Flags))
         {
-            IconText(FontAwesomeIcon.Gem, Accent, T(LocKeys.BisTooltipHeader));
-            ImGui.Separator();
-            if (_cachedLines.Count > 0)
+            if (_showBisNow)
             {
-                foreach (var line in _cachedLines)
+                IconText(FontAwesomeIcon.Gem, Accent, T(LocKeys.BisTooltipHeader));
+                ImGui.Separator();
+                if (_cachedLines.Count > 0)
                 {
-                    DrawLine(line);
+                    foreach (var line in _cachedLines)
+                    {
+                        DrawLine(line);
+                    }
+                }
+                else if (_cachedHint is not null)
+                {
+                    ImGui.TextColored(Yellow, _cachedHint);
                 }
             }
-            else if (_cachedHint is not null)
+
+            if (_goalLines.Count > 0)
             {
-                ImGui.TextColored(Yellow, _cachedHint);
+                if (_showBisNow)
+                {
+                    ImGui.Spacing();
+                }
+
+                IconText(FontAwesomeIcon.Bullseye, Accent, GoalsHeader);
+                ImGui.Separator();
+                foreach (var line in _goalLines)
+                {
+                    ImGui.TextColored(ColorOf(line.Tone), line.Text);
+                }
             }
 
             _lastSize = ImGui.GetWindowSize();
@@ -290,6 +453,12 @@ public sealed class BisTooltip
         var suffix = source is null ? string.Empty : $" · {source}";
         var hq = line.TargetHq ? $" {T(LocKeys.BisHq)}" : string.Empty;
         IconText(icon, color, $"{slotName}: {line.TargetName}{hq} · iLvl {line.TargetIlvl}{suffix}");
+
+        // The target is a goal already: say so right under it (the operator, 2026-11-29).
+        if (_goalMark(line.TargetItemId) is { } goal)
+        {
+            ImGui.TextColored(Accent, Indent + goal);
+        }
 
         // The right piece in NQ where the target asks for HQ: not reached, and the only thing left to do.
         if (line.HqMissing)

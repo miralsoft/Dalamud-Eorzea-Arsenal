@@ -34,6 +34,9 @@ public sealed class Plugin : IDalamudPlugin
     private const string CommandName = "/xivarsenal";
     private const string ChatPrefix = "[Eorzea Arsenal] ";
 
+    /// <summary>The <c>LogMessage</c> row "… earned the achievement …", for the logged-in character and others alike.</summary>
+    private const uint AchievementLogMessageId = 952;
+
     private readonly IDalamudPluginInterface _pluginInterface;
     private readonly ICommandManager _commandManager;
     private readonly IClientState _clientState;
@@ -62,12 +65,39 @@ public sealed class Plugin : IDalamudPlugin
     private readonly CharacterDirectory _characterDirectory;
     private readonly GearSyncService _sync;
     private readonly InventorySyncService _inventorySync;
+    private readonly CurrencySyncService _currencySync;
+    private readonly UnlockSyncService _unlockSync;
+    private readonly CollectionSyncService _collectionSync;
+    private readonly AchievementSyncService _achievementSync;
+    private readonly IUnlockState _unlockState;
+    private readonly ReportUploader<DropReport> _dropUploader;
+    private readonly GameDropWatcher _dropWatcher;
+    private readonly WorldSpotter _worldSpotter;
+    private readonly WorldWantedCache _worldWanted;
+    private readonly ReportUploader<WorldReport> _worldUploader;
+    private readonly GameWorldWatcher _worldWatcher;
+    private readonly ConsentWindow _consentWindow;
+    private long _nextCurrencyTicks;
+    private long _nextStorageCheckTicks;
+    private volatile string? _trackedKey;
+    private bool _dresserOpen;
+    private bool _armoireOpen;
+
+    // The shop window open on the last look, whether a shop sync waits for its minute, and which one closed.
+    private string? _openShop;
+    private bool _shopSyncPending;
+    private string? _shopClosedName;
+    private long _nextShopSyncTicks;
+    private readonly IGameGui _gameGui;
     private readonly WeeklySyncService _weeklySync;
     private readonly TeamsService _teamsService;
     private readonly TeamsSeenStore _teamsSeenStore;
     private readonly GearsetIdentityStore _gearsetIdentityStore;
     private readonly GearsetMappingService _gearsetMapping;
     private readonly JobTableCache _jobTable;
+    private readonly ServerFeatures _features;
+    private readonly WaitingCounter _waiting;
+    private long _nextFeaturesTicks;
 
     // Cancels the fire-and-forget work this class starts, so a reload does not leave a request running
     // against services that are being torn down.
@@ -98,6 +128,18 @@ public sealed class Plugin : IDalamudPlugin
     private readonly ImageWindow _imageWindow;
     private readonly BisWindow _bisWindow;
     private readonly AdvisorWindow _advisorWindow;
+    private readonly RelicService _relicService;
+    private readonly RelicWindow _relicWindow;
+    private readonly GoalsService _goalsService;
+    private readonly GoalsWindow _goalsWindow;
+    private readonly GoalContextMenu _goalMenu;
+    private readonly GoalItemActions _goalActions;
+    private readonly GoalQuantityWindow _goalQuantityWindow;
+    private readonly Dictionary<uint, bool> _countedInNumbers = new();
+
+    // A goal was added or removed from the game: the tracked list grows and shrinks with the goals, so it is
+    // read again on the next frame, and what the bags hold of the new goal is sent.
+    private volatile bool _goalsChangedPending;
     private readonly LogWindow _logWindow;
 #if EORZEA_ARSENAL_DEVTOOLS
 
@@ -114,6 +156,7 @@ public sealed class Plugin : IDalamudPlugin
     private bool _reviewAnnounceRunning;
     private volatile bool _reviewOpenRequested;
     private readonly BisTooltip _bisTooltip;
+    private readonly GameTooltipBis _gameTooltipBis;
     private readonly IDtrBarEntry _dtrEntry;
 
     // Framework-tick throttles (Environment.TickCount64 milliseconds).
@@ -171,6 +214,11 @@ public sealed class Plugin : IDalamudPlugin
     /// <param name="chatGui">Chat output for user feedback.</param>
     /// <param name="toastGui">Toast notifications.</param>
     /// <param name="dtrBar">The in-game server-info bar (compact status entry).</param>
+    /// <param name="objectTable">The loaded objects, for the spot reports (only with consent).</param>
+    /// <param name="fateTable">The active FATEs, for the spot reports (only with consent).</param>
+    /// <param name="addonLifecycle">Addon events, to add the BiS lines to the game's item tooltip when chosen.</param>
+    /// <param name="unlockState">What the character has learned, for the goals' unlocks (server 1.5).</param>
+    /// <param name="contextMenu">The game's context menus, for "Als Ziel hinzufügen" on an item (server 1.5).</param>
     public Plugin(
         IDalamudPluginInterface pluginInterface,
         ICommandManager commandManager,
@@ -184,8 +232,14 @@ public sealed class Plugin : IDalamudPlugin
         IPluginLog log,
         IChatGui chatGui,
         IToastGui toastGui,
-        IDtrBar dtrBar)
+        IDtrBar dtrBar,
+        IObjectTable objectTable,
+        IFateTable fateTable,
+        IAddonLifecycle addonLifecycle,
+        IUnlockState unlockState,
+        IContextMenu contextMenu)
     {
+        _unlockState = unlockState;
         _pluginInterface = pluginInterface;
         _commandManager = commandManager;
         _clientState = clientState;
@@ -195,6 +249,7 @@ public sealed class Plugin : IDalamudPlugin
         _chatGui = chatGui;
         _toastGui = toastGui;
         _dataManager = dataManager;
+        _gameGui = gameGui;
 
         _config = pluginInterface.GetPluginConfig() as PluginConfig ?? new PluginConfig();
         if (_config.Migrate())
@@ -227,8 +282,13 @@ public sealed class Plugin : IDalamudPlugin
             _log.Info($"The game knows {learned.Count} job(s) this version was not told about: {string.Join(", ", learned)}.");
         }
 
+        // What the server offers beyond the push, from the features list of GET /version (server 1.5). Never
+        // from the version number: dev carries new features under an old number until a release stamps it.
+        _features = new ServerFeatures(api, _store, new SystemClock(), _log);
+        _waiting = new WaitingCounter(api, _store, new SystemClock(), _log);
+
         _gearSource = new GameGearSource(clientState, playerState, framework, dataManager, _log, GameNameLanguage);
-        _inventorySource = new GameInventorySource(clientState, playerState, framework, dataManager, _trackedItems, _log);
+        _inventorySource = new GameInventorySource(clientState, playerState, framework, dataManager, _trackedItems, _log, () => _features.Has(FeatureNames.InventoryArmoire));
         _weeklySource = new GameWeeklySource(clientState, playerState, framework, gameGui, dataManager, _log);
         _connection = new ConnectionService(api, _store, new RealDelay(), _log);
 
@@ -258,6 +318,7 @@ public sealed class Plugin : IDalamudPlugin
             try
             {
                 await _jobTable.GetPolicyAsync(_shutdown.Token).ConfigureAwait(false);
+                await _features.RefreshAsync(_shutdown.Token).ConfigureAwait(false);
             }
             catch (OperationCanceledException)
             {
@@ -283,6 +344,88 @@ public sealed class Plugin : IDalamudPlugin
         _sync.PauseAutomatic = () => _review.IsOpen;
         _inventorySync = new InventorySyncService(_inventorySource, api, _store, new SystemClock(), _log, _characterDirectory);
         _inventorySync.SyncCompleted += OnInventoryCompleted;
+        _currencySync = new CurrencySyncService(
+            new GameCurrencySource(clientState, playerState, framework, _log), api, _store, new SystemClock(),
+            () => _trackedItems.Currencies, _log, _characterDirectory);
+        _unlockSync = new UnlockSyncService(
+            new GameUnlockSource(clientState, playerState, framework, dataManager, unlockState, _log), api, _store, new SystemClock(),
+            () => _trackedItems.Unlocks, _log);
+        _collectionSync = new CollectionSyncService(
+            new GameCollectionSource(clientState, playerState, framework, dataManager, unlockState, _log), api, _store, new SystemClock(),
+            () => _config.CollectionRecords, Save, _log)
+        {
+            // The ten kinds where the server takes them (unlock-kinds), else the first four.
+            Kinds = () => _features.Has(FeatureNames.UnlockKinds) ? UnlockKinds.Extended : UnlockKinds.All,
+        };
+
+        // One hourly limit for both: the server counts the goals mode and the collection together.
+        var unlockBudget = new UnlockCallBudget();
+        _unlockSync.Budget = unlockBudget;
+        _collectionSync.Budget = unlockBudget;
+        _unlockState.Unlock += OnUnlocked;
+        _achievementSync = new AchievementSyncService(
+            new GameAchievementSource(clientState, playerState, framework, dataManager, _log), api, _store, new SystemClock(),
+            () => _config.AchievementRecords, Save, _log, _characterDirectory);
+        _chatGui.LogMessage += OnLogMessage;
+        _dropUploader = new ReportUploader<DropReport>(
+            "drop",
+            (key, batch, ct) => GameVersion() is { } version
+                ? api.PostDropReportsAsync(key, new DropReportRequest { InstallationId = _config.InstallationId, GameVersion = ClipVersion(version), Reports = batch }, ct)
+                : Task.FromResult(ApiResult<ReportAck>.Fail(new ApiError { Kind = ApiErrorKind.Unexpected, Message = "No game version." })),
+            _store,
+            new SystemClock(),
+            50,
+            r => r.Day,
+            ReportKeys.Drop,
+            ReportKeys.CombineDrops,
+            list =>
+            {
+                _config.PendingDropReports = [.. list];
+                Save();
+            },
+            _config.PendingDropReports,
+            _log);
+        _dropWatcher = new GameDropWatcher(clientState, condition, dataManager, _log, DropsActive, reports => _dropUploader.Add(reports),
+            () => _ = _dropUploader.SendIfDueAsync(force: true, _shutdown.Token));
+
+        _worldSpotter = new WorldSpotter();
+        _worldSpotter.SetWanted(_config.ShareReports ? _config.WorldWanted?.Wanted : null);
+        _worldWanted = new WorldWantedCache(
+            api,
+            _store,
+            new SystemClock(),
+            (list, at) =>
+            {
+                _worldSpotter.SetWanted(list.Wanted);
+                _config.WorldWanted = list;
+                _config.WorldWantedReadUtc = at;
+                Save();
+            },
+            _config.ShareReports ? _config.WorldWanted : null,
+            _config.WorldWantedReadUtc,
+            _log);
+        _worldUploader = new ReportUploader<WorldReport>(
+            "world",
+            (key, batch, ct) => GameVersion() is { } version
+                ? api.PostWorldReportsAsync(key, new WorldReportRequest { InstallationId = _config.InstallationId, GameVersion = ClipVersion(version), Reports = batch }, ct)
+                : Task.FromResult(ApiResult<ReportAck>.Fail(new ApiError { Kind = ApiErrorKind.Unexpected, Message = "No game version." })),
+            _store,
+            new SystemClock(),
+            100,
+            r => r.Day,
+            ReportKeys.World,
+            ReportKeys.KeepFirst,
+            list =>
+            {
+                _config.PendingWorldReports = [.. list];
+                Save();
+            },
+            _config.PendingWorldReports,
+            _log);
+        // Only now: both uploaders and the wanted list exist, and the startup read may already be answering.
+        _features.Changed += OnFeaturesChanged;
+        _worldWatcher = new GameWorldWatcher(clientState, objectTable, fateTable, dataManager, _log, _worldSpotter, WorldActive,
+            reports => _worldUploader.Add(reports), () => _ = _worldUploader.SendIfDueAsync(force: true, _shutdown.Token));
         _weeklySync = new WeeklySyncService(_weeklySource, api, _store, _characterDirectory, new SystemClock(), _log);
         _weeklySync.SyncCompleted += OnWeeklyCompleted;
         _weeklySource.HiddenRefreshCompleted += OnHiddenRefreshCompleted;
@@ -299,8 +442,16 @@ public sealed class Plugin : IDalamudPlugin
         _advisorService = new AdvisorService(api, _store, _log);
         _worldActions = new WorldActions(gameGui, dataManager, GameNameLanguage);
 
-        _bisWindow = new BisWindow(_config, _store, _localizer, _bisService, _gearSource, textureProvider, _obtainService, _worldActions, _holdingsService, _advisorService, ServerCharacterId, Save, LinkItemInChat, () => _jobTable.Current, OpenExternalLink);
-        _advisorWindow = new AdvisorWindow(_config, _store, _localizer, _bisService, _advisorService, _trackedItems, _holdingsService, _obtainService, _gearSource, _worldActions, textureProvider, ServerCharacterId, LinkItemInChat);
+        // The goals come first: every window that shows an item offers the same goal entries on a right-click,
+        // as the game's context menu does (GoalItemActions).
+        _goalsService = new GoalsService(api, _store, _store, _log);
+        _goalQuantityWindow = new GoalQuantityWindow(_localizer);
+        _goalActions = new GoalItemActions(dataManager, unlockState, _goalsService, _localizer, GoalsWriteOffered, GoalsOffered,
+            () => _currentCidHash, _gearSource.GetItemName, Chat, _goalQuantityWindow, OnGoalsChanged, () => _features.Has(FeatureNames.UnlockKinds),
+            () => _features.Has(FeatureNames.TeamGoals), IsCurrency, _log);
+
+        _bisWindow = new BisWindow(_config, _store, _localizer, _bisService, _gearSource, textureProvider, _obtainService, _worldActions, _holdingsService, _advisorService, ServerCharacterId, Save, LinkItemInChat, () => _jobTable.Current, OpenExternalLink, _goalActions);
+        _advisorWindow = new AdvisorWindow(_config, _store, _localizer, _bisService, _advisorService, _trackedItems, _holdingsService, _obtainService, _gearSource, _worldActions, textureProvider, ServerCharacterId, LinkItemInChat, _goalActions);
 #if EORZEA_ARSENAL_DEVTOOLS
         // Named once, used twice: each probe is a button, and "Everything" is all of them in order. A
         // second list of the same reports for the copy is how the two drift apart.
@@ -333,11 +484,34 @@ public sealed class Plugin : IDalamudPlugin
         _imageWindow = new ImageWindow(_teamsService, textureProvider, _localizer, _log);
         _whatsNewWindow = new WhatsNewWindow(_config, _localizer, Save);
         _reportWindow = new ReportWindow(_store, _localizer, api, _log, DescribeClient);
-        _statusWindow = new StatusWindow(_config, _store, _localizer, _sync, _gearsetMapping, _inventorySync, _weeklySync, RequestManualPush, RequestInventorySync, RequestWeeklySync, OpenConfig, OpenBis, OpenAdvisor, OpenLog, OpenReview, () => _review.Summary() ?? _sync.LastReview, () => OpenReport("Status"), OpenTeams, OpenCalendar, OpenPreview, OpenWhatsNew, () => _bisService.AmbiguousLive.Count, () => _currentCidHash);
-        _teamsWindow = new TeamsWindow(_config, _store, _localizer, _teamsService, textureProvider, dataManager, playerState, _worldActions, _obtainService, _holdingsService, () => ServerCharacterId(_currentCidHash), _log, Save, OpenConfig, OpenImage, OwnChatNotice);
+        _statusWindow = new StatusWindow(_config, _store, _localizer, _sync, _gearsetMapping, _inventorySync, _weeklySync, RequestManualPush, RequestInventorySync, RequestWeeklySync, OpenConfig, OpenBis, OpenAdvisor, OpenLog, OpenReview, () => _review.Summary() ?? _sync.LastReview, () => OpenReport("Status"), OpenTeams, OpenCalendar, OpenPreview, OpenWhatsNew, () => _bisService.AmbiguousLive.Count, () => _currentCidHash, OpenRelics, () => _features.Has(FeatureNames.Relics), () => _waiting.Total,
+            () => (ReportsOffered() && !_config.ShareReports) ||
+                (CollectionOffered() && !_config.ReportCollection),
+            () => _consentWindow?.Ask(),
+            OpenGoals,
+            GoalsOffered);
+        _currencySync.Completed += OnCurrencyCompleted;
+        _goalsWindow = new GoalsWindow(_localizer, _goalsService, () => _currentCidHash, GoalsWriteOffered, WebAppBase, OpenExternalLink,
+            _gearSource.GetItemIconId, _gearSource.GetItemName, textureProvider, _log, OnGoalsChanged,
+            () => GoalsWriteOffered() && _features.Has(FeatureNames.GoalsShareFromPlugin),
+            () => GoalsWriteOffered() && _features.Has(FeatureNames.GoalsClearDone),
+            _goalActions);
+        _goalMenu = new GoalContextMenu(contextMenu, gameGui, _goalActions, _log);
+        _relicService = new RelicService(api, _store, _store, _log);
+        _relicWindow = new RelicWindow(_localizer, _relicService, () => ServerCharacterId(_currentCidHash), () => _config.SyncInventory, WebAppBase, OpenExternalLink, OpenConfig, _log, _gearSource.GetItemName,
+            code => _gameJobs.FirstOrDefault(j => string.Equals(j.Code, code, StringComparison.OrdinalIgnoreCase)), textureProvider);
+        _teamsWindow = new TeamsWindow(_config, _store, _localizer, _teamsService, textureProvider, dataManager, playerState, _worldActions, _obtainService, _holdingsService, () => ServerCharacterId(_currentCidHash), _log, Save, OpenConfig, OpenImage, OwnChatNotice, _features.Has, _waiting, _goalsService, OwnCharacterIds, _goalQuantityWindow,
+            CountedInNumbers, IsCurrency, _goalActions);
         _calendarWindow = new CalendarWindow(_teamsService, _config, _store, _localizer, _log, OpenConfig);
-        _configWindow = new ConfigWindow(_config, _store, _localizer, _connection, api, _keyScopes, _log, Save, () => Localizer.Nearest(_pluginInterface.UiLanguage));
-        _bisTooltip = new BisTooltip(_config, _localizer, gameGui, _bisService, _gearSource, _obtainService, _worldActions, _holdingsService, _log);
+        _configWindow = new ConfigWindow(_config, _store, _localizer, _connection, api, _keyScopes, _log, Save, () => Localizer.Nearest(_pluginInterface.UiLanguage),
+            CollectionOffered,
+            () => { if (CollectionActive() && !_collectionSync.FullSyncedWithin(CollectionFullPause)) { _collectionSync.Request(CollectionTrigger.Full); } },
+            () => _collectionSync.FullSyncedWithin(CollectionFullPause),
+            AchievementsNeedWindow,
+            () => _features.RefreshAsync(_shutdown.Token));
+        _bisTooltip = new BisTooltip(_config, _localizer, gameGui, _bisService, _gearSource, _obtainService, _worldActions, _holdingsService, _log,
+            itemId => GoalsOffered() ? GoalHints.For(_goalsService.Mine, itemId, _localizer) : [], _goalActions.MarkFor);
+        _gameTooltipBis = new GameTooltipBis(addonLifecycle, _config, _bisTooltip, _log);
         _windowSystem.AddWindow(_previewWindow);
         _windowSystem.AddWindow(_reviewWindow);
         _windowSystem.AddWindow(_imageWindow);
@@ -345,6 +519,12 @@ public sealed class Plugin : IDalamudPlugin
         _windowSystem.AddWindow(_calendarWindow);
         _windowSystem.AddWindow(_bisWindow);
         _windowSystem.AddWindow(_advisorWindow);
+        _windowSystem.AddWindow(_relicWindow);
+        _windowSystem.AddWindow(_goalsWindow);
+        _windowSystem.AddWindow(_goalQuantityWindow);
+        _consentWindow = new ConsentWindow(_config, _localizer, Save,
+            ReportsOffered, CollectionOffered);
+        _windowSystem.AddWindow(_consentWindow);
         _windowSystem.AddWindow(_logWindow);
         _windowSystem.AddWindow(_statusWindow);
         _windowSystem.AddWindow(_configWindow);
@@ -425,6 +605,7 @@ public sealed class Plugin : IDalamudPlugin
         _framework.Update -= OnFrameworkUpdate;
         _pluginInterface.UiBuilder.Draw -= _windowSystem.Draw;
         _pluginInterface.UiBuilder.Draw -= _bisTooltip.Draw;
+        _gameTooltipBis.Dispose();
         _pluginInterface.UiBuilder.OpenConfigUi -= OpenConfig;
         _pluginInterface.UiBuilder.OpenMainUi -= OpenStatus;
         _pluginInterface.LanguageChanged -= OnHostLanguageChanged;
@@ -439,7 +620,21 @@ public sealed class Plugin : IDalamudPlugin
         _sync.Dispose();
         _review.Dispose();
         _inventorySync.SyncCompleted -= OnInventoryCompleted;
+        _currencySync.Completed -= OnCurrencyCompleted;
         _inventorySync.Dispose();
+        _currencySync.Dispose();
+        _unlockState.Unlock -= OnUnlocked;
+        _unlockSync.Dispose();
+        _collectionSync.Dispose();
+        _chatGui.LogMessage -= OnLogMessage;
+        _achievementSync.Dispose();
+        _relicWindow.Dispose();
+        _goalMenu.Dispose();
+        _goalActions.Dispose();
+        _goalsWindow.Dispose();
+        _teamsWindow.Dispose();
+        _dropWatcher.Dispose();
+        _worldWatcher.Dispose();
         _weeklySource.HiddenRefreshCompleted -= OnHiddenRefreshCompleted;
         _weeklySource.ContentsRefreshCompleted -= OnHiddenRefreshCompleted;
         _weeklySync.SyncCompleted -= OnWeeklyCompleted;
@@ -449,6 +644,7 @@ public sealed class Plugin : IDalamudPlugin
         _imageWindow.Dispose();
         _chatGui.RemoveChatLinkHandler();
         _characterDirectory.Changed -= OnCharacterDirectoryChanged;
+        _features.Changed -= OnFeaturesChanged;
         _configWindow.Dispose();
         _httpClient.Dispose();
         _shutdown.Dispose();
@@ -476,6 +672,60 @@ public sealed class Plugin : IDalamudPlugin
     private void OpenBis() => _bisWindow.IsOpen = true;
 
     private void OpenAdvisor() => _advisorWindow.IsOpen = true;
+
+    private void OpenRelics() => _relicWindow.IsOpen = true;
+
+    private void OpenGoals() => _goalsWindow.IsOpen = true;
+
+    /// <summary>How long after a full sync of the collection the button stays grey and turning it on sends nothing new.</summary>
+    private static readonly TimeSpan CollectionFullPause = TimeSpan.FromMinutes(5);
+
+    private void OnGoalsChanged() => _goalsChangedPending = true;
+
+    /// <summary>Gil and the currencies of the currency sync: no goal of a team (<c>contract-team-goals.md</c>).</summary>
+    private bool IsCurrency(uint itemId) => itemId == 1 || _trackedItems.Currencies.Contains((int)itemId);
+
+    /// <summary>
+    /// Whether an item is collected in numbers (it stacks, unlocks nothing and is not unique), so a goal of the team
+    /// on it has a quantity. Read from the game data once per item and kept; UI thread only.
+    /// </summary>
+    private bool CountedInNumbers(uint itemId)
+    {
+        if (_countedInNumbers.TryGetValue(itemId, out var counted))
+        {
+            return counted;
+        }
+
+        try
+        {
+            counted = _dataManager.GetExcelSheet<Lumina.Excel.Sheets.Item>().TryGetRow(itemId, out var row)
+                && TeamGoalRules.CountedInNumbers(_unlockState.IsItemUnlockable(row), row.StackSize, row.IsUnique);
+        }
+        catch (Exception ex)
+        {
+            _log.Error($"Item facts failed: {ex.GetType().Name}.");
+            counted = false;
+        }
+
+        _countedInNumbers[itemId] = counted;
+        return counted;
+    }
+
+    /// <summary>The server ids of the characters this machine has seen as the player's, to tell own characters in a team's goals.</summary>
+    private IReadOnlySet<long> OwnCharacterIds() =>
+        _characterDirectory.Snapshot().Values
+            .Select(id => long.TryParse(id, System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out var value) ? value : 0)
+            .Where(id => id > 0)
+            .ToHashSet();
+
+    /// <summary>A goal's costs are often currencies (MGP, tomestones, gil): stored ones make the goals read again.</summary>
+    private void OnCurrencyCompleted(CurrencyReport report)
+    {
+        if (report.Outcome == CurrencyOutcome.Sent)
+        {
+            _goalsService.Invalidate();
+        }
+    }
 
     /// <summary>
     /// The server's numeric character id for a <c>cid_hash</c>, which personal per-character endpoints
@@ -1134,7 +1384,8 @@ public sealed class Plugin : IDalamudPlugin
     /// — untouched, so a scan never mistakes a failed read for "there are none".
     /// </summary>
     /// <param name="thenSyncInventory">Run the deferred character sync once the list is in.</param>
-    private void RefreshTrackedItems(bool thenSyncInventory = false)
+    /// <param name="syncTrigger">What the deferred sync counts as.</param>
+    private void RefreshTrackedItems(bool thenSyncInventory = false, InventoryTrigger syncTrigger = InventoryTrigger.Login)
     {
         if (!_config.Enabled || !_store.HasKey)
         {
@@ -1159,16 +1410,29 @@ public sealed class Plugin : IDalamudPlugin
                     // The active tier's classified groups drive the advisor's stock view; absent on an
                     // older server, which just leaves that view empty.
                     _trackedItems.SetGroups(result.Value.Groups);
-                    _log.Info($"Tracked items updated: {ids.Count} id(s), {_trackedItems.Groups.Count} group(s).");
+
+                    // Server 1.5 adds the currency ids to the same answer; an older server sends none.
+                    _trackedItems.SetCurrencies(result.Value.Currencies);
+
+                    // And the goal items that unlock something to learn (goals); the list is the account's.
+                    _trackedItems.SetUnlocks(result.Value.Unlocks);
+                    _trackedKey = key;
+                    _log.Info($"Tracked items updated: {ids.Count} id(s), {_trackedItems.Groups.Count} group(s), {_trackedItems.Unlocks.Count} goal unlock(s).");
 
                     if (thenSyncInventory)
                     {
-                        _inventorySync.RequestCharacterSync(InventoryTrigger.Login);
+                        _inventorySync.RequestCharacterSync(syncTrigger);
                     }
                 }
                 else
                 {
                     _log.Info($"Tracked-items fetch failed: {result.Error?.Kind}. Keeping the previous list.");
+
+                    // A list read before still serves: the sync the player asked for goes ahead with it.
+                    if (thenSyncInventory && _trackedItems.IsLoaded)
+                    {
+                        _inventorySync.RequestCharacterSync(syncTrigger);
+                    }
                 }
             }
             catch (Exception ex)
@@ -1199,6 +1463,14 @@ public sealed class Plugin : IDalamudPlugin
             Chat(_localizer.Get(LocKeys.InventorySaddlebagClosed));
         }
 
+        // A sync the player asks for reads the list first: it holds the items of the account's goals, and a
+        // goal just made on the website should count at once, not from the next login.
+        if (trigger == InventoryTrigger.Manual)
+        {
+            RefreshTrackedItems(thenSyncInventory: true, syncTrigger: trigger);
+            return;
+        }
+
         if (_trackedItems.IsLoaded)
         {
             _inventorySync.RequestCharacterSync(trigger);
@@ -1207,6 +1479,225 @@ public sealed class Plugin : IDalamudPlugin
 
         _log.Info("Inventory sync deferred: the tracked-items list has not loaded yet.");
         RefreshTrackedItems(thenSyncInventory: true);
+    }
+
+    /// <summary>Whether the server takes either kind of report, so the one switch for both is worth asking about.</summary>
+    /// <summary>
+    /// The server changed what it offers, which is what a deploy looks like. A 409 seen during the deploy
+    /// would otherwise keep the reports silent for a day although the server lists them again; the rate
+    /// limit's wait is left alone. Runs on the read's thread: both calls only touch locked or simple state.
+    /// </summary>
+    private void OnFeaturesChanged()
+    {
+        if (_features.Has(FeatureNames.DropReports))
+        {
+            _dropUploader.ReopenAfterServerChange();
+        }
+
+        if (_features.Has(FeatureNames.WorldReports))
+        {
+            _worldUploader.ReopenAfterServerChange();
+            _worldWanted.LookAgainAfterServerChange();
+        }
+    }
+
+    private bool ReportsOffered() => _features.Has(FeatureNames.DropReports) || _features.Has(FeatureNames.WorldReports);
+
+    /// <summary>
+    /// Whether drops may be collected now: the setting, the terms, a key, a server that takes them, and no
+    /// closed intake or limit holding the sends (a closed intake means keep nothing).
+    /// </summary>
+    private bool DropsActive() =>
+        _config is { Enabled: true, TosAccepted: true, ShareReports: true } && _store.HasKey &&
+        _features.Has(FeatureNames.DropReports) && !_dropUploader.IsHolding;
+
+    /// <summary>The setting, the terms, a key and a server that takes spot reports.</summary>
+    private bool WorldReportsAllowed() =>
+        _config is { Enabled: true, TosAccepted: true, ShareReports: true } && _store.HasKey && _features.Has(FeatureNames.WorldReports);
+
+    /// <summary>Whether spots may be collected now: allowed, and no closed intake or limit holding the sends.</summary>
+    private bool WorldActive() => WorldReportsAllowed() && !_worldUploader.IsHolding && !_worldWanted.IntakeClosed;
+
+    /// <summary>
+    /// Shows the dialog of 1.3.0 once: after the terms are accepted and a key is connected, on a server that
+    /// takes at least one of the two reports, while a character is logged in so the player sees it.
+    /// </summary>
+    private void AskConsentOnce()
+    {
+        // Only in a quiet moment: a window that pops up in a duty or a cutscene is closed unseen, and the
+        // question would be spent without the player having read it.
+        if (_config.ReportConsentAsked || _consentWindow.IsOpen || !CanInterrupt() ||
+            _config is not { Enabled: true, TosAccepted: true } || !_store.HasKey ||
+            !(_features.Has(FeatureNames.DropReports) || _features.Has(FeatureNames.WorldReports)))
+        {
+            return;
+        }
+
+        _consentWindow.Ask();
+    }
+
+    /// <summary>The game version as the report contracts take it: at most 32 characters.</summary>
+    private static string ClipVersion(string version) => version.Length <= 32 ? version : version[..32];
+
+    /// <summary>
+    /// Whether this server takes the currency sync: <c>currency-sync</c> in its features, or a
+    /// <c>currencies</c> list in the tracked items. Either one is a 1.5 server, as the contract says.
+    /// </summary>
+    private bool CurrencySyncOffered() =>
+        _features.Has(FeatureNames.CurrencySync) || _trackedItems.ServerListsCurrencies;
+
+    /// <summary>
+    /// Asks the unlock report for an attempt (goals, server 1.5). It runs with the inventory sync and has no
+    /// switch of its own, as the contract asks; a change the game reports follows the "when" switches like
+    /// the currency sync's look for a change.
+    /// </summary>
+    /// <param name="trigger">What asked.</param>
+    private void RequestUnlockSync(UnlockTrigger trigger)
+    {
+        // The collection holds the goals' items too; with it on, the goals mode is not used.
+        if (_config is not { Enabled: true, TosAccepted: true, SyncInventory: true } || !_store.HasKey ||
+            !_features.Has(FeatureNames.Goals) || !CurrentCharacterAllowed() || CollectionActive())
+        {
+            return;
+        }
+
+        if (trigger == UnlockTrigger.Change && !(_config.PushOnLogin || _config.AutoPush || _config.PushOnGearsetChange))
+        {
+            return;
+        }
+
+        _unlockSync.Request(trigger);
+    }
+
+    /// <summary>The game reports something learned: a goal's mount, minion, roll or card may be among it.</summary>
+    private void OnUnlocked(Lumina.Excel.RowRef rowRef)
+    {
+        if (CollectionActive())
+        {
+            // Like the goals mode's change, a send nobody asked for at that moment: only with an automatic switch.
+            // Without one, the minute's look sends it all the same; the log says which way it went.
+            var automatic = _config.PushOnLogin || _config.AutoPush || _config.PushOnGearsetChange;
+            _log.Info($"Unlock reported by the game: {rowRef.RowType?.Name} {rowRef.RowId}{(automatic ? ", sending the change" : ", the minute's look sends it")}.");
+            if (automatic)
+            {
+                _collectionSync.Request(CollectionTrigger.Change);
+            }
+
+            return;
+        }
+
+        if (_trackedItems.Unlocks.Count > 0)
+        {
+            RequestUnlockSync(UnlockTrigger.Change);
+        }
+    }
+
+    /// <summary>
+    /// Whether achievements and job levels are reported now (server 1.5, <c>achievements</c>). They go with the
+    /// gear sync, as the contract asks: no switch of their own, and the sync turned off stops them.
+    /// </summary>
+    private bool AchievementsActive() =>
+        _config is { Enabled: true, TosAccepted: true } && _store.HasKey && _features.Has(FeatureNames.Achievements) && CurrentCharacterAllowed();
+
+    /// <summary>
+    /// Asks the achievement report for an attempt. A look or an earned achievement is a send nobody asked for at
+    /// that moment, so like the currency look it follows the "when" switches; after a gear sync it always may.
+    /// </summary>
+    /// <param name="trigger">What asked.</param>
+    private void RequestAchievementSync(AchievementTrigger trigger)
+    {
+        if (!AchievementsActive())
+        {
+            return;
+        }
+
+        if (trigger != AchievementTrigger.AfterGearSync && !(_config.PushOnLogin || _config.AutoPush || _config.PushOnGearsetChange))
+        {
+            return;
+        }
+
+        _achievementSync.Request(trigger);
+    }
+
+    /// <summary>The settings' hint: on, and the game's full list has never gone up for the logged-in character.</summary>
+    private bool AchievementsNeedWindow() =>
+        AchievementsActive() && _currentCidHash is { Length: > 0 } cid && _achievementSync.NeedsWindow(cid);
+
+    /// <summary>
+    /// The game's log line "… earned the achievement …" (<see cref="AchievementLogMessageId"/>). Only the
+    /// logged-in character's own counts: the same line names party members who earn one. Its first number is
+    /// the achievement; the report keeps it with today's day.
+    /// </summary>
+    private void OnLogMessage(Dalamud.Game.Chat.ILogMessage message)
+    {
+        try
+        {
+            if (message.LogMessageId != AchievementLogMessageId || !AchievementsActive())
+            {
+                return;
+            }
+
+            var source = message.SourceEntity;
+            var own = source is null ||
+                (source.IsPlayer && string.Equals(source.Name.ExtractText(), _playerState.CharacterName, StringComparison.Ordinal) &&
+                 source.HomeWorldId == _playerState.HomeWorld.RowId);
+            if (!own)
+            {
+                return;
+            }
+
+            var id = message.TryGetIntParameter(0, out var number) && number > 0 ? number : 0;
+            _log.Info(id > 0 ? $"Achievement earned: {id}." : "Achievement earned (the log line named no id).");
+            _achievementSync.NoteEarned(id);
+            RequestAchievementSync(AchievementTrigger.Earned);
+        }
+        catch (Exception ex)
+        {
+            _log.Error($"Reading the achievement log line failed: {ex.GetType().Name}.");
+        }
+    }
+
+    /// <summary>Whether the server takes the collection: the goals and <c>unlock-collection</c>.</summary>
+    private bool CollectionOffered() => _features.Has(FeatureNames.Goals) && _features.Has(FeatureNames.UnlockCollection);
+
+    /// <summary>The goals view (server 1.5, <c>goals-progress</c>): connected, the terms accepted, and the server reads goals for a key.</summary>
+    private bool GoalsOffered() =>
+        _config is { Enabled: true, TosAccepted: true } && _store.HasKey && _features.Has(FeatureNames.GoalsProgress);
+
+    /// <summary>Adding and removing a goal from the game (<c>goals-from-plugin</c>), on top of reading them.</summary>
+    private bool GoalsWriteOffered() => GoalsOffered() && _features.Has(FeatureNames.GoalsFromPlugin);
+
+    /// <summary>The language the goals are read in: the plugin's own.</summary>
+    private string GoalsLanguage() => _localizer.Language == Localizer.German ? Localizer.German : Localizer.English;
+
+    /// <summary>Whether the collection is reported now: its own consent, the terms, a key, a server that takes it.</summary>
+    private bool CollectionActive() =>
+        _config is { Enabled: true, TosAccepted: true, ReportCollection: true } && _store.HasKey && CollectionOffered() && CurrentCharacterAllowed();
+
+    /// <summary>
+    /// Asks the currency sync for an attempt, gated like the other transfers plus its own switch.
+    /// </summary>
+    /// <param name="trigger">What asked.</param>
+    /// <remarks>
+    /// A look for a change is a send nobody asked for at that moment, so it follows the "when" switches like
+    /// the inventory does at login: with every automatic switch off, the counts go up only after a sync the
+    /// player started.
+    /// </remarks>
+    private void RequestCurrencySync(CurrencyTrigger trigger)
+    {
+        if (!_config.Enabled || !_config.TosAccepted || !_config.SyncCurrencies || !_store.HasKey ||
+            !CurrencySyncOffered() || !CurrentCharacterAllowed())
+        {
+            return;
+        }
+
+        if (trigger == CurrencyTrigger.Change &&
+            !(_config.PushOnLogin || _config.AutoPush || _config.PushOnGearsetChange))
+        {
+            return;
+        }
+
+        _currencySync.Request(trigger);
     }
 
     /// <summary>
@@ -1219,6 +1710,14 @@ public sealed class Plugin : IDalamudPlugin
     private void PushTomeBalance(string trigger)
     {
         if (!_config.Enabled || !_config.TosAccepted || !_store.HasKey || !CurrentCharacterAllowed())
+        {
+            return;
+        }
+
+        // The currencies switch covers this count too: off means no tomestone count leaves. On a
+        // 1.5 server the currency sync carries the capped tomestone and sets the balance itself, so this call
+        // is not made there at all.
+        if (!_config.SyncCurrencies || CurrencySyncOffered())
         {
             return;
         }
@@ -1321,6 +1820,12 @@ public sealed class Plugin : IDalamudPlugin
         {
             _lastTomeBalance.Clear();
         }
+
+        _currencySync.StartSession();
+        _unlockSync.StartSession();
+        _collectionSync.StartSession();
+        _achievementSync.StartSession();
+        _inventorySource.StartSession();
         _log.Info("New game session (logged in).");
 
         RecordCurrentCharacter();
@@ -1418,6 +1923,126 @@ public sealed class Plugin : IDalamudPlugin
             UpdateDtr();
         }
 
+        // The features list is short-lived on purpose (a server gains features while the plugin runs); this
+        // only asks the server when the held list has gone stale or the address changed.
+        if (now >= _nextFeaturesTicks)
+        {
+            _nextFeaturesTicks = now + 60_000;
+            _ = _features.RefreshIfStaleAsync(_shutdown.Token);
+        }
+
+        // The currency sync's look for a change: the purse is read and compared with what the server last
+        // took, so the network is only used for a real change, at most once every five minutes.
+        if (now >= _nextCurrencyTicks)
+        {
+            _nextCurrencyTicks = now + 60_000;
+            RequestCurrencySync(CurrencyTrigger.Change);
+
+            // The achievements' look: a new day, the list just loaded, a level-up or one earned; the service
+            // reports only when one of these is there, at most once every five minutes.
+            RequestAchievementSync(AchievementTrigger.Look);
+
+            // What waits in the teams, for the count on the Teams entry: once a minute, as the site asks.
+            if (_config.SyncTeams && _store.HasKey && _features.Has(FeatureNames.TeamAvailability))
+            {
+                _ = _waiting.RefreshIfDueAsync(_shutdown.Token);
+            }
+            else
+            {
+                _waiting.Clear();
+            }
+
+            // Drop reports: sent every few minutes while on; turning the setting off drops what was kept.
+            if (_config.ShareReports)
+            {
+                if (DropsActive() || _dropUploader.PendingCount > 0)
+                {
+                    _ = _dropUploader.SendIfDueAsync(force: false, _shutdown.Token);
+                }
+            }
+            else
+            {
+                _dropUploader.Clear();
+            }
+
+            // Spot reports: the wanted list at most once a day while on; off forgets the list and the spots.
+            if (_config.ShareReports)
+            {
+                if (WorldReportsAllowed())
+                {
+                    _ = _worldWanted.RefreshIfDueAsync(_shutdown.Token);
+                }
+
+                if (WorldActive() || _worldUploader.PendingCount > 0)
+                {
+                    _ = _worldUploader.SendIfDueAsync(force: false, _shutdown.Token);
+                }
+            }
+            else if (_worldWanted.Current is not null || _worldWanted.IntakeClosed || _worldUploader.PendingCount > 0)
+            {
+                _worldUploader.Clear();
+                _worldWanted.Forget();
+                _worldSpotter.SetWanted(null);
+                _config.WorldWanted = null;
+                _config.WorldWantedReadUtc = null;
+                Save();
+            }
+
+            AskConsentOnce();
+
+            // The collection: its once-a-session look while on. Turned off, only this machine forgets its records
+            // (so turning it on again starts with a first sync); what was reported stays on the server.
+            if (CollectionActive())
+            {
+                _collectionSync.Request(CollectionTrigger.Check);
+            }
+            else
+            {
+                if (!_config.ReportCollection && _config.CollectionRecords.Count > 0)
+                {
+                    _collectionSync.ForgetLocalState();
+                }
+
+                // The goals mode looks every minute too: the game does not report what was learned (seen in the game
+                // on 2026-11-28), and the service sends only a result other than the one the server last took.
+                if (_trackedItems.Unlocks.Count > 0)
+                {
+                    RequestUnlockSync(UnlockTrigger.Change);
+                }
+            }
+
+            // The tracked list belongs to the account behind the key (its goals): another key reads it again.
+            if (_trackedKey is not null && _store.HasKey && !string.Equals(_trackedKey, _store.ApiKey, StringComparison.Ordinal))
+            {
+                _trackedKey = null;
+                RefreshTrackedItems();
+
+                // A new pairing: every character gets a first full sync of its collection again.
+                _collectionSync.ForgetLocalState();
+
+                // And reports every achievement again, as the contract asks after pairing.
+                _achievementSync.ForgetLocalState();
+
+                // The goals are the account's too.
+                _goalsService.Forget();
+            }
+
+            // The context menu and the tooltip decide from the goals last read, never per right-click or hover: keep
+            // them read for the logged-in character. Only a reason to read (none yet, a sync, another character) asks.
+            if (GoalsOffered() && _currentCidHash is { Length: > 0 } goalsCid
+                && _goalsService.NeedsRead(GoalsLanguage(), goalsCid) && !_goalsService.Loading)
+            {
+                var goalsLanguage = GoalsLanguage();
+                _ = _goalsService.RefreshAsync(goalsLanguage, goalsCid, _shutdown.Token);
+            }
+        }
+
+        // Self-throttled to once a second, and a no-op outside a watched duty.
+        _dropWatcher.Tick();
+
+        // Self-throttled to every two seconds, and a no-op while the spot reports are off.
+        _worldWatcher.Tick();
+
         if (now >= _nextCharRecordTicks)
         {
             _nextCharRecordTicks = now + 30_000;
@@ -1487,6 +2112,14 @@ public sealed class Plugin : IDalamudPlugin
             if (_config.SyncRetainers)
             {
                 DetectOpenRetainer(now);
+            }
+
+            DetectStorageClosed(now);
+
+            if (_goalsChangedPending)
+            {
+                _goalsChangedPending = false;
+                RefreshTrackedItems(thenSyncInventory: true, syncTrigger: InventoryTrigger.Shop);
             }
         }
 
@@ -1558,10 +2191,118 @@ public sealed class Plugin : IDalamudPlugin
     }
 
     /// <summary>
+    /// Sends the inventory once the glamour dresser or the armoire closes. Like a retainer's bags, both read as
+    /// empty until the player has opened them at an inn, so the visit is the moment their contents can go up,
+    /// and closing is the moment that catches whatever was moved in or out. Behind the inventory switch only,
+    /// not the timing switches, as for the retainers: there is no other moment to read them.
+    /// </summary>
+    /// <param name="now">The framework tick count.</param>
+    private void DetectStorageClosed(long now)
+    {
+        if (now < _nextStorageCheckTicks)
+        {
+            return;
+        }
+
+        _nextStorageCheckTicks = now + 1_000;
+        var dresser = AddonVisible("MiragePrismPrismBox");
+        var armoire = AddonVisible("CabinetWithdraw") || AddonVisible("Cabinet");
+
+        // An open window is proof the player looked inside, so an empty one may now be sent as empty.
+        if (dresser)
+        {
+            _inventorySource.NoteDresserOpened();
+        }
+
+        if (armoire)
+        {
+            _inventorySource.NoteArmoireOpened();
+        }
+
+        // Each window on its own, so closing one while the other is still open counts as well, and the log
+        // names which one it was.
+        var closed = new List<string>(2);
+        if (_dresserOpen && !dresser)
+        {
+            closed.Add("glamour dresser");
+        }
+
+        if (_armoireOpen && !armoire)
+        {
+            closed.Add("armoire");
+        }
+
+        _dresserOpen = dresser;
+        _armoireOpen = armoire;
+
+        _openShop = DetectShopClosed(now, _openShop);
+        if (closed.Count > 0)
+        {
+            _log.Info($"{string.Join(" and ", closed)} closed: syncing the inventory.");
+            RequestCharacterInventorySync(InventoryTrigger.Storage);
+        }
+    }
+
+    /// <summary>
+    /// A shop or an exchange closed: what was bought, traded or handed in changed the bags and the purse, and a
+    /// goal's progress counts both. Both syncs send only what changed, so a look into a shop costs nothing.
+    /// Several shops in a row make one sync: the next at most a minute later.
+    /// </summary>
+    /// <returns>The shop window open now, or <see langword="null"/>.</returns>
+    private string? DetectShopClosed(long now, string? wasOpen)
+    {
+        var shop = ShopWindows.FirstOrDefault(AddonVisible);
+        if (shop is not null)
+        {
+            return shop;
+        }
+
+        if (wasOpen is not null)
+        {
+            _shopSyncPending = true;
+            _shopClosedName = wasOpen;
+        }
+
+        if (_shopSyncPending && now >= _nextShopSyncTicks)
+        {
+            _shopSyncPending = false;
+            _nextShopSyncTicks = now + 60_000;
+            _log.Info($"shop ({_shopClosedName}) closed: syncing the inventory and the currencies.");
+            RequestCharacterInventorySync(InventoryTrigger.Shop);
+            RequestCurrencySync(CurrencyTrigger.AfterInventorySync);
+        }
+
+        return null;
+    }
+
+    /// <summary>
+    /// The game's shop and exchange windows: gil shops, currency and item exchanges (tomestones, MGP, totems,
+    /// scrips, seals), the Grand Company, collectables, the marketboard and NPC hand-ins.
+    /// </summary>
+    private static readonly string[] ShopWindows =
+    [
+        "Shop", "ShopExchangeCurrency", "ShopExchangeItem", "ShopExchangeCoin", "InclusionShop", "FreeShop",
+        "GrandCompanyExchange", "SkyIslandExchange", "CollectablesShop", "TripleTriadCoinExchange", "ItemSearch",
+        "Request",
+    ];
+
+    private bool AddonVisible(string name)
+    {
+        var addon = _gameGui.GetAddonByName(name, 1);
+        return !addon.IsNull && addon.IsVisible;
+    }
+
+    /// <summary>
     /// Polls (cheaply, on the framework thread) for an open retainer whose bag is loaded and uploads
     /// its <c>retainer:&lt;id&gt;</c> scope once per visit; resets when the retainer is closed so the
     /// next visit re-scans (and reconciles anything sold there).
     /// </summary>
+    /// <remarks>
+    /// The visit is told by the bell, not by what reads: the game keeps the last retainer's bags and id after
+    /// the player left it, so reading alone never saw the visit end, and opening the same retainer again sent
+    /// nothing. Away from the bell, or back at its list between two retainers, nothing is read and the next
+    /// retainer chosen is a new visit.
+    /// </remarks>
     private void DetectOpenRetainer(long now)
     {
         if (now < _nextRetainerCheckTicks)
@@ -1570,6 +2311,12 @@ public sealed class Plugin : IDalamudPlugin
         }
 
         _nextRetainerCheckTicks = now + 2_000;
+
+        if (!_condition[ConditionFlag.OccupiedSummoningBell] || AddonVisible("RetainerList"))
+        {
+            _lastRetainerScope = null;
+            return;
+        }
 
         var data = _inventorySource.TryReadActiveRetainer();
         if (data is null || data.Scopes.Count == 0)
@@ -1676,6 +2423,19 @@ public sealed class Plugin : IDalamudPlugin
 
         if (report.Outcome == PushOutcome.Sent)
         {
+            // A gear sync went through, which is also what a currency 404 waits for.
+            RequestCurrencySync(CurrencyTrigger.AfterGearSync);
+            RequestUnlockSync(UnlockTrigger.AfterGearSync);
+            RequestAchievementSync(AchievementTrigger.AfterGearSync);
+            if (CollectionActive())
+            {
+                _collectionSync.Request(CollectionTrigger.AfterGearSync);
+            }
+
+            // A gearset counts toward a relic, so the relic view reads again when it is next drawn.
+            _relicService.Invalidate();
+            _goalsService.Invalidate();
+
             // The push just said what is open. Where that disagrees with what the review service is
             // holding, the service is holding a state that is over, and the badge in the menu is drawn
             // from it.
@@ -1756,6 +2516,10 @@ public sealed class Plugin : IDalamudPlugin
         {
             _holdingsService.Invalidate();
             _advisorService.InvalidateOptions();
+            _relicService.Invalidate();
+            _goalsService.Invalidate();
+            RequestCurrencySync(CurrencyTrigger.AfterInventorySync);
+            RequestUnlockSync(UnlockTrigger.AfterInventorySync);
         }
 
         // Piggy-back the capped-tomestone balance on the inventory sync (we just read the game anyway),
@@ -1787,7 +2551,7 @@ public sealed class Plugin : IDalamudPlugin
     /// <summary>Maps an inventory report to a user message, or <see langword="null"/> to stay quiet.</summary>
     private string? InventoryMessage(InventoryReport report) => report.Outcome switch
     {
-        InventoryOutcome.Sent => _localizer.Get(LocKeys.InventorySuccess, report.ItemCount ?? 0, report.ScopeCount ?? 0),
+        InventoryOutcome.Sent => _localizer.Get(report.ItemCount == 1 ? LocKeys.InventorySuccessOne : LocKeys.InventorySuccess, report.ItemCount ?? 0),
         InventoryOutcome.Failed => InventoryErrorMessage(report.ErrorKind),
         _ => null, // skipped/unchanged/throttled/backoff/not-connected/not-logged-in: no noise
     };
@@ -1918,7 +2682,7 @@ public sealed class Plugin : IDalamudPlugin
     /// <summary>Maps a weekly report to a user message, or <see langword="null"/> to stay quiet.</summary>
     private string? WeeklyMessage(WeeklyReport report) => report.Outcome switch
     {
-        WeeklyOutcome.Sent => _localizer.Get(LocKeys.WeeklySuccess, report.FieldCount ?? 0),
+        WeeklyOutcome.Sent => _localizer.Get(report.FieldCount == 1 ? LocKeys.WeeklySuccessOne : LocKeys.WeeklySuccess, report.FieldCount ?? 0),
         WeeklyOutcome.Failed => WeeklyErrorMessage(report.ErrorKind),
         _ => null, // skipped/unchanged/backoff/not-connected/not-logged-in/not-resolved/nothing: no noise
     };

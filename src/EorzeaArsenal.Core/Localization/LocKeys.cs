@@ -121,6 +121,21 @@ public static class LocKeys
     /// <summary>Push success (arg: gearset count).</summary>
     public const string PushSuccess = "push.success";
 
+    /// <summary>The singular of <see cref="PushSuccess"/>.</summary>
+    public const string PushSuccessOne = "push.success.one";
+
+    /// <summary>Last result in the menu: nothing changed since the last push.</summary>
+    public const string PushSkippedUnchanged = "push.skipped.unchanged";
+
+    /// <summary>Last result in the menu: an automatic push waits a moment.</summary>
+    public const string PushSkippedThrottled = "push.skipped.throttled";
+
+    /// <summary>Last result in the menu: the server asked for a pause.</summary>
+    public const string PushSkippedBackoff = "push.skipped.backoff";
+
+    /// <summary>Last result in the menu: held back while the reconciliation is open.</summary>
+    public const string PushSkippedReviewOpen = "push.skipped.reviewopen";
+
     /// <summary>"Not connected" push message.</summary>
     public const string PushNotConnected = "push.notconnected";
 
@@ -183,6 +198,9 @@ public static class LocKeys
     /// </summary>
     public const string StatusGearsetIdentityAmbiguous = "status.identity.ambiguous";
 
+    /// <summary>The singular of <see cref="StatusGearsetIdentityAmbiguous"/>.</summary>
+    public const string StatusGearsetIdentityAmbiguousOne = "status.identity.ambiguous.one";
+
     /// <summary>
     /// Warning that gearsets were recognised by their position alone (arg: count), because neither the
     /// name nor the gear matched a stored set. Deliberately separate from
@@ -190,6 +208,9 @@ public static class LocKeys
     /// does help is to check the pinned target before the next sync settles the mapping.
     /// </summary>
     public const string StatusGearsetIdentityPositional = "status.identity.positional";
+
+    /// <summary>The singular of <see cref="StatusGearsetIdentityPositional"/>.</summary>
+    public const string StatusGearsetIdentityPositionalOne = "status.identity.positional.one";
 
     /// <summary>
     /// One live gearset this side would not attribute, so its comparison stays empty. Measured locally,
@@ -237,6 +258,9 @@ public static class LocKeys
     /// <summary>Preview header (arg: count).</summary>
     public const string PreviewHeader = "preview.header";
 
+    /// <summary>The singular of <see cref="PreviewHeader"/>.</summary>
+    public const string PreviewHeaderOne = "preview.header.one";
+
     /// <summary>Preview empty/none message.</summary>
     public const string PreviewEmpty = "preview.empty";
 
@@ -257,11 +281,38 @@ public static class LocKeys
     /// <summary>Log verbosity label.</summary>
     public const string Verbosity = "config.verbosity";
 
+    /// <summary>Log detail: only what matters.</summary>
+    public const string VerbosityQuiet = "config.verbosity.quiet";
+
+    /// <summary>Log detail: the usual.</summary>
+    public const string VerbosityNormal = "config.verbosity.normal";
+
+    /// <summary>Log detail: everything, for finding a fault.</summary>
+    public const string VerbosityVerbose = "config.verbosity.verbose";
+
     /// <summary>Web app URL label.</summary>
     public const string WebAppUrlLabel = "config.webappurl.label";
 
     /// <summary>Web app URL hint.</summary>
     public const string WebAppUrlHint = "config.webappurl.hint";
+
+    /// <summary>The button that puts every setting back to its default.</summary>
+    public const string SettingsRestore = "config.restore";
+
+    /// <summary>What it does, under the button.</summary>
+    public const string SettingsRestoreHint = "config.restore.hint";
+
+    /// <summary>The question before it.</summary>
+    public const string SettingsRestoreAsk = "config.restore.ask";
+
+    /// <summary>The button that resets after the question.</summary>
+    public const string SettingsRestoreYes = "config.restore.yes";
+
+    /// <summary>The button that keeps everything.</summary>
+    public const string SettingsRestoreNo = "config.restore.no";
+
+    /// <summary>Shown after the reset.</summary>
+    public const string SettingsRestored = "config.restore.done";
 
     // Per-character opt-in
     /// <summary>Characters section header.</summary>
@@ -315,6 +366,21 @@ public static class LocKeys
 
     /// <summary>BiS hover-overlay toggle.</summary>
     public const string BisTooltipToggle = "config.bistooltip";
+
+    /// <summary>Settings: where the BiS information is shown.</summary>
+    public const string BisPlacement = "config.bisplacement";
+
+    /// <summary>BiS placement: the plugin's own window.</summary>
+    public const string BisPlacementOverlay = "config.bisplacement.overlay";
+
+    /// <summary>BiS placement: inside the game's tooltip.</summary>
+    public const string BisPlacementTooltip = "config.bisplacement.tooltip";
+
+    /// <summary>BiS placement: both.</summary>
+    public const string BisPlacementBoth = "config.bisplacement.both";
+
+    /// <summary>Settings: what each placement shows.</summary>
+    public const string BisPlacementHint = "config.bisplacement.hint";
 
     /// <summary>Config: show "how to get it" sourcing on BiS pieces.</summary>
     public const string BisShowSourcing = "config.bissourcing";
@@ -942,6 +1008,15 @@ public static class LocKeys
     /// <summary>Hint for the inventory opt-in.</summary>
     public const string SyncInventoryHint = "config.syncinventory.hint";
 
+    /// <summary>The same hint in the consent dialog, which has no switches above it to point to.</summary>
+    public const string ConsentInventoryHint = "consent.inventory.hint";
+
+    /// <summary>Switch: send the currencies the server lists (on by default).</summary>
+    public const string SyncCurrencies = "config.synccurrencies";
+
+    /// <summary>Hint for the currencies switch: what is sent.</summary>
+    public const string SyncCurrenciesHint = "config.synccurrencies.hint";
+
     /// <summary>Opt-in: also scan retainers when visited.</summary>
     public const string SyncRetainers = "config.syncretainers";
 
@@ -959,6 +1034,9 @@ public static class LocKeys
 
     /// <summary>Inventory upload success (args: item count, scope count).</summary>
     public const string InventorySuccess = "inventory.success";
+
+    /// <summary>The singular of <see cref="InventorySuccess"/>.</summary>
+    public const string InventorySuccessOne = "inventory.success.one";
 
     /// <summary>"Last inventory sync" label.</summary>
     public const string StatusLastInventory = "status.lastinventory";
@@ -981,6 +1059,9 @@ public static class LocKeys
 
     /// <summary>Weekly-checklist sync success (arg: merged field count).</summary>
     public const string WeeklySuccess = "weekly.success";
+
+    /// <summary>The singular of <see cref="WeeklySuccess"/>.</summary>
+    public const string WeeklySuccessOne = "weekly.success.one";
 
     /// <summary>"Last weekly sync" label.</summary>
     public const string StatusLastWeekly = "status.lastweekly";
@@ -1564,6 +1645,9 @@ public static class LocKeys
     /// <summary>Termine: show past occurrences ({0} = count).</summary>
     public const string TeamsShowPast = "teams.showpast";
 
+    /// <summary>The singular of <see cref="TeamsShowPast"/>.</summary>
+    public const string TeamsShowPastOne = "teams.showpast.one";
+
     /// <summary>Config: default job view.</summary>
     public const string TeamsDefaultJobLabel = "teams.defaultjob";
 
@@ -1599,6 +1683,45 @@ public static class LocKeys
 
     /// <summary>Absence: end-before-start error.</summary>
     public const string TeamsAbsenceRangeInvalid = "teams.absence.rangeinvalid";
+
+    /// <summary>Absence (server 1.5): the whole-day switch; off shows the two times.</summary>
+    public const string TeamsAbsenceWholeDay = "teams.absence.wholeday";
+
+    /// <summary>Absence (server 1.5): label of the level choice.</summary>
+    public const string TeamsAbsenceLevel = "teams.absence.level";
+
+    /// <summary>Absence level <c>x</c>: not there.</summary>
+    public const string TeamsAbsenceLevelAway = "teams.absence.level.away";
+
+    /// <summary>Absence level <c>2</c>: can.</summary>
+    public const string TeamsAbsenceLevelCan = "teams.absence.level.can";
+
+    /// <summary>Absence level <c>1</c>: if needed.</summary>
+    public const string TeamsAbsenceLevelIfNeeded = "teams.absence.level.ifneeded";
+
+    /// <summary>Absence: only "not there" takes a player out of events.</summary>
+    public const string TeamsAbsenceLevelHint = "teams.absence.level.hint";
+
+    /// <summary>Absence: a date outside yesterday to 400 days ahead.</summary>
+    public const string TeamsAbsenceOutOfWindow = "teams.absence.outofwindow";
+
+    /// <summary>Absence: only one time, or the same time twice.</summary>
+    public const string TeamsAbsenceTimesInvalid = "teams.absence.timesinvalid";
+
+    /// <summary>Absence list: an absence that holds for every team.</summary>
+    public const string TeamsAbsenceAllTeams = "teams.absence.allteams";
+
+    /// <summary>Absence list: the end of the hours lies on the next day.</summary>
+    public const string TeamsAbsenceNextDay = "teams.absence.nextday";
+
+    /// <summary>Events tab: the player's own absence covers this date.</summary>
+    public const string TeamsAwayHere = "teams.awayhere";
+
+    /// <summary>Events tab: why the status reads "no" there, and where to delete the absence.</summary>
+    public const string TeamsAwayHereHint = "teams.awayhere.hint";
+
+    /// <summary>Teams: too many entries in a short time (429).</summary>
+    public const string TeamsErrorRateLimited = "teams.error.ratelimited";
 
     /// <summary>Config: default phase selection.</summary>
     public const string TeamsDefaultPhasesLabel = "teams.defaultphases";
@@ -1800,8 +1923,14 @@ public static class LocKeys
     /// <summary>Advisor schedule: capped weeks still to save.</summary>
     public const string AdvisorWhenWeeks = "advisor.when.weeks";
 
+    /// <summary>The singular of <see cref="AdvisorWhenWeeks"/>.</summary>
+    public const string AdvisorWhenWeeksOne = "advisor.when.weeks.one";
+
     /// <summary>Advisor schedule: books still to collect.</summary>
     public const string AdvisorWhenBooks = "advisor.when.books";
+
+    /// <summary>The singular of <see cref="AdvisorWhenBooks"/>.</summary>
+    public const string AdvisorWhenBooksOne = "advisor.when.books.one";
 
     /// <summary>Advisor: the tomestone price of a step.</summary>
     public const string AdvisorCostTomes = "advisor.cost.tomes";
@@ -1817,6 +1946,9 @@ public static class LocKeys
 
     /// <summary>Advisor: slots are still open, but none of them is a step you can plan for.</summary>
     public const string AdvisorNoSteps = "advisor.nosteps";
+
+    /// <summary>The singular of <see cref="AdvisorNoSteps"/>.</summary>
+    public const string AdvisorNoStepsOne = "advisor.nosteps.one";
 
     /// <summary>Advisor: heading of the remaining material/book needs.</summary>
     public const string AdvisorNeeds = "advisor.needs";
@@ -1965,6 +2097,9 @@ public static class LocKeys
     /// <summary>BiS: roughly how many capped weeks that is.</summary>
     public const string BisNeedsWeeks = "bis.needs.weeks";
 
+    /// <summary>The singular of <see cref="BisNeedsWeeks"/>.</summary>
+    public const string BisNeedsWeeksOne = "bis.needs.weeks.one";
+
     /// <summary>BiS: the balance already covers the remaining purchases.</summary>
     public const string BisNeedsCovered = "bis.needs.covered";
 
@@ -1973,6 +2108,9 @@ public static class LocKeys
 
     /// <summary>BiS: slots are still open, but nothing is known about what they cost.</summary>
     public const string BisNeedsUnknown = "bis.needs.unknown";
+
+    /// <summary>The singular of <see cref="BisNeedsUnknown"/>.</summary>
+    public const string BisNeedsUnknownOne = "bis.needs.unknown.one";
 
     /// <summary>Config: purchase-advisor text size.</summary>
     public const string AdvisorScale = "advisor.scale";
@@ -2054,4 +2192,542 @@ public static class LocKeys
 
     /// <summary>Advisor: the key lacks the plans:read scope.</summary>
     public const string AdvisorScopeHint = "advisor.scopehint";
+
+    // Relics (server 1.5)
+    /// <summary>Menu entry: open the relic view.</summary>
+    public const string RelicOpen = "relic.open";
+
+    /// <summary>Relic view: the combat part.</summary>
+    public const string RelicCombat = "relic.combat";
+
+    /// <summary>Relic view: the crafting and gathering part.</summary>
+    public const string RelicCraft = "relic.craft";
+
+    /// <summary>Relic view: the one-line reminder about the glamour dresser and the armoire.</summary>
+    public const string RelicReminder = "relic.reminder";
+
+    /// <summary>Relic view: the inventory sync is off or never ran for this character.</summary>
+    public const string RelicInventoryOff = "relic.inventoryoff";
+
+    /// <summary>Relic view: loading.</summary>
+    public const string RelicLoading = "relic.loading";
+
+    /// <summary>Relic view: the read failed.</summary>
+    public const string RelicError = "relic.error";
+
+    /// <summary>Relic view: the account has no character.</summary>
+    public const string RelicNoCharacter = "relic.nocharacter";
+
+    /// <summary>Relic view: the series count, one job ({0} done of {1}).</summary>
+    public const string RelicSeriesCountOne = "relic.seriescount.one";
+
+    /// <summary>Relic view: the series count, several jobs ({0} done of {1}).</summary>
+    public const string RelicSeriesCountMany = "relic.seriescount.many";
+
+    /// <summary>Relic view: the label before the next stage's name.</summary>
+    public const string RelicNext = "relic.next";
+
+    /// <summary>Relic view: the job is done.</summary>
+    public const string RelicDone = "relic.done";
+
+    /// <summary>Relic view: tooltip of the next stage's name, which opens the job's row on the website.</summary>
+    public const string RelicWebsite = "relic.website";
+
+    /// <summary>Relic stage tooltip: held.</summary>
+    public const string RelicStageHeld = "relic.stage.held";
+
+    /// <summary>The heading of a stage's tooltip: {0} its number, {1} its name, {2} the item level.</summary>
+    public const string RelicStageHeading = "relic.stage.heading";
+
+    /// <summary>Relic stage tooltip: ticked by the player.</summary>
+    public const string RelicStageTicked = "relic.stage.ticked";
+
+    /// <summary>Relic stage tooltip: missing.</summary>
+    public const string RelicStageMissing = "relic.stage.missing";
+
+    /// <summary>Relic stage tooltip: a click ticks up to here.</summary>
+    public const string RelicTickHint = "relic.tickhint";
+
+    /// <summary>Relic stage tooltip: a click removes the player's tick.</summary>
+    public const string RelicUntickHint = "relic.untickhint";
+
+    /// <summary>Relic view: the key may not tick (characters:write missing).</summary>
+    public const string RelicScopeHint = "relic.scopehint";
+
+    /// <summary>Relic view: show only jobs not done yet.</summary>
+    public const string RelicOnlyOpen = "relic.onlyopen";
+
+    /// <summary>Relic legend: held.</summary>
+    public const string RelicLegendHeld = "relic.legend.held";
+
+    /// <summary>Relic legend: ticked by hand.</summary>
+    public const string RelicLegendTicked = "relic.legend.ticked";
+
+    /// <summary>Relic legend: missing.</summary>
+    public const string RelicLegendMissing = "relic.legend.missing";
+
+    /// <summary>Relic legend: what a click on a stage does.</summary>
+    public const string RelicLegendHint = "relic.legend.hint";
+
+    /// <summary>Teams window: the times tab.</summary>
+    public const string TeamsTabTimes = "teams.tab.times";
+
+    /// <summary>Times: heading of the open polls.</summary>
+    public const string TimesPolls = "times.polls";
+
+    /// <summary>Times: no open poll.</summary>
+    public const string TimesNoPolls = "times.nopolls";
+
+    /// <summary>Times: when a poll closes ({0}).</summary>
+    public const string TimesClosesAt = "times.closesat";
+
+    /// <summary>Times: answers so far ({0} of {1}).</summary>
+    public const string TimesAnswered = "times.answered";
+
+    /// <summary>Times: answer yes.</summary>
+    public const string TimesYes = "times.yes";
+
+    /// <summary>Times: answer maybe.</summary>
+    public const string TimesMaybe = "times.maybe";
+
+    /// <summary>Times: answer no.</summary>
+    public const string TimesNo = "times.no";
+
+    /// <summary>Times: a candidate's counts ({0} yes, {1} maybe, {2} no).</summary>
+    public const string TimesCounts = "times.counts";
+
+    /// <summary>Times: the best candidate.</summary>
+    public const string TimesBest = "times.best";
+
+    /// <summary>Times: fewer yes than the minimum.</summary>
+    public const string TimesBelowMin = "times.belowmin";
+
+    /// <summary>Times: the candidate became an event.</summary>
+    public const string TimesChosen = "times.chosen";
+
+    /// <summary>Times: the own times say can.</summary>
+    public const string TimesFitYes = "times.fit.yes";
+
+    /// <summary>Times: the own times say if needed.</summary>
+    public const string TimesFitMaybe = "times.fit.maybe";
+
+    /// <summary>Times: the own times say cannot.</summary>
+    public const string TimesFitNo = "times.fit.no";
+
+    /// <summary>Times: the week is still open.</summary>
+    public const string TimesFitUnclear = "times.fit.unclear";
+
+    /// <summary>Times: a weekly candidate suits some dates ({0} of {1}).</summary>
+    public const string TimesFitMixed = "times.fit.mixed";
+
+    /// <summary>Times: answer the rest from the own times.</summary>
+    public const string TimesAnswerFromTimes = "times.answerfromtimes";
+
+    /// <summary>Times: which plan holds for an open week ({0}).</summary>
+    public const string TimesOpenWeek = "times.openweek";
+
+    /// <summary>Times: open on the website.</summary>
+    public const string TimesWebsite = "times.website";
+
+    /// <summary>Times: a weekly candidate.</summary>
+    public const string TimesWeekly = "times.weekly";
+
+    /// <summary>Times: the first date of a weekly candidate ({0}).</summary>
+    public const string TimesFromDate = "times.fromdate";
+
+    /// <summary>Times: heading of the own times.</summary>
+    public const string TimesMine = "times.mine";
+
+    /// <summary>Times: this week's plan ({0}).</summary>
+    public const string TimesThisWeek = "times.thisweek";
+
+    /// <summary>Times: next week's plan ({0}).</summary>
+    public const string TimesNextWeek = "times.nextweek";
+
+    /// <summary>Times: the active plan holds ({0}).</summary>
+    public const string TimesGrundplan = "times.grundplan";
+
+    /// <summary>Times: no plan chosen for the week.</summary>
+    public const string TimesWeekOpen = "times.weekopen";
+
+    /// <summary>Times: no times entered.</summary>
+    public const string TimesNoTimes = "times.notimes";
+
+    /// <summary>Times: edit the times on the website.</summary>
+    public const string TimesEditOnSite = "times.editonsite";
+
+    /// <summary>Times: label of the plan buttons for next week.</summary>
+    public const string TimesSetWeek = "times.setweek";
+
+    /// <summary>Times: heading of the own absences.</summary>
+    public const string TimesMyAbsences = "times.myabsences";
+
+    /// <summary>Times: not tonight, every team.</summary>
+    public const string TimesNotTonight = "times.nottonight";
+
+    /// <summary>Times: not tonight, this team only.</summary>
+    public const string TimesNotTonightTeam = "times.nottonight.team";
+
+    /// <summary>Times: asks before "not tonight" goes out.</summary>
+    public const string TimesNotTonightConfirm = "times.nottonight.confirm";
+
+    /// <summary>Times: confirm "not tonight".</summary>
+    public const string TimesConfirm = "times.confirm";
+
+    /// <summary>Times: heading of the team's next event.</summary>
+    public const string TimesEvening = "times.evening";
+
+    /// <summary>Times: no event this week or next.</summary>
+    public const string TimesEveningNone = "times.evening.none";
+
+    /// <summary>Times: the core at the start ({0} can, {1} if needed, {2} open, {3} cannot, {4} size).</summary>
+    public const string TimesEveningCounts = "times.evening.counts";
+
+    /// <summary>Times: participants without times ({0} of {1}).</summary>
+    public const string TimesMissing = "times.missing";
+
+    /// <summary>Status menu: one item waits in the teams.</summary>
+    public const string StatusOpenItemsOne = "status.openitems.one";
+
+    /// <summary>Status menu: several items wait in the teams ({0}).</summary>
+    public const string StatusOpenItemsMany = "status.openitems.many";
+
+    /// <summary>Opt-in (server 1.5): one switch for the drop reports and the spot reports.</summary>
+    public const string ShareReports = "config.sharereports";
+
+    /// <summary>What the drop and spot reports send and what not.</summary>
+    public const string ShareReportsHint = "config.sharereports.hint";
+
+    /// <summary>Opt-in (server 1.5): report the whole collection.</summary>
+    public const string ReportCollection = "config.reportcollection";
+
+    /// <summary>What the collection reports and what turning it off does.</summary>
+    public const string ReportCollectionHint = "config.reportcollection.hint";
+
+    /// <summary>Button: send every kind of the collection in full.</summary>
+    public const string CollectionSyncAgain = "config.collection.syncagain";
+
+    /// <summary>Why the button is greyed after a full sync.</summary>
+    public const string CollectionSyncAgainWait = "config.collection.syncagain.wait";
+
+    /// <summary>Settings: the game holds the full list of achievements only after its window was opened once.</summary>
+    public const string AchievementsOpenWindow = "config.achievements.openwindow";
+
+    /// <summary>The goals view, in the menu and as its title.</summary>
+    public const string GoalOpen = "goals.open";
+
+    /// <summary>Heading of the open goals.</summary>
+    public const string GoalsOpenSection = "goals.section.open";
+
+    /// <summary>Heading of the done goals.</summary>
+    public const string GoalsDoneSection = "goals.section.done";
+
+    /// <summary>Heading of every open goal's costs together.</summary>
+    public const string GoalsPlanSection = "goals.section.plan";
+
+    /// <summary>No goals at all.</summary>
+    public const string GoalsNone = "goals.none";
+
+    /// <summary>Goals exist, none open.</summary>
+    public const string GoalsNoneOpen = "goals.none.open";
+
+    /// <summary>A read is running.</summary>
+    public const string GoalsLoading = "goals.loading";
+
+    /// <summary>No character logged in.</summary>
+    public const string GoalsNotLoggedIn = "goals.notloggedin";
+
+    /// <summary>A 404 on the read.</summary>
+    public const string GoalsNotSynced = "goals.notsynced";
+
+    /// <summary>Any other failed read.</summary>
+    public const string GoalsError = "goals.error";
+
+    /// <summary>The reminder at the top of the view.</summary>
+    public const string GoalsHint = "goals.hint";
+
+    /// <summary>Link to the goals page.</summary>
+    public const string GoalsOpenWeb = "goals.openweb";
+
+    /// <summary>What is still missing of a cost.</summary>
+    public const string GoalMissing = "goals.missing";
+
+    /// <summary>A cost that is fully held.</summary>
+    public const string GoalEnough = "goals.enough";
+
+    /// <summary>Held but not learned.</summary>
+    public const string GoalUnused = "goals.unused";
+
+    /// <summary>How many of a wanted quantity are held.</summary>
+    public const string GoalHeldOf = "goals.heldof";
+
+    /// <summary>Why a goal is done.</summary>
+    public const string GoalDoneHand = "goals.done.hand";
+
+    /// <summary>Why a goal is done.</summary>
+    public const string GoalDoneLearned = "goals.done.learned";
+
+    /// <summary>Why a goal is done.</summary>
+    public const string GoalDoneHeld = "goals.done.held";
+
+    /// <summary>Which goals a missing cost serves.</summary>
+    public const string GoalForGoals = "goals.forgoals";
+
+    /// <summary>The game's context menu of an item.</summary>
+    public const string GoalMenuAdd = "goals.menu.add";
+
+    /// <summary>The game's context menu of an item.</summary>
+    public const string GoalMenuRemove = "goals.menu.remove";
+
+    /// <summary>The context menu entry for a goal to collect an item to learn.</summary>
+    public const string GoalMenuCollect = "goals.menu.collect";
+
+    /// <summary>A goal to collect an item to learn.</summary>
+    public const string GoalPurposeCollect = "goals.purpose.collect";
+
+    /// <summary>The goals block's heading in an item's tooltip.</summary>
+    public const string GoalTooltipHeader = "goals.tooltip.header";
+
+    /// <summary>An item that is a goal, in its tooltip.</summary>
+    public const string GoalTooltipIsGoal = "goals.tooltip.isgoal";
+
+    /// <summary>An item whose goal is done, in its tooltip.</summary>
+    public const string GoalTooltipDone = "goals.tooltip.done";
+
+    /// <summary>An item an open goal costs, and which goals, in its tooltip.</summary>
+    public const string GoalTooltipNeededFor = "goals.tooltip.neededfor";
+
+    /// <summary>Chat note after adding.</summary>
+    public const string GoalAdded = "goals.added";
+
+    /// <summary>Chat note after removing.</summary>
+    public const string GoalRemoved = "goals.removed";
+
+    /// <summary>A 409 on adding.</summary>
+    public const string GoalConflict = "goals.conflict";
+
+    /// <summary>A 400 on adding.</summary>
+    public const string GoalUnknownItem = "goals.unknownitem";
+
+    /// <summary>A 404 on adding or removing.</summary>
+    public const string GoalNeedsSync = "goals.needssync";
+
+    /// <summary>A 429 on adding or removing.</summary>
+    public const string GoalBusy = "goals.busy";
+
+    /// <summary>Any other failure on adding or removing.</summary>
+    public const string GoalFailed = "goals.failed";
+
+    /// <summary>The team's shared goals tab.</summary>
+    public const string TeamsTabGoals = "teams.tab.goals";
+
+    /// <summary>No shared goals.</summary>
+    public const string TeamGoalsNone = "teams.goals.none";
+
+    /// <summary>The first way's costs of an item.</summary>
+    public const string TeamGoalCost = "teams.goals.cost";
+
+    /// <summary>The team's own goals, in its goals tab.</summary>
+    public const string TeamGoalsSection = "teams.teamgoals.section";
+
+    /// <summary>No goals of the team.</summary>
+    public const string TeamGoalsNoneSet = "teams.teamgoals.none";
+
+    /// <summary>The own goals members show the team.</summary>
+    public const string SharedGoalsSection = "teams.sharedgoals.section";
+
+    /// <summary>Characters still open of those that count.</summary>
+    public const string TeamGoalNeeded = "teams.teamgoals.needed";
+
+    /// <summary>The folded part of reached and closed goals.</summary>
+    public const string TeamGoalReachedSection = "teams.teamgoals.reachedsection";
+
+    /// <summary>A goal every counting character has.</summary>
+    public const string TeamGoalReached = "teams.teamgoals.reached";
+
+    /// <summary>A goal the team closed.</summary>
+    public const string TeamGoalClosed = "teams.teamgoals.closed";
+
+    /// <summary>A goal nobody counts for.</summary>
+    public const string TeamGoalNobody = "teams.teamgoals.nobody";
+
+    /// <summary>The duty a goal comes from.</summary>
+    public const string TeamGoalFrom = "teams.teamgoals.from";
+
+    /// <summary>The team's content of that duty.</summary>
+    public const string TeamGoalContent = "teams.teamgoals.content";
+
+    /// <summary>A character without the item and without an answer.</summary>
+    public const string TeamGoalStateOpen = "teams.teamgoals.state.open";
+
+    /// <summary>The answer "have".</summary>
+    public const string TeamGoalStateHave = "teams.teamgoals.state.have";
+
+    /// <summary>The answer "no interest".</summary>
+    public const string TeamGoalStateNoInterest = "teams.teamgoals.state.nointerest";
+
+    /// <summary>Who gave an answer.</summary>
+    public const string TeamGoalMarkedBy = "teams.teamgoals.markedby";
+
+    /// <summary>Hover text of the lock: the player hides their numbers.</summary>
+    public const string TeamGoalHidden = "teams.teamgoals.hidden";
+
+    /// <summary>The button "have".</summary>
+    public const string TeamGoalAnswerHave = "teams.teamgoals.answer.have";
+
+    /// <summary>The button "no interest".</summary>
+    public const string TeamGoalAnswerNoInterest = "teams.teamgoals.answer.nointerest";
+
+    /// <summary>The button that takes an answer back.</summary>
+    public const string TeamGoalAnswerTakeBack = "teams.teamgoals.answer.takeback";
+
+    /// <summary>Hover text of "have" on a goal to learn.</summary>
+    public const string TeamGoalHaveHint = "teams.teamgoals.answer.havehint";
+
+    /// <summary>The tab of the goals of the character's teams.</summary>
+    public const string GoalsFromTeamsSection = "goals.fromteams";
+
+    /// <summary>Which team set a goal of the team.</summary>
+    public const string GoalTeamOf = "goals.teamof";
+
+    /// <summary>An own goal that is a goal of a team too.</summary>
+    public const string GoalAlsoTeam = "goals.alsoteam";
+
+    /// <summary>The mark of a piece that is an own goal and a goal of teams: {0} the teams.</summary>
+    public const string GoalMarkAlsoTeam = "goals.mark.alsoteam";
+
+    /// <summary>"Teilen": the button that chooses which teams see an own goal.</summary>
+    public const string GoalShare = "goals.share";
+
+    /// <summary>The heading of the team choice.</summary>
+    public const string GoalShareTitle = "goals.share.title";
+
+    /// <summary>Shared: {0} the item, {1} the teams.</summary>
+    public const string GoalSharedWith = "goals.share.with";
+
+    /// <summary>Shared with no team any more: {0} the item.</summary>
+    public const string GoalSharedNone = "goals.share.none";
+
+    /// <summary>A team or the goal is gone for the player.</summary>
+    public const string GoalShareNotFound = "goals.share.notfound";
+
+    /// <summary>The button that removes every done goal at once (<c>goals-clear-done</c>).</summary>
+    public const string GoalsClearDone = "goals.cleardone";
+
+    /// <summary>The question before it, for one done goal.</summary>
+    public const string GoalsClearDoneAskOne = "goals.cleardone.ask.one";
+
+    /// <summary>The question before it, for several: {0} how many.</summary>
+    public const string GoalsClearDoneAskMany = "goals.cleardone.ask.many";
+
+    /// <summary>The button that removes them after the question.</summary>
+    public const string GoalsClearDoneYes = "goals.cleardone.yes";
+
+    /// <summary>The button that keeps them.</summary>
+    public const string GoalsClearDoneNo = "goals.cleardone.no";
+
+    /// <summary>One done goal went.</summary>
+    public const string GoalsClearedOne = "goals.cleared.one";
+
+    /// <summary>Several done goals went: {0} how many.</summary>
+    public const string GoalsClearedMany = "goals.cleared.many";
+
+    /// <summary>There was no done goal left on the server.</summary>
+    public const string GoalsClearedNone = "goals.cleared.none";
+
+    /// <summary>The done tab when no goal is done.</summary>
+    public const string GoalsNoneDone = "goals.none.done";
+
+    /// <summary>A purchase advisor step for a piece the BiS needs that is no stronger on its own (<c>for_bis</c>).</summary>
+    public const string AdvisorForBis = "advisor.forbis";
+
+    /// <summary>What an exchange item is exchanged for: {0} the list.</summary>
+    public const string GoalBuys = "goals.buys";
+
+    /// <summary>The list of what it buys and one item more: {0} the list.</summary>
+    public const string GoalBuysMoreOne = "goals.buys.more.one";
+
+    /// <summary>The list of what it buys and more items: {0} the list, {1} how many more.</summary>
+    public const string GoalBuysMore = "goals.buys.more";
+
+    /// <summary>The teams an own goal is shown to.</summary>
+    public const string GoalInTeams = "goals.inteams";
+
+    /// <summary>The context menu entry for a goal of a team, with several teams.</summary>
+    public const string GoalMenuTeam = "goals.menu.team";
+
+    /// <summary>The context menu entry for a goal of a team, with one team.</summary>
+    public const string GoalMenuTeamOne = "goals.menu.teamone";
+
+    /// <summary>Chat note after setting a goal of a team.</summary>
+    public const string TeamGoalSet = "goals.teamset";
+
+    /// <summary>A 403 on a goal of the team.</summary>
+    public const string TeamGoalForbidden = "goals.team.forbidden";
+
+    /// <summary>A 409 on a goal of the team.</summary>
+    public const string TeamGoalConflict = "goals.team.conflict";
+
+    /// <summary>A 400 on setting a goal of the team.</summary>
+    public const string TeamGoalUnknown = "goals.team.unknown";
+
+    /// <summary>A 404 on a goal of the team.</summary>
+    public const string TeamGoalNotFound = "goals.team.notfound";
+
+    /// <summary>Any other failure on a goal of the team.</summary>
+    public const string TeamGoalFailed = "goals.team.failed";
+
+    /// <summary>How many each character is to have, for a goal of the team that unlocks nothing.</summary>
+    public const string TeamGoalQty = "goals.team.qty";
+
+    /// <summary>Setting a goal of the team: the team it is for.</summary>
+    public const string TeamGoalQtyFor = "goals.team.qty.for";
+
+    /// <summary>Setting a goal of the team: how many each character is to have.</summary>
+    public const string TeamGoalQtyQuestion = "goals.team.qty.question";
+
+    /// <summary>Setting a goal of the team: the button.</summary>
+    public const string TeamGoalQtySet = "goals.team.qty.set";
+
+    /// <summary>Changing how many a goal of the team asks for: the button on the goal and the dialog's title.</summary>
+    public const string TeamGoalQtyChange = "goals.team.qty.change";
+
+    /// <summary>Changing how many a goal of the team asks for: the dialog's button.</summary>
+    public const string TeamGoalQtyApply = "goals.team.qty.apply";
+
+    /// <summary>The quantity was changed: {0} the item, {1} how many each character needs now.</summary>
+    public const string TeamGoalQtyChanged = "goals.team.qty.changed";
+
+    /// <summary>The quantity cannot be changed (a goal to learn, a unique item, a closed goal).</summary>
+    public const string TeamGoalQtyConflict = "goals.team.qty.conflict";
+
+    /// <summary>How many of a goal's item the character holds.</summary>
+    public const string GoalHeld = "goals.held";
+
+    /// <summary>The quantity dialog's question.</summary>
+    public const string GoalQtyQuestion = "goals.qty.question";
+
+    /// <summary>What the bags hold, in the quantity dialog.</summary>
+    public const string GoalQtyInBags = "goals.qty.inbags";
+
+    /// <summary>A quantity not above what is held.</summary>
+    public const string GoalQtyHeldAlready = "goals.qty.heldalready";
+
+    /// <summary>The quantity dialog's button.</summary>
+    public const string GoalQtyAdd = "goals.qty.add";
+
+    /// <summary>The quantity dialog's cancel button.</summary>
+    public const string GoalQtyCancel = "goals.qty.cancel";
+
+    /// <summary>Consent dialog of 1.3.0: heading.</summary>
+    public const string ConsentHeading = "consent.heading";
+
+    /// <summary>Consent dialog: what it asks.</summary>
+    public const string ConsentIntro = "consent.intro";
+
+    /// <summary>Consent dialog: save the choice.</summary>
+    public const string ConsentApply = "consent.apply";
+
+    /// <summary>Consent dialog: closing leaves everything as it is.</summary>
+    public const string ConsentCloseHint = "consent.closehint";
 }

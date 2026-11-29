@@ -1,4 +1,5 @@
 using Dalamud.Configuration;
+using EorzeaArsenal.Abstractions;
 using EorzeaArsenal.Localization;
 using EorzeaArsenal.Model;
 
@@ -14,7 +15,7 @@ namespace EorzeaArsenal.Plugin.Configuration;
 public sealed class PluginConfig : IPluginConfiguration
 {
     /// <summary>The current configuration schema version.</summary>
-    public const int CurrentVersion = 3;
+    public const int CurrentVersion = 4;
 
     /// <summary>
     /// The default production API base URL; always user-editable (P9). For local development,
@@ -46,8 +47,12 @@ public sealed class PluginConfig : IPluginConfiguration
     /// </summary>
     public Dictionary<string, string> ApiKeys { get; set; } = [];
 
-    /// <summary>Master opt-in: while false the plugin never contacts the API (R36).</summary>
-    public bool Enabled { get; set; }
+    /// <summary>
+    /// Main switch: while false the plugin never contacts the API (R36). On by default since 1.3.0 (the operator,
+    /// 2026-11-29): nothing is sent before <see cref="TosAccepted"/> and a paired key, and pushing the gear is
+    /// what the plugin is installed for.
+    /// </summary>
+    public bool Enabled { get; set; } = true;
 
     /// <summary>Whether the user has acknowledged the third-party-tool ToS notice (R36).</summary>
     public bool TosAccepted { get; set; }
@@ -59,17 +64,17 @@ public sealed class PluginConfig : IPluginConfiguration
     /// </summary>
     public string Language { get; set; } = Localizer.FollowHost;
 
-    /// <summary>Whether to push automatically (throttled) when gear changes.</summary>
-    public bool AutoPush { get; set; }
+    /// <summary>Whether to push automatically (throttled) when gear changes. On by default since 1.3.0.</summary>
+    public bool AutoPush { get; set; } = true;
 
-    /// <summary>Whether to push once on login.</summary>
-    public bool PushOnLogin { get; set; }
+    /// <summary>Whether to push once on login. On by default since 1.3.0.</summary>
+    public bool PushOnLogin { get; set; } = true;
 
     /// <summary>Minimum minutes between automatic pushes (proactive rate-limit guard, R23).</summary>
     public int AutoPushIntervalMinutes { get; set; } = 5;
 
-    /// <summary>Whether to push (debounced) when a gearset changes in-game.</summary>
-    public bool PushOnGearsetChange { get; set; }
+    /// <summary>Whether to push (debounced) when a gearset changes in-game. On by default since 1.3.0.</summary>
+    public bool PushOnGearsetChange { get; set; } = true;
 
     /// <summary>Whether to show a game toast on push outcomes (in addition to chat).</summary>
     public bool UseToasts { get; set; } = true;
@@ -77,35 +82,100 @@ public sealed class PluginConfig : IPluginConfiguration
     /// <summary>Whether to show the BiS hover overlay over equipment items.</summary>
     public bool ShowBisTooltip { get; set; } = true;
 
+    /// <summary>
+    /// Where the BiS information of <see cref="ShowBisTooltip"/> appears: the plugin's own window, the game's own
+    /// item tooltip, or both, the default (the operator, 2026-11-29; ADR 0006). No migration: a config without
+    /// the field reads the default, so a player updating from 1.2 sees both as well.
+    /// </summary>
+    public BisTooltipPlacement BisPlacement { get; set; } = BisTooltipPlacement.Both;
+
     /// <summary>Whether to show the compact status entry in the in-game server-info (DTR) bar.</summary>
     public bool ShowDtrBar { get; set; } = true;
 
     /// <summary>
-    /// Opt-in: also upload the owned, equippable items (inventory) via <c>POST /inventory</c> so the
-    /// web app can tick off what the player already has. Independent of the gear push; off by default.
+    /// Also upload the owned, equippable items (inventory) via <c>POST /inventory</c> so the web app can tick
+    /// off what the player already has. Independent of the gear push. On by default since 1.3.0 (the operator,
+    /// 2026-11-29); a config stored before keeps its value.
     /// </summary>
-    public bool SyncInventory { get; set; }
+    public bool SyncInventory { get; set; } = true;
 
     /// <summary>
-    /// Opt-in: when <see cref="SyncInventory"/> is on, also scan a retainer's gear when its bag is
-    /// opened at a summoning bell. Off by default (retainers are only read when explicitly enabled).
+    /// When <see cref="SyncInventory"/> is on, also scan a retainer's gear when its bag is opened at a
+    /// summoning bell. On by default since 1.3.0; a config stored before keeps its value.
     /// </summary>
-    public bool SyncRetainers { get; set; }
+    public bool SyncRetainers { get; set; } = true;
 
     /// <summary>
-    /// Opt-in: also upload the weekly checklist (tomestones acquired, weekly content done) via
+    /// Send the counts of the currencies the server lists (server 1.5,
+    /// <c>POST /inventory/currencies</c>), and before 1.5 the capped-tomestone balance. On by default, as
+    /// agreed with the server, and independent of <see cref="SyncInventory"/>: it runs with the inventory
+    /// sync off, and turning it off stops it alone. No migration step: a config without the field reads
+    /// the initializer's <see langword="true"/>.
+    /// </summary>
+    public bool SyncCurrencies { get; set; } = true;
+
+    /// <summary>
+    /// Opt-in (server 1.5), one switch for both reports, as the operator asked: what drops in duties
+    /// (<c>POST /loot/reports</c>: item, quantity, duty, game version and day) and where people, monsters and
+    /// FATEs the world database wants placed stand (<c>POST /world/reports</c>: what was seen, the zone, the
+    /// spot on the map, game version and day, never the player's own position). Never the character, world,
+    /// account or any text. Off by default, one setting per installation; while off nothing is collected and
+    /// nothing kept.
+    /// </summary>
+    public bool ShareReports { get; set; }
+
+    /// <summary>
+    /// Whether the dialog of 1.3.0 that asks for the inventory sync, the collection and the reports has been
+    /// shown. It is shown once; closing it without an answer leaves everything as it is, so the reports off.
+    /// </summary>
+    public bool ReportConsentAsked { get; set; }
+
+    /// <summary>
+    /// A random id of this installation, sent only with drop and world reports so the server can count one
+    /// installation as one reporter. Never shown, never tied to the account; the server keeps a keyed hash.
+    /// Created once by the migration to version 4.
+    /// </summary>
+    public string InstallationId { get; set; } = string.Empty;
+
+    /// <summary>
+    /// Server 1.5, <c>unlock-collection</c>: report the whole collection, everything of the ten kinds the
+    /// character has learned, not only the goals. On by default since 1.3.0 (the operator, 2026-11-29), shown
+    /// ticked in the consent dialog; turning it off stops the reports and deletes nothing on the server.
+    /// </summary>
+    public bool ReportCollection { get; set; } = true;
+
+    /// <summary>What this machine remembers of the collection per character (cid_hash) and kind.</summary>
+    public Dictionary<string, Dictionary<string, CollectionKindRecord>> CollectionRecords { get; set; } = [];
+
+    /// <summary>What this machine remembers of the achievement reports per character (cid_hash).</summary>
+    public Dictionary<string, AchievementRecord> AchievementRecords { get; set; } = [];
+
+    /// <summary>Drops collected and not sent yet, kept on disk so a crash loses nothing.</summary>
+    public List<DropReport> PendingDropReports { get; set; } = [];
+
+    /// <summary>Spots collected and not sent yet, kept on disk so a crash loses nothing.</summary>
+    public List<WorldReport> PendingWorldReports { get; set; } = [];
+
+    /// <summary>The world database's wanted list as last read, with its version; read at most once a day.</summary>
+    public WorldWantedResponse? WorldWanted { get; set; }
+
+    /// <summary>When <see cref="WorldWanted"/> was read.</summary>
+    public DateTimeOffset? WorldWantedReadUtc { get; set; }
+
+    /// <summary>
+    /// Also upload the weekly checklist (tomestones acquired, weekly content done) via
     /// <c>PUT /characters/{id}/weekly</c> so the web app can track weekly progress without manual
-    /// ticking. Independent of the gear push; off by default. Only fields read with confidence are
-    /// sent, so it never overwrites a manual web-app entry.
+    /// ticking. Independent of the gear push; on by default since 1.3.0. Only fields read with confidence
+    /// are sent, so it never overwrites a manual web-app entry.
     /// </summary>
-    public bool SyncWeekly { get; set; }
+    public bool SyncWeekly { get; set; } = true;
 
     /// <summary>
-    /// Opt-in: enable the read-only <b>Teams companion</b> (calendar, mit cheat sheets, content hub,
-    /// farm, FFLogs) plus the two own-record writes (RSVP, absence) and in-game team notifications.
-    /// Independent of the gear push; off by default. Needs a key with <c>teams:read</c>/<c>teams:write</c>.
+    /// The <b>Teams companion</b> (calendar, mit cheat sheets, content hub, farm, FFLogs) plus the player's
+    /// own writes (RSVP, absence, answers) and in-game team notifications. Independent of the gear push; on
+    /// by default since 1.3.0. Needs a key with <c>teams:read</c>/<c>teams:write</c>.
     /// </summary>
-    public bool SyncTeams { get; set; }
+    public bool SyncTeams { get; set; } = true;
 
     /// <summary>The highest team-notification id already toasted (dedup watermark; persisted).</summary>
     public long TeamsLastNotificationId { get; set; }
@@ -228,6 +298,59 @@ public sealed class PluginConfig : IPluginConfiguration
     }
 
     /// <summary>
+    /// "Restore defaults": every setting a player chooses goes back to the value a new installation starts with,
+    /// taken from a fresh <see cref="PluginConfig"/> so it can never differ from it. What sends something is off
+    /// again, so the consent dialog asks once more.
+    /// </summary>
+    /// <remarks>
+    /// Kept on purpose: the connection (<see cref="BaseUrl"/>, the keys), the main switch and the accepted
+    /// third-party notice (a click must not lock the plugin), the characters and their opt-in, and everything
+    /// the plugin only remembers for itself (identities, collection and achievement records, pending reports,
+    /// the last team notification, the installation id, the release notes seen). Nothing changes on the
+    /// server. A new setting a player chooses belongs in this list too.
+    /// </remarks>
+    public void RestoreDefaults()
+    {
+        var fresh = new PluginConfig();
+        Language = fresh.Language;
+        AutoPush = fresh.AutoPush;
+        PushOnLogin = fresh.PushOnLogin;
+        AutoPushIntervalMinutes = fresh.AutoPushIntervalMinutes;
+        PushOnGearsetChange = fresh.PushOnGearsetChange;
+        UseToasts = fresh.UseToasts;
+        ShowBisTooltip = fresh.ShowBisTooltip;
+        BisPlacement = fresh.BisPlacement;
+        ShowDtrBar = fresh.ShowDtrBar;
+        SyncInventory = fresh.SyncInventory;
+        SyncRetainers = fresh.SyncRetainers;
+        SyncCurrencies = fresh.SyncCurrencies;
+        ShareReports = fresh.ShareReports;
+        ReportConsentAsked = fresh.ReportConsentAsked;
+        ReportCollection = fresh.ReportCollection;
+        SyncWeekly = fresh.SyncWeekly;
+        SyncTeams = fresh.SyncTeams;
+        TeamsShowAllJobs = fresh.TeamsShowAllJobs;
+        TeamsPlanJob = fresh.TeamsPlanJob;
+        TeamsMitDisplay = fresh.TeamsMitDisplay;
+        TeamsResourceDisplay = fresh.TeamsResourceDisplay;
+        TeamsShowNotes = fresh.TeamsShowNotes;
+        TeamsDefaultAllJobs = fresh.TeamsDefaultAllJobs;
+        TeamsDefaultShowOther = fresh.TeamsDefaultShowOther;
+        TeamsShowPastEvents = fresh.TeamsShowPastEvents;
+        TeamsDefaultAllPhases = fresh.TeamsDefaultAllPhases;
+        TeamsEventTextScale = fresh.TeamsEventTextScale;
+        AdvisorTextScale = fresh.AdvisorTextScale;
+        ShowWhatsNewOnUpdate = fresh.ShowWhatsNewOnUpdate;
+        BisShowAllSets = fresh.BisShowAllSets;
+        BisFilter = fresh.BisFilter;
+        BisShoppingList = fresh.BisShoppingList;
+        BisGridView = fresh.BisGridView;
+        BisShowSourcing = fresh.BisShowSourcing;
+        Verbosity = fresh.Verbosity;
+        WebAppUrl = fresh.WebAppUrl;
+    }
+
+    /// <summary>
     /// Migrates an older config in place to <see cref="CurrentVersion"/>. Always additive so no
     /// stored value is lost (P12). Returns whether anything changed (so the caller can re-save).
     /// </summary>
@@ -266,6 +389,22 @@ public sealed class PluginConfig : IPluginConfiguration
             }
 
             Version = 3;
+            changed = true;
+        }
+
+        // v3 → v4: the installation id of the drop and world reports arrived. The id itself is made below,
+        // outside the version step, because a config created fresh already starts at version 4.
+        if (Version < 4)
+        {
+            Version = 4;
+            changed = true;
+        }
+
+        // Created once and never again, so a reinstall is a new reporter, which the server accepts. 128 random
+        // bits, as the contract asks.
+        if (string.IsNullOrWhiteSpace(InstallationId))
+        {
+            InstallationId = Guid.NewGuid().ToString("N");
             changed = true;
         }
 

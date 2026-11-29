@@ -4,6 +4,297 @@ All notable changes to this project are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.3.0] - 2026-11-29
+
+Requires server 1.5.
+
+### Added
+- **What the server offers is read from `features` of `GET /version`** (`ServerFeatures`), per address
+  and again after thirty minutes, never from `app_version`: the dev site carries new features under an
+  old number until a release stamps it, and a version check would hide them where they are tested.
+- **The armoire as an inventory scope of its own** (`armoire`), read only where the server lists
+  `inventory-armoire`, and declared only when the client says it is loaded and something was found in
+  it. Before, the armoire was not read at all, and its container was filed under `character`, the rule
+  of the contract before 1.5.
+- **Closing the glamour dresser or the armoire syncs the inventory** (`InventoryTrigger.Storage`): both
+  read as empty until opened at an inn, so the moment one of their windows (`MiragePrismPrismBox`,
+  `CabinetWithdraw`) closes, the inventory goes up with their contents and whatever was moved. Behind the
+  inventory switch only, like the retainer scan.
+- **The currency sync** (`POST /inventory/currencies`, `CurrencySyncService`): a full snapshot of the
+  currencies the server lists in `currencies` of `GET /gear/tracked-items`, zeros included,
+  after a gear or inventory sync and when a count changes, at most once every five minutes and only when
+  it differs from what the server last took. A 404 sends once more after the next gear sync, a 429 waits
+  an hour, a 401 or 403 stops until another key is connected, a 400 or 422 is not sent again; the limit
+  of 30 an hour is kept here too. Its own switch, "Currencies", on by default and independent
+  of the inventory sync.
+
+- **Absences with hours and a level** (server 1.5, where the server lists `team-availability`): the
+  form takes the whole day or two half hours (the end may be 24:00, an end before the start runs past
+  midnight) and "not there", "can" or "if needed", with the note that only "not there" takes a player out
+  of events. `AbsenceRules` checks what the server checks before anything is sent: dates from yesterday to
+  400 days ahead, both times or neither, the note cut at 160 characters. The list shows the hours, a
+  level other than "not there", and an absence that holds for every team, which is not edited from one
+  team's view. A 429 now reads as "too many entries" and a 400 shows the server's sentence.
+- **The relic view** (`RelicWindow`, `RelicService`; menu entry "Relics" where the server lists `relics`):
+  laid out like the website's relic page: per series a header with "x of y jobs done" and a progress bar,
+  per job its icon and name from the game's job sheet, its stages as numbered circles (filled green held,
+  green ring ticked by hand, grey ring missing) with the pieces in the tooltip, and "done" or the next
+  stage by name, which opens the job's row on the website. A legend explains the circles, "only open"
+  hides finished jobs, combat and crafting/gathering are two tabs, the newest series stand on top (by
+  expansion; one the plugin does not know yet counts as newest), and the title follows the language. The catalog (`GET /relics?lang=`) is read
+  once per address and language, the progress (`GET /me/relics`) when the view opens and after an
+  inventory sync or a gear push. A click on a stage ticks up to it (`PUT /me/relics`), a click on the
+  ticked stage takes the tick back; nothing is ticked otherwise. One line reminds that the glamour dresser
+  and the armoire count once opened, and a hint shows when the inventory is not sent.
+- **The "Zeiten" tab in the Teams window** (`TimesView`, `AvailabilityRules`; where the server lists
+  `polls` or `team-availability`):
+  - open polls of every team from `GET /me/polls`, the current team's first, each candidate with its
+    counts, "best time", the player's answer as three buttons (a click on the chosen one takes it back)
+    and what the player's times say, with the suggested answer in yellow; "Answer from my times" answers
+    the rest the way the site does, after asking for the plan of a week the player left open;
+  - "Not tonight", for every team or this one, asked once before it goes, since the team is told;
+  - the player's times read-only from `GET /me/availability`: the plan of this week and the next by the
+    contract's rule (by hand, rhythm, open, else the "Grundplan"), the plan of next week settable with
+    one click, and the own absences with a delete button;
+  - the team's next event with the core's numbers at its start half hour and who has no times.
+
+  The polls are read when the tab opens and after an answer, never twice within ten seconds; the team's
+  `/pulse` every ten seconds while the tab is drawn, and the rest only again when its mark changed.
+- **"Away" on the events where the player's own absence counts** (`AbsenceCoverage`): the events tab
+  reads the own absences from `GET /me/availability` and marks every occurrence a "not there" absence
+  covers, the whole day or by hours, with a tooltip that the status reads "no" for that reason and where
+  to delete it, only where the server answers "no": since the server's rule of 2026-11-22 an answer
+  given after the absence wins. It explains the server's answer and decides nothing sent.
+- **What waits in the teams on the Teams entry** of the status menu ("3 open items"), from
+  `GET /me/waiting` once a minute (`WaitingCounter`), holding back on a 429 for its `Retry-After`.
+
+- **BiS in the game's own tooltip, as a choice** (`GameTooltipBis`, `BisTooltipPlacement`, ADR 0006): the
+  settings choose the plugin's window, the game's item tooltip, or both, the default (also for a config
+  updating from 1.2, which never chose; ADR 0006, amended 2026-11-29). In the
+  tooltip the short form (one line per slot with the target, HQ, whether you own it, the materia; what is
+  worn is left out, since that is usually the hovered piece) is appended below the item description, laid out like the tooltip's own sections (a gap, the heading,
+  a rule under it, the lines set in and broken by the plugin so a continuation keeps its indent
+  (`TooltipWrap`), a gap after), in `PreRequestedUpdate` of `ItemDetail`, in the game's
+  own `UIColor` colours, which follow the UI theme; the sourcing chain stays in the window. Wrapped and logged
+  once on failure, and never doubled by a second update of the same tooltip.
+- **One dialog asks what may be sent** (`ConsentWindow`): the inventory sync, the collection and the
+  reports together, once, on the update and on a new installation's first connected session, where
+  the server takes at least one of the reports, never in a duty, a fight or a cutscene. Escape does not
+  close it, and a menu entry opens it again while a report is still off. The inventory sync and the
+  collection start ticked, the reports last and off; closing without saving leaves everything as it is.
+  Both reports share one switch, "Drop- und Fundort-Meldungen senden", in the dialog and in the settings
+  (last on the "Sync" tab), saying what is sent and what never is (one click allows both, as the operator
+  asked).
+- **Drop reports** (`POST /loot/reports`, `DropLedger`, `ReportUploader`, `GameDropWatcher`; where the
+  server lists `drop-reports` and the player said yes): in an instanced duty, every piece in the loot chest
+  once as `chest`, whoever wins it, and what the bags and the armoury gained without a chest as `received`,
+  netted per piece against the chest. The duty is its InstanceContent row id; a coffer is its own item.
+  The inventory is noted once the zone change is over and every container has loaded, only containers
+  loaded at both notes are compared, and the equipped items count too, so nothing moved or still loading
+  reads as received. The loot chest is read five times a second, and each report goes to the log by name.
+  Collected on disk, sent every five minutes and when the duty ends, at most 50 a call, the same drop added
+  up. A 409 drops what was collected and waits a day, a 429 waits an hour, a 401 or 403 stops until another
+  key is connected, a refused batch is not sent again. The installation id is a random 128-bit id made once
+  (config version 4); nothing about the character, world or account is ever sent.
+- **Spot reports for the world database** (`POST /world/reports`, `WorldSpotter`, `WorldWantedCache`,
+  `GameWorldWatcher`; where the server lists `world-reports` and the player said yes): the wanted list
+  (`GET /world/wanted`) is read at most once a day and kept with its version (after a 409 again within the
+  hour, since the intake may open at any time; each read is logged with its counts); every two seconds the loaded
+  people (ENpcResident), monsters (BNpcName) and FATEs it names are reported with the territory's
+  PlaceName as the zone and their map coordinates to one decimal, once per thing, zone and day. Territories
+  with several maps are left out. Never the player's own position. Sent every five minutes and at logout,
+  at most 100 a call, with the same answers as the drop reports; turning it off forgets the list and the
+  spots.
+
+- **A retainer's gil goes with its scope** (contract-currency-sync.md, "The retainers' gil"): a retainer
+  scan adds one row, item 1 in the `retainer` container with the retainer's id, read from the open
+  retainer's gil container (`InventoryManager.GetRetainerGil`), else from the bell's retainer list. No gil
+  sends no row, so the scope's replace clears an old one; at most 999,999,999. A retainer whose gil
+  container reads above 0 counts as read even with no item and goes with the gil row alone; the bell's
+  list never counts as that, since it outlives the visit. The retainer switch says so.
+
+- **Goals: learned unlocks** (`PUT /me/unlocks`, `UnlockSyncService`, `GameUnlockSource`; where the server
+  lists `goals`): the goal items under `unlocks` of the tracked items are looked at with Dalamud's
+  `IUnlockState` (what an item unlocks and whether it is learned: mounts, minions, orchestrion rolls,
+  cards), and `checked` with `learned` go up after a gear or inventory sync and when the game reports
+  something learned, at most every five minutes and only when different. A 404 waits for a gear sync, a
+  429 for its `Retry-After`, a 401 or 403 stops, a 400 or 422 is not repeated. Runs with the inventory
+  sync, no switch of its own. The game does not report what was learned, so the minute's look asks too;
+  only a result other than the one the server took is sent. Both share one hourly count of `PUT /me/unlocks` with the
+  collection (`UnlockCallBudget`), 60 calls an hour since 2026-11-28, as the server counts them together, and a `Retry-After` holds both.
+- **The collection** (`CollectionSyncService`, `GameCollectionSource`; where the server lists `goals` and
+  `unlock-collection`, with its own consent line "Sammlung" in the dialog and the settings, off by default):
+  every item of the game that unlocks a mount (355), minion (584), orchestrion roll (886) or card (475),
+  and where the server lists `unlock-kinds` also an emote, a hairstyle (both action 2633, told apart by its
+  data as the server does), a barding (1013), a fashion accessory (20086), facewear (37312) or a framer's
+  kit (29459); a kind new to this machine goes in full at its first look,
+  learned or not, one kind a call with `kind`. A kind goes in full (`full: true`) when this machine has no
+  full report of it for the character, at the first look of a UTC day, on "Sammlung neu abgleichen" (greyed for five minutes after a full sync, which turning it on respects too), and
+  when `GET /me/unlocks` answers a `learned` other than the one the server answered after this machine's
+  last report of the kind (kept after every report, full or changed-only, as agreed with the server).
+  Between those only changed items go, at most every five minutes and every kind in one call without `kind`
+  (confirmed by the server, 2026-11-28; a full sync stays one call per kind), measured against the learned ids the
+  server last accepted from this machine (kept in the config), so the first look of a session also sends
+  what was learned while the plugin was off or before a restart. Turning it off stops the reports
+  and deletes nothing on the server (what was learned stays learned; deleting is on the website); this
+  machine forgets its records, so turning it on again, like a new key, starts the first sync again.
+  With the collection on, the goals mode is not used.
+- **The goals in the game** (`GoalsService`, `GoalsWindow`; where the server lists `goals-progress`):
+  `GET /me/goals?cid_hash=&lang=` when the view opens and after a gear or inventory sync, never on a timer.
+  The view shows the open goals with each cost's "have / need" and what is missing, "Was noch fehlt" and
+  the done goals with why; every number is the server's. A link opens the goals page, a goal's name its
+  item page. "Aktualisieren" reads the goals and the tracked list again (for a goal changed on the
+  website), greyed while reading and for 5 seconds after a press. The team tab "Ziele" shows the shared goals (`GET /teams/{id}/goals`), held in memory only.
+  A goal on an exchange item (area `exchange`: totems, raid books, tokens) shows what it buys, from the
+  server's `buys` ("Tauschbar gegen: A, B, C und 5 weitere Gegenstände"); `GoalLinks` knows the area's
+  address (`/ziele/tauschmittel`, `/goals/exchange-items`). Where the server lists `goals-source`, a goal
+  without costs shows where its item comes from (`source.text`, a link to the duty where it names one)
+  instead of "Kein Weg mit Kosten bekannt", and nothing when no way is known; a goal of a team shows it
+  only where "Aus: …" names no duty. Where the server lists `goals-share-from-plugin`, "Teilen" on an open
+  goal ticks the teams that see it (`PUT /me/goals/{id}/teams`, the whole list each time; nobody is told).
+- **The goal entries in the plugin's own windows** (`GoalItemActions`): a right-click on an item in Gear vs
+  BiS (list, shopping list with materia, grid), the purchase advisor (steps and their material, your set,
+  options, still needed), the goals window (names, costs, still missing, from your teams) and the team window
+  (team goals, what members share, the farm tab) offers what the game's context menu offers, worked out and
+  sent by the same code: "Als Ziel hinzufügen", "Zum Sammeln", "Ziel entfernen", "Als Teamziel festlegen"
+  (a submenu for several teams), with the same quantity questions. Where a window had a right-click menu
+  already (copy the name, show the vendor on the map), the entries follow below a separator; elsewhere a
+  popup opens only when an entry applies.
+- **Goals from the context menu** (`GoalContextMenu`, `GoalQuantityWindow`; where the server lists
+  `goals-from-plugin`): in shop lists (the Gold Saucer's prizes, exchanges), where the game reports no
+  hovered item once the menu closed its tooltip, the item hovered within the last second counts, also where
+  the menu carries a name or an object (only a menu about another player is never about an item); a window
+  where the menu finds no item is logged once a session. "Ziel entfernen" (`DELETE /me/goals/{id}`) on an
+  item that is a goal, wherever it is clicked; "Als Ziel hinzufügen" (`POST /me/goals`, the server picks the area) only for what is still to
+  get: never something learned; a single thing (gear, a mount whistle) only outside the player's own
+  storage, where it is held already; something that stacks (totems, dyes, materials) anywhere, after a
+  small dialog asks how many (`qty`; the bags' count as a hint). Where the server lists `unlock-kinds`, an
+  item to learn is a goal to learn (not learned, not from the own storage) or, when it sells on the market
+  board, a goal to collect ("Als Sammelziel hinzufügen", `purpose: collect`, with a quantity), learned or
+  not; the goals view marks a goal to collect. Decided from the goals last read, kept
+  fresh for the logged-in character, never read per right-click; the answer is the new state, the chat
+  says what happened (409 learned or 500 goals, 400 unknown item, 404 sync the gear first, 429 later),
+  and the tracked list is read again, so the new goal's item and costs are counted. The goals view can
+  remove a goal too, after a second click, and names what is held of each goal. Ticking, changing and
+  "learned" stay on the website.
+- **A BiS piece that is a goal says so** (`GoalHints.Mark`, from the goals last read): under the target line
+  in the BiS window and the game's tooltip, in Gear vs BiS (list, grid, shopping list) and under an advisor
+  step, "Als Ziel gesetzt · auch Teamziel von …", "Teamziel von …" or "Ziel erledigt". The block "Deine Ziele"
+  stays the hovered item's; this is the target's, which is usually not the piece under the cursor.
+- **Goals in the item tooltip** (`GoalHints`; where the server lists `goals-progress`): a block "Deine
+  Ziele" beside the BiS block, in the game's tooltip, the plugin's own window or both as the BiS placement
+  says, and with the BiS block switched off too. For an item that is a goal: "Als Ziel gesetzt" (to
+  collect, where it is one), what is held of a wanted quantity, each cost "have / need, missing", or "Ziel
+  erledigt" with why. For an item an open goal costs: "Gebraucht für" the goals, and "have / need,
+  missing" from "Was noch fehlt". From the goals last read, kept fresh for the logged-in character; no call
+  per hover.
+- **Goals of a team** (`contract-team-goals.md`; where the server lists `team-goals`): the goals view has a
+  tab "Aus deinen Teams" (the team's goals with the character's own state, the costs while open, and the
+  answers "Habe ich schon", "Kein Interesse" or "Zurücknehmen"); an own goal names the teams it is shown in
+  and "Auch Teamziel von". The team tab "Ziele" shows the team's goals first (`GET /teams/{id}/team-goals`:
+  "Noch gebraucht: 3 von 8", where it comes from with a link to the duty, every character with its state and
+  who answered), reached and closed ones folded, then what members share. Answers
+  (`PUT /teams/{id}/team-goals/{goalId}/marks`) for the own characters always, for others and placeholders
+  with "Teamziele verwalten"; "Habe ich schon" on a goal to learn asks twice, since it stores the item as
+  learned. The context menu offers "Als Teamziel festlegen" (`POST /teams/{id}/team-goals`, one team a call,
+  a submenu for several) only for the teams in `team_goal_teams` where the item is no open goal yet, never
+  for gil or a currency; something collected in numbers (it stacks, unlocks nothing and is not unique) first asks how many
+  each character is to have (`purpose: collect` with `qty`, at most 9999 as the server holds it), and the
+  team tab reads its goals again after a goal is set or answered elsewhere. Where the server lists
+  `team-goals-qty`, an open goal to collect on something collected in numbers has "Menge ändern" for a member
+  who may manage the team's goals (`PATCH /teams/{id}/team-goals/{goalId}` with `{ "qty": n }` only); the
+  reply's goals replace the board. Such a member also finds "Als Teamziel festlegen" beside an item in "Was
+  Mitglieder für dieses Team teilen" that is no open goal of the team yet (the same `POST`; a closed goal
+  opens again, its quantity offered to start from). The tooltip names a team's goal with the character's state. A number a player hides
+  shows a lock, never a 0. `shared` is gone: which teams see an own goal is `teams`, chosen on the website or with "Teilen". "Zum Sammeln"
+  shows only for an item to learn, here, on own goals and in the tooltip: the server sends `collect` for
+  everything that unlocks nothing, where it says nothing; such a goal of a team names "Je Charakter: 6".
+- **Achievements and job levels** (`contract-achievements.md`; where the server lists `achievements`):
+  `PUT /me/achievements` with the earned achievement ids and the level per job (`PLD`, not `GLA`; crafters
+  and gatherers as they are; the English letters of the job sheet whatever the client's language, since a
+  German client says `PLA`). The game holds the full list only after its window was opened; the plugin never
+  asks the game server for it, sends the full list once a day when the game has it, and until then the
+  settings say to open the window once. Without it, the last achievements the game saw earned go up. An
+  achievement earned while playing (the log line, the logged-in character only) carries its UTC day. The
+  first look of a day reports with the levels; after that only what is new or a level-up, at most every five
+  minutes. Part of the gear sync, no switch of its own; a 404 waits for the next gear sync, a 429 for
+  `Retry-After`, a 401 or 403 stops it until another key. A new pairing reports everything again. An answer
+  with `unknown` ids (the server's game data behind a patch) sends everything again an hour later, with the
+  days of those earned, until the server knows all of it.
+- **Closing a shop or an exchange syncs** the inventory and the currencies (`InventoryTrigger.Shop`): gil
+  shops, currency and item exchanges, the Grand Company, collectables, the marketboard and hand-ins. Not
+  held back by the 15-minute auto interval, but only what changed is sent, and several shops in a row make
+  one sync a minute at most. A stored currency sync makes the goals view read again, as a gear or
+  inventory sync already did.
+- **The tracked list is read again when it may have changed**: on a manual inventory sync (a goal just
+  made on the website counts at once) and when another key is connected (the list is the account's).
+- **An opened glamour dresser or armoire is sent even when empty**: the plugin sees its window, so an
+  emptied storage now clears on the server instead of keeping its last contents.
+- **PvP matches are not watched for drops**: they are instanced content too, but nothing drops there.
+- **The crystal container counts too**, the player's and a retainer's (`InventoryType.Crystals`,
+  `RetainerCrystals`): shards, crystals and clusters on the tracked list go with the bags, so a crafted
+  goal's costs ("3 Water Clusters") show what is held instead of 0.
+- **"Erledigte entfernen" in the goals view** (`POST /me/goals/clear-done`; where the server lists
+  `goals-clear-done`): on the done tab, after a question naming how many go and that it cannot be undone.
+  Every done goal of the character goes, "done" being the server's; the answer's goals replace the view and
+  `removed` names how many went.
+- **"Restore defaults" in the settings** (Display tab, after a question): every setting a player chooses goes
+  back to the value of a fresh config (`PluginConfig.RestoreDefaults`), so what sends something is off again
+  and the consent dialog asks once more. The connection, the main switch, the accepted third-party notice,
+  the characters and everything the plugin only remembers for itself stay; nothing changes on the server.
+- **"Für dein BiS" in the purchase advisor**: a step with `for_bis` (a piece the BiS needs that is no
+  stronger on its own, `pct` 0) says so in the headline and in the list instead of a gain.
+
+### Changed
+- **Everything the plugin sends is on by default, except the reports** (the operator, 2026-11-29): the main
+  switch, the three push moments, the inventory sync with retainers, the collection, the weekly checklist
+  and the teams companion now start on, as the currencies already did. Only the drop and spot reports stay
+  off until the player agrees, since they go to a shared database. Nothing is sent before the third-party
+  notice is accepted and a key is paired. A config stored before keeps its values; the collection, new in
+  1.3.0, starts ticked in the consent dialog. The website's contracts said off by default; a prompt to bring
+  them in line went to the website side.
+- **`PUT /me/tome-balance` is not called on a 1.5 server**, where the currency sync sets the balance, and
+  not at all with the currencies switch off. Before 1.5 it is sent as before.
+- **Server error texts in the reader's language**: where the plugin shows the server's sentence (a refused
+  invitation, a refused team write, a refused report), it takes `message.de` or `message.en` (server 1.5),
+  else the English one, else `detail`. `message` is read as raw JSON, so another shape never breaks the
+  members that decide (status, `missing_scope`, `missing_capability`).
+- **The pairing names the plugin**: `POST /device/code` sends `User-Agent: EorzeaArsenalPlugin/<version>`,
+  which the website's approval page shows.
+- **`single` decides the quantity of a team goal**: where the server sends it, "Menge ändern" shows only for
+  `single: false`; from an older server the game data decides as before.
+
+### Fixed
+- **What the help screenshots showed** (review of 29.11.):
+  - "Last result" in the menu named a skipped push by its enum (`SkippedUnchanged`); every outcome now has a
+    sentence (`PushReportFormatter.StatusText`).
+  - The purchase advisor and the farm tab showed `RingLeft`/`RingRight` in English: `SourcingView` had a
+    German table of its own; it now takes the names Gear vs BiS uses (`SlotNames`, with "Hand"/"Wrist").
+  - Counters read "gearset(s)", "week(s)", "Woche(n)" and the like: each now has a singular and a plural
+    text (push, preview, inventory, weekly, past events, advisor weeks and books, open slots, identity).
+  - The settings' language and log-detail pickers filled the width, so their labels were cut off; the log
+    levels were English only.
+  - The consent dialog's inventory hint pointed to "the switches above", which the dialog does not have.
+  - The team window's "Saved." stayed in its heading when another tab was opened, beside that tab's own.
+  - A relic stage's tooltip showed its key ("occultum"); it reads "Stage 3: Occultum · i795" now, and a
+    paladin's next stage wraps instead of running out of the window.
+  - A crafter or gatherer set repeated its heading below it, and its totals ran into "Without food".
+  - The reconciliation's summary said "0 questions" beside a row awaiting a decision, and the similarity
+    line had two brackets in a row ("(#25) (100%)").
+  - "My layout" and "Sent along" no longer run out of the window; the done goals tab says when it is empty.
+  - The team content tab showed drops by their code ("mat_acc", "Hand", "roll"); where the server sends
+    `label` (`content-drop-labels`) they read by name in the reader's language, else the code as before.
+  - The second round of screenshots: the language picker cut its last bracket, the farm tab's "the set
+    needs …" lines and its legend ran out of the window, "Away" beside an event was cut to "Aw", and the
+    team picker cut its summary. They now size to their text or wrap.
+- **The connection tab wraps its notes**: the line naming a test server and the result of the connection
+  test ran out of a narrow settings window and were cut off.
+- **Opening the same retainer again syncs it again**: the game keeps the last retainer's bags and id after
+  the player left it, so the visit never ended for the plugin, and the retainer opened last was not sent
+  again until another one was chosen. The visit is now told by the summoning bell (`OccupiedSummoningBell`)
+  and the bell's retainer list (`RetainerList`): away from the bell or back at the list, the next retainer
+  chosen is sent. Confirmed in the game (2026-11-27).
+
 ## [1.2.0] - 2026-10-10
 
 Requires server 1.4. Players come from 1.0.0: 1.1.0 was announced but never tagged, and everything in it

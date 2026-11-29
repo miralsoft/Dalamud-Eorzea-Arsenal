@@ -44,9 +44,12 @@ public sealed class GameInventorySource : IInventorySource
         InventoryType.ArmoryWrist, InventoryType.ArmoryRings,
     ];
 
+    // The crystal container holds shards, crystals and clusters, apart from the four bags: a crafted goal's costs
+    // (3 Water Clusters) were never counted while it was left out. Only tracked ids are sent from it.
     private static readonly InventoryType[] BagTypes =
     [
         InventoryType.Inventory1, InventoryType.Inventory2, InventoryType.Inventory3, InventoryType.Inventory4,
+        InventoryType.Crystals,
     ];
 
     private static readonly InventoryType[] SaddlebagTypes =
@@ -59,7 +62,7 @@ public sealed class GameInventorySource : IInventorySource
     [
         InventoryType.RetainerPage1, InventoryType.RetainerPage2, InventoryType.RetainerPage3,
         InventoryType.RetainerPage4, InventoryType.RetainerPage5, InventoryType.RetainerPage6,
-        InventoryType.RetainerPage7, InventoryType.RetainerEquippedItems,
+        InventoryType.RetainerPage7, InventoryType.RetainerEquippedItems, InventoryType.RetainerCrystals,
     ];
 
     private readonly IClientState _clientState;
@@ -68,6 +71,9 @@ public sealed class GameInventorySource : IInventorySource
     private readonly IDataManager _data;
     private readonly TrackedItemsStore _tracked;
     private readonly ILog _log;
+    private readonly Func<bool> _armoireOffered;
+    private volatile bool _dresserOpened;
+    private volatile bool _armoireOpened;
 
     /// <summary>Creates the game inventory source.</summary>
     /// <param name="clientState">Login state.</param>
@@ -76,7 +82,8 @@ public sealed class GameInventorySource : IInventorySource
     /// <param name="data">Excel data (for the equippable filter).</param>
     /// <param name="tracked">The tier's tracked consumables to also report (materials/tokens).</param>
     /// <param name="log">Diagnostics sink.</param>
-    public GameInventorySource(IClientState clientState, IPlayerState playerState, IFramework framework, IDataManager data, TrackedItemsStore tracked, ILog log)
+    /// <param name="armoireOffered">Whether the server takes the armoire as a scope of its own (<c>inventory-armoire</c>).</param>
+    public GameInventorySource(IClientState clientState, IPlayerState playerState, IFramework framework, IDataManager data, TrackedItemsStore tracked, ILog log, Func<bool> armoireOffered)
     {
         _clientState = clientState;
         _playerState = playerState;
@@ -84,6 +91,20 @@ public sealed class GameInventorySource : IInventorySource
         _data = data;
         _tracked = tracked;
         _log = log;
+        _armoireOffered = armoireOffered;
+    }
+
+    /// <summary>The player opened the glamour dresser's window this session; an empty dresser may be sent as empty.</summary>
+    public void NoteDresserOpened() => _dresserOpened = true;
+
+    /// <summary>The player opened an armoire window this session; an empty armoire may be sent as empty.</summary>
+    public void NoteArmoireOpened() => _armoireOpened = true;
+
+    /// <summary>A new game session: what was opened belongs to the last one.</summary>
+    public void StartSession()
+    {
+        _dresserOpened = false;
+        _armoireOpened = false;
     }
 
     /// <inheritdoc />
@@ -177,12 +198,20 @@ public sealed class GameInventorySource : IInventorySource
                 _log.Info("Saddlebag not declared: nothing readable in it (open it once to sync its contents).");
             }
 
-            // The dresser has the same trap and no "loaded" flag to check, so finding at least one
-            // piece is the only evidence it was read. That makes an emptied dresser keep its last
-            // known contents — the harmless direction, and the one the server's contract expects.
-            if (AddGlamourDresser(items) > 0)
+            // The dresser has the same trap, and its loaded flag is undocumented and unchecked, so finding
+            // at least one piece is the evidence it was read, or the player having opened its window this
+            // session, which the plugin sees. Only then is an emptied dresser sent as empty.
+            if (AddGlamourDresser(items) > 0 || _dresserOpened)
             {
                 scopes.Add(InventoryProtocol.ScopeGlamour);
+            }
+
+            // The armoire is a scope of its own from server 1.5 on, and only there is it read at all: an
+            // older server files armoire rows under "character", and a server that does not list the
+            // feature gets none rather than rows in the wrong scope.
+            if (_armoireOffered() && AddArmoire(items) is { } found && (found > 0 || _armoireOpened))
+            {
+                scopes.Add(InventoryProtocol.ScopeArmoire);
             }
 
             return new InventoryData
@@ -210,6 +239,8 @@ public sealed class GameInventorySource : IInventorySource
     /// therefore be uploaded for a retainer nobody has been to, and the server would delete its
     /// stock. The cost is the same and is accepted for the same reason: a retainer emptied down to
     /// the last item keeps its last known contents until something is in it again.
+    /// Gil read from the open retainer's own gil container counts as found too (server 1.5): such a
+    /// retainer is sent with the gil row alone. The bell's retainer list does not, since it outlives the visit.
     /// </para>
     /// </summary>
     /// <returns>The retainer snapshot, or <see langword="null"/>.</returns>
@@ -242,11 +273,31 @@ public sealed class GameInventorySource : IInventorySource
                 AddContainer(items, t, InventoryContainers.Retainer, sourceId, includeCoffers: true);
             }
 
-            // Nothing found means we are not at the bell, not that the retainer is empty — see the
-            // remarks above. Uploading here would hand the server an empty snapshot to act on.
-            if (items.Count == 0)
+            // The retainer's gil rides in its scope (server 1.5). The open retainer's own gil container is
+            // the live count of this visit.
+            var inventory = InventoryManager.Instance();
+            var containerGil = inventory != null ? inventory->GetRetainerGil() : 0u;
+
+            // Nothing found means we are not at the bell, not that the retainer is empty (see the remarks
+            // above): uploading then would hand the server an empty snapshot to act on. Gil read from the
+            // open retainer's container is evidence too (server rule of 2026-11-24): a retainer with gil and
+            // no item at all is sent with the gil row alone. The bell's retainer list never counts as that
+            // evidence, because it keeps its numbers after the visit, when this timer still runs.
+            if (items.Count == 0 && containerGil == 0)
             {
                 return null;
+            }
+
+            // The list stands in for a container that reads nothing, but only once items prove the visit.
+            var gil = containerGil;
+            if (gil == 0 && manager->GetActiveRetainer() is var active && active != null)
+            {
+                gil = active->Gil;
+            }
+
+            if (InventoryProtocol.RetainerGilRow(sourceId, gil) is { } gilRow)
+            {
+                items.Add(gilRow);
             }
 
             // The name is only readable here, at the bell. Sending it lets the server's holdings
@@ -377,6 +428,55 @@ public sealed class GameInventorySource : IInventorySource
                 ItemId = id,
                 Container = InventoryContainers.Glamour,
                 Hq = hq,
+                Qty = 1,
+            });
+            added++;
+        }
+
+        return added;
+    }
+
+    /// <summary>Adds the armoire's gear and reports how many pieces were found.</summary>
+    /// <param name="items">The scan being built.</param>
+    /// <returns>The number of armoire pieces added; zero also means "could not read it".</returns>
+    /// <remarks>
+    /// The armoire is opened at an inn like the dresser and reads as empty before that, so the scope is
+    /// declared only on two pieces of evidence together: the client says it is loaded, and something was
+    /// found in it. The flag alone was not trusted for the saddlebag either, where a container that said
+    /// it was loaded cost a player their stored items. An emptied armoire then keeps its last known
+    /// contents, which is the harmless direction. The armoire stores by its own sheet row, not by item:
+    /// each row names the item it holds.
+    /// </remarks>
+    /// <returns>How many pieces were found, or <see langword="null"/> when the armoire is not loaded.</returns>
+    private unsafe int? AddArmoire(List<InventoryItemDto> items)
+    {
+        var ui = FFXIVClientStructs.FFXIV.Client.Game.UI.UIState.Instance();
+        if (ui == null || !ui->Cabinet.IsCabinetLoaded())
+        {
+            _log.Info("Armoire not declared: not loaded (open it once at an inn to sync its contents).");
+            return null;
+        }
+
+        var sheet = _data.GetExcelSheet<Lumina.Excel.Sheets.Cabinet>();
+        if (sheet is null)
+        {
+            return null;
+        }
+
+        var added = 0;
+        foreach (var row in sheet)
+        {
+            var id = (int)row.Item.RowId;
+            if (id is <= 0 or > MaxRealItemId || !ui->Cabinet.IsItemInCabinet(row.RowId) || !IsEquippable(id))
+            {
+                continue;
+            }
+
+            items.Add(new InventoryItemDto
+            {
+                ItemId = id,
+                Container = InventoryContainers.Armoire,
+                Hq = false,
                 Qty = 1,
             });
             added++;

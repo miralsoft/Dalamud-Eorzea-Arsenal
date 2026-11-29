@@ -204,7 +204,11 @@ public sealed class ReportWindow : Window
 
         // Say what travels with the text — the player should never have to guess what they just sent.
         ImGui.Spacing();
-        ImGui.TextDisabled(_localizer.Get(LocKeys.ReportContext, Describe()));
+        // Wrapped: with the game's and Dalamud's version the line ran out of the window.
+        using (ImRaii.PushColor(ImGuiCol.Text, ImGui.GetStyle().Colors[(int)ImGuiCol.TextDisabled]))
+        {
+            ImGui.TextWrapped(_localizer.Get(LocKeys.ReportContext, Describe()));
+        }
 
         DrawDirectContact();
     }
@@ -362,7 +366,7 @@ public sealed class ReportWindow : Window
         // not "we have it". Anything else with a server explanation shows that explanation.
         { StatusCode: 503 } => T(LocKeys.ReportUndelivered),
         { Kind: ApiErrorKind.Network } => T(LocKeys.ErrorNetwork),
-        { Detail.Length: > 0 } detail => _localizer.Get(LocKeys.ReportFailed, detail.Detail!),
+        { } failed when failed.Readable(_localizer.Language) is { } said => _localizer.Get(LocKeys.ReportFailed, said),
         _ => _localizer.Get(LocKeys.ReportFailed, error.Message),
     };
 }

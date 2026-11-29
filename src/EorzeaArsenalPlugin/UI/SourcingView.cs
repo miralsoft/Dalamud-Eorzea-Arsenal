@@ -28,22 +28,6 @@ internal sealed class SourcingView
     private static readonly Vector4 Dim = new(0.62f, 0.62f, 0.62f, 1f);
     private static readonly Vector4 Text = new(0.88f, 0.88f, 0.88f, 1f);
 
-    private static readonly Dictionary<string, string> SlotDe = new(StringComparer.Ordinal)
-    {
-        ["Weapon"] = "Waffe",
-        ["OffHand"] = "Nebenhand",
-        ["Head"] = "Kopf",
-        ["Body"] = "Rumpf",
-        ["Hands"] = "Hände",
-        ["Legs"] = "Beine",
-        ["Feet"] = "Füße",
-        ["Ears"] = "Ohrringe",
-        ["Neck"] = "Halskette",
-        ["Wrists"] = "Armreif",
-        ["RingLeft"] = "Ring links",
-        ["RingRight"] = "Ring rechts",
-    };
-
     private readonly Localizer _localizer;
     private readonly IWorldActions _world;
     private readonly ObtainService _obtain;
@@ -161,8 +145,8 @@ internal sealed class SourcingView
         }
     }
 
-    /// <summary>Localizes a gear-slot key (German where a translation exists, else the raw key).</summary>
-    public string SlotName(string key) => German && SlotDe.TryGetValue(key, out var de) ? de : key;
+    /// <summary>Localizes a gear-slot key in both languages, the same names Gear vs BiS uses (<see cref="SlotNames"/>).</summary>
+    public string SlotName(string key) => _localizer.Get(SlotNames.LocKey(key));
 
     /// <summary>A short coloured badge for an acquisition source.</summary>
     public (string Label, Vector4 Color) SourceBadge(string? source) => source switch

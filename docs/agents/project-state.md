@@ -3,9 +3,147 @@
 > The complete in-repo memory so an AI/contributor on another machine can continue without losing
 > context (R3). Keep this current **in the same commit** as the change it describes.
 
-_Last updated: 2026-10-10._
+_Last updated: 2026-11-29._
 
-## Status: 1.2.0 is the release of 2026-10-10. Players go from 1.0.0 straight to it; 1.1.0 is skipped.
+## Status: 1.3.0 ready in `release/v1.3.0`, dated 2026-11-29; server 1.5.0 is live. 1.2.0 is the release players have until the tag.
+
+1.3.0 brings what server 1.5 hands over in `BIS-Searcher/docs/plugin/prompt-1-5-overview.md`, one
+contract per piece: the armoire in the inventory sync, relics, the currency sync, times and polls, drop
+reports and spots for the world database. The open questions went to the server side on 2026-11-22 and
+came back answered (server branch `feat/plugin-answers-1-5`): features are recognised from `features`
+of `GET /version`, never from `app_version`; the currency sync has its own switch, on by default and
+independent of the inventory sync, and replaces `PUT /me/tome-balance` only on a 1.5 server;
+`game_version` takes the client's build string; a drop is everything in a duty's loot chest
+(`seen: chest`, once, even when the player wins it) plus what arrives without a chest
+(`seen: received`); `zone_id` is `TerritoryType.PlaceName` and territories with several maps are left
+out.
+
+Built for 1.3.0, branch by branch (all now in `release/v1.3.0`):
+
+- `feat/server-features-armoire`: `ServerFeatures` and the armoire as its own scope.
+- `feat/currency-sync`: `CurrencySyncService` with `GameCurrencySource`, the ids from `currencies` of
+  `GET /gear/tracked-items`, the switch "Währungen" (`SyncCurrencies`, formerly "Tomesteine und Scrips", on by default). Sends
+  after a gear or inventory sync that went through, and on a change seen by a look every minute, held to
+  five minutes; the look follows the "when" switches, so with every automatic switch off the counts go
+  up only after a sync the player started. A 404 waits for the next gear sync and sends once more; the
+  switch also covers `PUT /me/tome-balance`, which is not called at all on a 1.5 server. To check in the
+  game: the scrip counts against the currency window.
+- `feat/absence-times`: the absence form of the Teams window takes hours and a level where the server
+  lists `team-availability` (`AbsenceRules`); before 1.5 it stays the form of Phase D. An absence for
+  every team (`team_id` 0) is shown but not edited there; it belongs to the player's own times, which the
+  "Zeiten" tab of the next branch reads from `GET /me/availability`.
+- `feat/relics`: the relic view as its own window, opened from the status menu where the server lists
+  `relics`. Without a known server character id it asks `GET /me/relics` without one, which is the
+  account's active character. The version bump to 1.3.0 and the release notes come last, once every
+  piece is in, so the notes describe the whole release.
+- `feat/times-polls`: the "Zeiten" tab of the Teams window (`TimesView`) and the waiting count on the
+  Teams entry (`WaitingCounter`). `GET /me/polls` is read in both shapes (`{ polls }` as the contract
+  writes it, or inside `data`), since the contract's example has no envelope. Writes whose answer the
+  view does not need (answers, weeks, "not tonight", deletes) take any 2xx and read again. "Not tonight"
+  asks once before it goes, because the team is told.
+- `feat/drop-reports`: the consent dialog of 1.3.0 (`ConsentWindow`, `ReportConsentAsked`), the report
+  switch (since 2026-11-27 one switch `ShareReports` for drops and spots, at the operator's request), the installation id (config version 4; made outside the version step, since a fresh config
+  starts at 4), and the drop reports (`DropLedger` pure, `ReportUploader<T>` shared with the spot reports,
+  `GameDropWatcher` reading `Loot.Items` once a second in an instanced duty). To check in the game: the
+  `content_id` the log names when a duty starts (the Underkeep should be 101), that a chest piece is
+  reported once and not again when won, and when the loot list empties.
+- `feat/world-reports`: the spot reports (`WorldSpotter` and `WorldWantedCache` pure, `GameWorldWatcher`
+  reading `IObjectTable` and `IFateTable` every two seconds). The map coordinate is
+  `41 / s * ((world + offset) * s + 1024) / 2048 + 1` with `s = SizeFactor / 100`. To check in the game:
+  that a reported spot matches the map's coordinates for that person, and the zone id the log names
+  (Shaaloani should be 4508).
+- `feat/release-notes-1-3-0`: the version is 1.3.0, the eight release notes are in `ReleaseNotes.cs` and
+  `changelog.json`, and the CHANGELOG heading carries the date. The date is the shipping day, set in the
+  release preparation of 2026-11-29 (live reports server 1.5.0 with every feature); if the merge slips
+  past that day, the date moves with it.
+
+Every piece of 1.3.0 is built and tested in game on dev (2026-11-22). On the same day all branches above,
+plus `fix/consent-dialog` (the question waits for a quiet moment, ignores Escape, has a menu entry),
+`docs/foundation-5-3-0` and `feat/absence-on-events` ("Away" on events an own absence covers), were
+fast-forwarded into `release/v1.3.0`, `main` was merged in for the Dependabot updates (#22, #34), and the
+branch was pushed. The feature branches are deleted. PR #21 is closed; its one live document is now
+`docs/agents/prompts/gearset-plugin-briefing.md`. The server side fixed the one bug the test found (branch
+`fix/answer-over-absence`): what the player said last counts between an answer and an absence, so the
+"Away" mark shows only where the server answers "no". Added after that on 2026-11-24, straight in the release branch: the currency switch is "Währungen"
+(the server's wallet puts gil, seals and the other currencies on the list), the relic window looks like
+the website's page, and the BiS lines can go into the game's own tooltip (ADR 0006, `GameTooltipBis`,
+a choice next to the window; to check in the game: field 13 is the description, the colours read on the
+light and the dark tooltip). Then the goals (server feature `goals`, contract-goals.md): learned unlocks of goal items via
+Dalamud's `IUnlockState` and `PUT /me/unlocks`; the tracked list read again on a manual sync and on a new
+key; opened storages sent even when empty; PvP not watched for drops; the drop watcher notes the
+inventory only after arrival and logs each report by name (a Mistwake run showed 6 false "received"). Then the collection (`unlock-collection`, own consent "Sammlung"): one kind a call, full reports by the
+rules of contract-goals.md, the login check against the server's `learned` kept after every report (the
+plugin side's proposal, confirmed by the server on 2026-11-27). Turning it off deletes nothing on the
+server (contract revised 2026-11-27: `DELETE /me/unlocks` is the website's and answers a key with 403);
+only the local records go, so turning it on again starts with a first sync. Not yet on dev when built. Then the goals to
+read and write (`goals-progress`, `goals-from-plugin`): `GoalsService` (pure; the menu choice decided from the
+goals last read), `GoalsWindow` (open, "Was noch fehlt", done; remove after a second click), the team tab
+"Ziele" (memory only) and `GoalContextMenu` ("Als Ziel hinzufügen" / "Ziel entfernen" on an inventory slot or
+the hovered item of another window). Both on dev 2026-11-27; to check in the game. Refined 2026-11-28 with the operator:
+"add" only for what is still to get (never learned; a single thing only outside the own storage; something
+that stacks anywhere, with a quantity), shops and exchanges sync on closing, "Im Besitz" on every goal. Then
+`unlock-kinds` (server 2026-11-28): the collection takes ten kinds, and an item to learn is a goal to learn or
+to collect (`purpose`). Then the goals in the item tooltip (`GoalHints`): the goal itself and
+what a goal costs, beside the BiS block, following its placement. Then the goals of a team (`team-goals`,
+server 2026-11-29, contract-team-goals.md): "Aus deinen Teams" in the goals view, the team's goals in the
+team tab with the answers (`TeamGoalRules`: own characters, the same player's other characters by their
+`user_id`, everybody with `may_manage`), "Als Teamziel festlegen" in the context menu; decided with the
+operator: any item but gil and currencies, teams that have it already left out, a submenu for several teams,
+"Habe ich schon" on a goal to learn after a second click, the team's goal in the tooltip, the duty as a link.
+To check in the game. Then the achievements and job levels (`achievements`, contract-achievements.md,
+`AchievementSyncService`): decided with the operator 2026-11-28, the plugin only reads what the game has
+loaded and never requests the list from the game server (the settings ask to open the window once), and
+a level-up is reported too, within the five-minute spacing. The day is the UTC day. Answered for the
+server: `character.world` is always the home world (`IPlayerState.HomeWorld`), the plugin knows no
+Lodestone id. On dev 2026-11-28: the game holds nothing before the window is opened (not even the last
+five); after it, the full list (1740) went up, which the server counted as unknown (its game data not
+imported yet); the levels went up with the client's German letters first, fixed to the English sheet, and
+then all 34 were taken. The log line's id is right (3246 earned, sent with its day). Decided with the
+operator: an answer with `unknown` ids sends everything again an hour later; after the server's import the
+retry went through, the server holds 1741, 0 unknown, and ticked 29 relic stages. Achievements done.
+Since: a team goal on something stackable asks how many each character needs; the server's new goal area
+`exchange` (Tauschmittel) is known, and such a goal shows what it buys (`buys`) in the goals window.
+The goals window has "Aktualisieren". "Menge ändern" on a team's open goal to collect (`team-goals-qty`).
+The goal's source line (`goals-source`) replaces "Kein Weg mit Kosten bekannt", and "Teilen" chooses the
+teams that see an own goal (`goals-share-from-plugin`). All three checked on dev with unchanged values
+(PATCH and PUT 200); seen working in game 2026-11-29. Then: "Menge ändern" only on something collected in
+numbers (stacks, unlocks nothing, not unique), and "Als Teamziel festlegen" beside an item members share
+for a member who may manage the team's goals, when it is no open goal of the team yet; seen in game.
+From the server's 2026-11-29 prompt: error texts in the reader's language (`message`), the `User-Agent`
+on `POST /device/code`, `single` for "Menge ändern", "Erledigte entfernen" (`goals-clear-done`) and
+"Für dein BiS" (`for_bis`). Not yet testable: dev does not list `goals-gear-area` or `goals-clear-done`
+yet. Every 1.3.0 change is now in the release notes, for the operator to read through.
+Then: relic series newest first, and "Restore defaults" in the settings (Display tab, after a question;
+values from a fresh `PluginConfig`, connection, main switch, notice and characters kept). The help is
+being redone: the operator takes English screenshots from a list kept locally under `docs/help/`.
+Defaults changed (operator, 2026-11-29): everything the plugin sends starts on (main switch, push moments,
+inventory with retainers, collection, weekly, teams, currencies, BiS in window and tooltip); only the drop and spot reports stay off
+until the consent dialog. This departs from the website's 1.5 contracts, which said off by default; a prompt
+to align them was handed to the website side.
+The crystal container (own and retainer) is read now, so clusters of a crafted goal count; the game's
+context menu finds the item in shop lists (last hovered item within a second). The goal entries of the
+context menu are shared (`GoalItemActions`) and also offered on a right-click in Gear vs BiS, the purchase
+advisor, the goals window and the team window. A BiS piece that is a goal is marked under its line
+(tooltip, Gear vs BiS, advisor). Not yet seen in game.
+Learned from the dev deploy of server 1.5 (2026-11-29): for about an hour dev answered `GET /version`
+without `features` and the drop intake with 409, so the plugin offered nothing for up to half an hour after
+and silenced the drop reports for a day. Now "Test connection" reads the features again, and a change in
+the features list that names the reports ends a closed-intake wait (409) at once; the rate limit's wait
+stays.
+Learned from the first start on live (2026-11-29): the collection went in full at once, but live's catalog
+was not imported yet and kept nothing; the next start saw matching counts (0 and 0) and sent nothing. Now a
+kind whose server holds fewer learned than this machine reported goes in full again at the next look, and a
+short full report is looked at again after an hour within the session.
+Release prepared 2026-11-29: date set in `ReleaseNotes.cs` and the CHANGELOG, `changelog.json`
+regenerated. Next: the PR into main,
+merge and tag in one sitting, the release-note date set to that day.
+
+The foundation moved from the 3.3.0 this repository was audited against to 5.3.0. The Dalamud profile
+and blueprint are unchanged; `foundation-compliance.md` carries the 5.3.0 pass (2026-11-22): two new
+findings (21: the C# check of C-03 and the IDE0005 line; 22: no `project.md` declaring the committing
+identities), the rest holds or does not apply. Both stay parked with the other twenty.
+
+## Previous: 1.2.0, the release of 2026-10-10. Players go from 1.0.0 straight to it; 1.1.0 is skipped.
 
 1.2.0 reaches `main` through the single PR from `release/v1.2.0` and is tagged `v1.2.0` in the same
 sitting, once server 1.4 is live. Before that it was walked through on dev in a rehearsal of the go-live

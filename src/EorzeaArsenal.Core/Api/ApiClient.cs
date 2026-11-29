@@ -34,10 +34,17 @@ public sealed class ApiClient : IApiClient
         _requestTimeout = requestTimeout ?? TimeSpan.FromSeconds(30);
     }
 
+    /// <summary>The plugin and its version, as the pairing's approval page shows them: <c>EorzeaArsenalPlugin/1.3.0</c>.</summary>
+    public static ProductInfoHeaderValue PluginUserAgent { get; } = new("EorzeaArsenalPlugin", ProtocolConstants.PluginVersion);
+
     /// <inheritdoc />
     public async Task<ApiResult<DeviceCodeResponse>> RequestDeviceCodeAsync(CancellationToken ct)
     {
         using var request = new HttpRequestMessage(HttpMethod.Post, Url("/device/code"));
+
+        // Since server 1.5 the approval page shows which program asked ("Anfrage von: …"), so a player can tell
+        // their own pairing from a link somebody else sent them.
+        request.Headers.UserAgent.Add(PluginUserAgent);
         return await SendAsync<DeviceCodeResponse>(request, ct).ConfigureAwait(false);
     }
 
@@ -304,6 +311,167 @@ public sealed class ApiClient : IApiClient
         };
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", apiKey);
         return await SendAsync<TomeBalanceResponse>(request, ct).ConfigureAwait(false);
+    }
+
+    /// <inheritdoc />
+    public async Task<ApiResult<CurrencyStockResult>> PushCurrenciesAsync(string apiKey, CurrencyStockRequest request, CancellationToken ct)
+    {
+        using var message = new HttpRequestMessage(HttpMethod.Post, Url("/inventory/currencies"))
+        {
+            Content = JsonBody(request),
+        };
+        message.Headers.Authorization = new AuthenticationHeaderValue("Bearer", apiKey);
+        return await SendAsync<CurrencyStockResult>(message, ct).ConfigureAwait(false);
+    }
+
+    /// <inheritdoc />
+    public Task<ApiResult<RelicCatalogResponse>> GetRelicCatalogAsync(string apiKey, string language, CancellationToken ct) =>
+        GetAsync<RelicCatalogResponse>($"/relics?lang={Uri.EscapeDataString(language)}", apiKey, ct);
+
+    /// <inheritdoc />
+    public Task<ApiResult<MyGoalsResponse>> GetMyGoalsAsync(string apiKey, string cidHash, string language, CancellationToken ct) =>
+        GetAsync<MyGoalsResponse>($"/me/goals?cid_hash={Uri.EscapeDataString(cidHash)}&lang={Uri.EscapeDataString(language)}", apiKey, ct);
+
+    /// <inheritdoc />
+    public Task<ApiResult<MyGoalsResponse>> AddGoalAsync(string apiKey, GoalAddRequest request, string language, CancellationToken ct) =>
+        SendJsonAsync<GoalAddRequest, MyGoalsResponse>(HttpMethod.Post, $"/me/goals?lang={Uri.EscapeDataString(language)}", apiKey, request, ct);
+
+    /// <inheritdoc />
+    public Task<ApiResult<MyGoalsResponse>> SetGoalTeamsAsync(string apiKey, long goalId, GoalTeamsRequest request, string language, CancellationToken ct) =>
+        SendJsonAsync<GoalTeamsRequest, MyGoalsResponse>(HttpMethod.Put, $"/me/goals/{goalId}/teams?lang={Uri.EscapeDataString(language)}", apiKey, request, ct);
+
+    /// <inheritdoc />
+    public Task<ApiResult<MyGoalsResponse>> ClearDoneGoalsAsync(string apiKey, GoalClearDoneRequest request, string language, CancellationToken ct) =>
+        SendJsonAsync<GoalClearDoneRequest, MyGoalsResponse>(HttpMethod.Post, $"/me/goals/clear-done?lang={Uri.EscapeDataString(language)}", apiKey, request, ct);
+
+    /// <inheritdoc />
+    public async Task<ApiResult<MyGoalsResponse>> RemoveGoalAsync(string apiKey, long goalId, string language, CancellationToken ct)
+    {
+        using var message = new HttpRequestMessage(HttpMethod.Delete, Url($"/me/goals/{goalId}?lang={Uri.EscapeDataString(language)}"));
+        message.Headers.Authorization = new AuthenticationHeaderValue("Bearer", apiKey);
+        return await SendAsync<MyGoalsResponse>(message, ct).ConfigureAwait(false);
+    }
+
+    /// <inheritdoc />
+    public Task<ApiResult<SharedGoalsResponse>> GetSharedGoalsAsync(string apiKey, long teamId, string language, CancellationToken ct) =>
+        GetAsync<SharedGoalsResponse>($"/teams/{teamId}/goals?lang={Uri.EscapeDataString(language)}", apiKey, ct);
+
+    /// <inheritdoc />
+    public Task<ApiResult<TeamGoalsResponse>> GetTeamGoalsAsync(string apiKey, long teamId, string language, CancellationToken ct) =>
+        GetAsync<TeamGoalsResponse>($"/teams/{teamId}/team-goals?lang={Uri.EscapeDataString(language)}", apiKey, ct);
+
+    /// <inheritdoc />
+    public Task<ApiResult<TeamGoalsResponse>> AddTeamGoalAsync(string apiKey, long teamId, TeamGoalAddRequest request, string language, CancellationToken ct) =>
+        SendJsonAsync<TeamGoalAddRequest, TeamGoalsResponse>(HttpMethod.Post, $"/teams/{teamId}/team-goals?lang={Uri.EscapeDataString(language)}", apiKey, request, ct);
+
+    /// <inheritdoc />
+    public Task<ApiResult<TeamGoalsResponse>> SetTeamGoalQtyAsync(string apiKey, long teamId, long goalId, TeamGoalQtyRequest request, string language, CancellationToken ct) =>
+        SendJsonAsync<TeamGoalQtyRequest, TeamGoalsResponse>(HttpMethod.Patch, $"/teams/{teamId}/team-goals/{goalId}?lang={Uri.EscapeDataString(language)}", apiKey, request, ct);
+
+    /// <inheritdoc />
+    public Task<ApiResult<TeamGoalsResponse>> MarkTeamGoalAsync(string apiKey, long teamId, long goalId, TeamGoalMarkRequest request, string language, CancellationToken ct) =>
+        SendJsonAsync<TeamGoalMarkRequest, TeamGoalsResponse>(HttpMethod.Put, $"/teams/{teamId}/team-goals/{goalId}/marks?lang={Uri.EscapeDataString(language)}", apiKey, request, ct);
+
+    /// <inheritdoc />
+    public Task<ApiResult<MyRelicsResponse>> GetMyRelicsAsync(string apiKey, long? characterId, CancellationToken ct) =>
+        GetAsync<MyRelicsResponse>(characterId is { } id ? $"/me/relics?character_id={id}" : "/me/relics", apiKey, ct);
+
+    /// <inheritdoc />
+    public async Task<ApiResult<MyRelicsResponse>> PutRelicTickAsync(string apiKey, RelicTickRequest request, CancellationToken ct)
+    {
+        using var message = new HttpRequestMessage(HttpMethod.Put, Url("/me/relics"))
+        {
+            Content = JsonBody(request),
+        };
+        message.Headers.Authorization = new AuthenticationHeaderValue("Bearer", apiKey);
+        return await SendAsync<MyRelicsResponse>(message, ct).ConfigureAwait(false);
+    }
+
+    /// <inheritdoc />
+    public Task<ApiResult<MyAvailabilityResponse>> GetMyAvailabilityAsync(string apiKey, CancellationToken ct) =>
+        GetAsync<MyAvailabilityResponse>("/me/availability", apiKey, ct);
+
+    /// <inheritdoc />
+    public Task<ApiResult<bool>> PutAvailabilityWeekAsync(string apiKey, AvailabilityWeekRequest request, CancellationToken ct) =>
+        SendJsonVoidAsync(HttpMethod.Put, "/me/availability/weeks", apiKey, request, ct);
+
+    /// <inheritdoc />
+    public Task<ApiResult<bool>> PostNotTonightAsync(string apiKey, NotTonightRequest request, CancellationToken ct) =>
+        SendJsonVoidAsync(HttpMethod.Post, "/me/availability/not-tonight", apiKey, request, ct);
+
+    /// <inheritdoc />
+    public async Task<ApiResult<bool>> DeleteMyAbsenceAsync(string apiKey, long absenceId, CancellationToken ct)
+    {
+        using var message = new HttpRequestMessage(HttpMethod.Delete, Url($"/me/availability/absences/{absenceId}"));
+        message.Headers.Authorization = new AuthenticationHeaderValue("Bearer", apiKey);
+        return await SendVoidAsync(message, ct).ConfigureAwait(false);
+    }
+
+    /// <inheritdoc />
+    public Task<ApiResult<MyPollsResponse>> GetMyPollsAsync(string apiKey, CancellationToken ct) =>
+        GetAsync<MyPollsResponse>("/me/polls", apiKey, ct);
+
+    /// <inheritdoc />
+    public Task<ApiResult<bool>> PutPollAnswerAsync(string apiKey, long teamId, long pollId, PollAnswerRequest request, CancellationToken ct) =>
+        SendJsonVoidAsync(HttpMethod.Put, $"/teams/{teamId}/polls/{pollId}/answer", apiKey, request, ct);
+
+    /// <inheritdoc />
+    public Task<ApiResult<TeamAvailabilityResponse>> GetTeamAvailabilityAsync(string apiKey, long teamId, string? week, CancellationToken ct) =>
+        GetAsync<TeamAvailabilityResponse>(
+            week is null ? $"/teams/{teamId}/availability" : $"/teams/{teamId}/availability?week={Uri.EscapeDataString(week)}", apiKey, ct);
+
+    /// <inheritdoc />
+    public Task<ApiResult<MyWaitingResponse>> GetMyWaitingAsync(string apiKey, CancellationToken ct) =>
+        GetAsync<MyWaitingResponse>("/me/waiting", apiKey, ct);
+
+    /// <inheritdoc />
+    public Task<ApiResult<TeamPulseResponse>> GetTeamPulseAsync(string apiKey, long teamId, CancellationToken ct) =>
+        GetAsync<TeamPulseResponse>($"/teams/{teamId}/pulse", apiKey, ct);
+
+    /// <inheritdoc />
+    public Task<ApiResult<AchievementsResponse>> PutAchievementsAsync(string apiKey, AchievementsRequest request, CancellationToken ct) =>
+        SendJsonAsync<AchievementsRequest, AchievementsResponse>(HttpMethod.Put, "/me/achievements", apiKey, request, ct);
+
+    /// <inheritdoc />
+    public Task<ApiResult<UnlocksResult>> PutUnlocksAsync(string apiKey, UnlocksRequest request, CancellationToken ct) =>
+        SendJsonAsync<UnlocksRequest, UnlocksResult>(HttpMethod.Put, "/me/unlocks", apiKey, request, ct);
+
+    /// <inheritdoc />
+    public Task<ApiResult<MyUnlocksResponse>> GetMyUnlocksAsync(string apiKey, string cidHash, CancellationToken ct) =>
+        GetAsync<MyUnlocksResponse>($"/me/unlocks?cid_hash={Uri.EscapeDataString(cidHash)}", apiKey, ct);
+
+    /// <inheritdoc />
+    public Task<ApiResult<ReportAck>> PostDropReportsAsync(string apiKey, DropReportRequest request, CancellationToken ct) =>
+        SendJsonAsync<DropReportRequest, ReportAck>(HttpMethod.Post, "/loot/reports", apiKey, request, ct);
+
+    /// <inheritdoc />
+    public Task<ApiResult<WorldWantedResponse>> GetWorldWantedAsync(string apiKey, CancellationToken ct) =>
+        GetAsync<WorldWantedResponse>("/world/wanted", apiKey, ct);
+
+    /// <inheritdoc />
+    public Task<ApiResult<ReportAck>> PostWorldReportsAsync(string apiKey, WorldReportRequest request, CancellationToken ct) =>
+        SendJsonAsync<WorldReportRequest, ReportAck>(HttpMethod.Post, "/world/reports", apiKey, request, ct);
+
+    /// <summary>Sends a JSON body and reads a typed answer.</summary>
+    private async Task<ApiResult<TResult>> SendJsonAsync<TBody, TResult>(HttpMethod method, string path, string apiKey, TBody body, CancellationToken ct)
+    {
+        using var message = new HttpRequestMessage(method, Url(path))
+        {
+            Content = JsonBody(body),
+        };
+        message.Headers.Authorization = new AuthenticationHeaderValue("Bearer", apiKey);
+        return await SendAsync<TResult>(message, ct).ConfigureAwait(false);
+    }
+
+    /// <summary>Sends a JSON body and takes any 2xx as success, ignoring the answer's body.</summary>
+    private async Task<ApiResult<bool>> SendJsonVoidAsync<TBody>(HttpMethod method, string path, string apiKey, TBody body, CancellationToken ct)
+    {
+        using var message = new HttpRequestMessage(method, Url(path))
+        {
+            Content = JsonBody(body),
+        };
+        message.Headers.Authorization = new AuthenticationHeaderValue("Bearer", apiKey);
+        return await SendVoidAsync(message, ct).ConfigureAwait(false);
     }
 
     /// <inheritdoc />
@@ -608,6 +776,8 @@ public sealed class ApiClient : IApiClient
             StatusCode = (int)response.StatusCode,
             Message = problem?.Title ?? $"HTTP {(int)response.StatusCode}",
             Detail = problem?.Detail,
+            TextDe = problem?.TextIn("de"),
+            TextEn = problem?.TextIn("en"),
             RequestId = problem?.RequestId,
             Endpoint = endpoint,
             RetryAfter = retryAfter is { Ticks: > 0 } ? retryAfter : null,

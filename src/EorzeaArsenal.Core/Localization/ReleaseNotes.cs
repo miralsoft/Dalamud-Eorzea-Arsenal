@@ -53,6 +53,179 @@ public static class ReleaseNotes
     /// <summary>Every release worth telling the user about, newest first.</summary>
     public static IReadOnlyList<ReleaseNote> All { get; } =
     [
+        new ReleaseNote("1.3.0", "2026-11-29",
+        [
+            new ReleaseNoteItem(
+                ReleaseNoteKind.Added,
+                "relics-in-game",
+                "Relikte im Spiel: Ein neues Fenster zeigt für jeden Job, welche Stufe deiner Reliktwaffe oder deines Reliktwerkzeugs erreicht ist und welche als Nächstes kommt.",
+                "Relics in game: a new window shows for every job which stage of your relic weapon or tool you have reached and which comes next."),
+            new ReleaseNoteItem(
+                ReleaseNoteKind.Added,
+                "times-and-polls-in-game",
+                "Zeiten und Umfragen im Spiel: Im Team-Fenster beantwortest du Terminumfragen, siehst deinen Wochenplan und wie viele zum nächsten Termin können.",
+                "Times and polls in game: in the team window you answer date polls, see your week's plan and how many can make the next event."),
+            new ReleaseNoteItem(
+                ReleaseNoteKind.Added,
+                "not-tonight-button",
+                "Heute nicht: Ein Knopf im Team-Fenster trägt dich für heute aus, für alle Teams oder nur für eines.",
+                "Not tonight: one button in the team window takes you out for today, for all teams or just one."),
+            new ReleaseNoteItem(
+                ReleaseNoteKind.Improved,
+                "absences-with-hours",
+                "Abwesenheiten mit Uhrzeit: Du kannst auch nur einige Stunden eintragen und sagen, ob du dann nicht da bist, kannst oder nur wenn nötig.",
+                "Absences with hours: you can also enter just a few hours and say whether you are away then, can come, or only if needed."),
+            new ReleaseNoteItem(
+                ReleaseNoteKind.Added,
+                "away-shown-on-events",
+                "Abwesend bei Terminen: Wo deine Abwesenheit gilt, steht in der Terminliste jetzt \"Abwesend\", mit einem Hinweis, wo du sie löschst.",
+                "Away shown on events: where your absence applies, the event list now says \"Away\", with a hint where to delete it."),
+            new ReleaseNoteItem(
+                ReleaseNoteKind.Added,
+                "open-items-on-the-teams-entry",
+                "Offene Punkte auf einen Blick: Im Menü steht bei Teams, wie viele Umfragen und Termine noch auf deine Antwort warten.",
+                "Open items at a glance: the menu shows next to Teams how many polls and dates still wait for your answer."),
+            new ReleaseNoteItem(
+                ReleaseNoteKind.Added,
+                "your-currencies-come-along",
+                "Deine Währungen kommen mit: Farmplan, Kaufberater und Scrip-Rechner kennen jetzt deine Tomesteine, Scrips und anderen Währungen, ohne dass du sie eintippst.",
+                "Your currencies come along: the farm plan, purchase advisor and scrip calculator now know your tomestones, scrips and other currencies without you typing them in."),
+            new ReleaseNoteItem(
+                ReleaseNoteKind.Added,
+                "retainer-gil-counts",
+                "Gil bei Gehilfen: Das Gil deiner Gehilfen wird mit übertragen und zählt bei deinem Vermögen und bei Kosten in Gil mit.",
+                "Retainer gil: your retainers' gil is sent along and counts toward your wealth and toward costs in gil."),
+            new ReleaseNoteItem(
+                ReleaseNoteKind.Added,
+                "goals-tick-themselves-off",
+                "Ziele haken sich selbst ab: Lernst du ein Reittier, einen Begleiter, eine Orchestrion-Rolle oder eine Karte aus deinen Zielen, sieht die Webseite das von selbst.",
+                "Goals tick themselves off: once you learn a mount, minion, orchestrion roll or card from your goals, the website sees it by itself."),
+            new ReleaseNoteItem(
+                ReleaseNoteKind.Added,
+                "your-collection-on-the-website",
+                "Deine Sammlung auf der Webseite: Die Webseite kennt deine gelernten Reittiere, Begleiter, Orchestrion-Rollen, Karten, Emotes, Frisuren und mehr, abschaltbar in den Einstellungen.",
+                "Your collection on the website: the website knows your learned mounts, minions, orchestrion rolls, cards, emotes, hairstyles and more, which you can turn off in the settings."),
+            new ReleaseNoteItem(
+                ReleaseNoteKind.Added,
+                "the-armoire-counts-too",
+                "Das Kabinett zählt mit: Was dort liegt, wird mit deinem Besitz übertragen, sobald du es einmal geöffnet hast.",
+                "The armoire counts too: what it holds is synced with your items once you have opened it."),
+            new ReleaseNoteItem(
+                ReleaseNoteKind.Improved,
+                "dresser-and-armoire-right-away",
+                "Projektionstruhe und Kabinett gleich aktuell: Schließt du eines der beiden, wird dein Besitz sofort übertragen.",
+                "Glamour dresser and armoire right away: when you close either of them, your items are sent at once."),
+            new ReleaseNoteItem(
+                ReleaseNoteKind.Added,
+                "bis-in-the-game-tooltip",
+                "BiS im Tooltip des Spiels: Die BiS-Info steht jetzt auch im Tooltip des Spiels, und in den Einstellungen wählst du eigenes Fenster, Tooltip oder beides.",
+                "BiS in the game's tooltip: the BiS info now also shows in the game's tooltip, and in the settings you choose its own window, the tooltip or both."),
+            new ReleaseNoteItem(
+                ReleaseNoteKind.Added,
+                "drop-and-spot-reports",
+                "Drop- und Fundort-Meldungen: Wenn du zustimmst, meldet das Plugin anonym, was in Duties droppt und wo fehlende NPCs, Monster und FATEs stehen.",
+                "Drop and spot reports: if you agree, the plugin reports anonymously what drops in duties and where missing NPCs, monsters and FATEs stand."),
+            new ReleaseNoteItem(
+                ReleaseNoteKind.Added,
+                "your-goals-in-game",
+                "Deine Ziele im Spiel: Ein neues Fenster zeigt deine Ziele, wie weit du bist und was noch fehlt, und im Team die geteilten Ziele.",
+                "Your goals in game: a new window shows your goals, how far you are and what is still missing, and the team's shared goals."),
+            new ReleaseNoteItem(
+                ReleaseNoteKind.Added,
+                "goals-from-the-context-menu",
+                "Ziele per Rechtsklick: Im Kontextmenü eines Gegenstands fügst du ihn als Ziel hinzu oder entfernst das Ziel.",
+                "Goals by right-click: in an item's context menu you add it as a goal or remove the goal."),
+            new ReleaseNoteItem(
+                ReleaseNoteKind.Added,
+                "goals-from-every-window",
+                "Ziele aus jedem Fenster: Ein Rechtsklick auf einen Gegenstand in Gear vs BiS, im Kaufberater, im Zielfenster und im Team-Fenster setzt ihn als Ziel oder Teamziel.",
+                "Goals from every window: a right-click on an item in Gear vs BiS, the purchase advisor, the goals window and the team window sets it as a goal or team goal."),
+            new ReleaseNoteItem(
+                ReleaseNoteKind.Added,
+                "goals-on-bis-pieces",
+                "Ziele am BiS-Teil: Ist ein Teil deines BiS schon dein Ziel oder ein Teamziel, steht das darunter, im Tooltip, in Gear vs BiS und im Kaufberater.",
+                "Goals on BiS pieces: when a piece of your BiS is already your goal or a team goal, it says so below it, in the tooltip, Gear vs BiS and the purchase advisor."),
+            new ReleaseNoteItem(
+                ReleaseNoteKind.Added,
+                "goals-in-the-tooltip",
+                "Ziele im Tooltip: Fährst du über einen Gegenstand, siehst du, ob er dein Ziel ist und wie weit du bist, oder für welches Ziel du ihn brauchst.",
+                "Goals in the tooltip: hovering an item shows whether it is your goal and how far you are, or which goal needs it."),
+            new ReleaseNoteItem(
+                ReleaseNoteKind.Added,
+                "what-exchange-items-buy",
+                "Tauschmittel im Zielfenster: Bei Totems, Raidbüchern und Marken siehst du, wogegen du sie tauschen kannst.",
+                "Exchange items in the goals window: for totems, raid books and tokens you see what you can exchange them for."),
+            new ReleaseNoteItem(
+                ReleaseNoteKind.Added,
+                "where-a-goal-comes-from",
+                "Woher ein Ziel kommt: Im Zielfenster und bei den Teamzielen steht, wo es den Gegenstand gibt, und eine Duty öffnest du mit einem Klick.",
+                "Where a goal comes from: the goals window and team goals say where the item is found, and a duty opens with one click."),
+            new ReleaseNoteItem(
+                ReleaseNoteKind.Added,
+                "share-goals-with-teams",
+                "Ziele mit Teams teilen: Mit \"Teilen\" wählst du im Zielfenster, welche deiner Teams ein Ziel sehen.",
+                "Share goals with teams: with \"Share\" in the goals window you choose which of your teams see a goal."),
+            new ReleaseNoteItem(
+                ReleaseNoteKind.Added,
+                "remove-done-goals",
+                "Erledigte Ziele entfernen: Im Zielfenster entfernst du alle erledigten Ziele auf einmal, nach einer Rückfrage.",
+                "Remove done goals: in the goals window you remove all done goals at once, after a confirmation."),
+            new ReleaseNoteItem(
+                ReleaseNoteKind.Added,
+                "team-goals-in-game",
+                "Teamziele im Spiel: Du siehst die Ziele deiner Teams und wer sie schon hat, antwortest mit \"Habe ich schon\" oder \"Kein Interesse\" und legst neue per Rechtsklick fest.",
+                "Team goals in game: you see your teams' goals and who has them already, answer with \"Have it already\" or \"No interest\" and set new ones by right-click."),
+            new ReleaseNoteItem(
+                ReleaseNoteKind.Added,
+                "manage-team-goals-in-game",
+                "Teamziele verwalten im Spiel: Wer Teamziele verwalten darf, ändert die Menge eines Ziels und macht ein geteiltes Ziel mit einem Klick zum Teamziel.",
+                "Manage team goals in game: whoever may manage team goals changes a goal's quantity and turns a shared goal into a team goal with one click."),
+            new ReleaseNoteItem(
+                ReleaseNoteKind.Added,
+                "achievements-and-levels",
+                "Errungenschaften: Deine Errungenschaften und Joblevel werden mit deinem Gear übertragen.",
+                "Achievements: your achievements and job levels are sent along with your gear."),
+            new ReleaseNoteItem(
+                ReleaseNoteKind.Added,
+                "for-your-bis-in-the-advisor",
+                "Für dein BiS im Kaufberater: Teile, die dein BiS braucht, auch wenn sie allein nicht stärker sind, stehen als eigener Schritt mit dem Hinweis \"Für dein BiS\".",
+                "For your BiS in the purchase advisor: pieces your BiS needs, even when they are no stronger on their own, appear as a step marked \"For your BiS\"."),
+            new ReleaseNoteItem(
+                ReleaseNoteKind.Improved,
+                "errors-in-your-language",
+                "Fehlermeldungen in deiner Sprache: Lehnt die Webseite etwas ab, steht ihre Begründung jetzt auf Deutsch statt auf Englisch da.",
+                "Errors in your language: when the website refuses something, its reason now shows in the plugin's language."),
+            new ReleaseNoteItem(
+                ReleaseNoteKind.Improved,
+                "safer-connecting",
+                "Sicherer verbinden: Beim Verbinden zeigt die Webseite, dass die Anfrage von diesem Plugin kommt und in welcher Version.",
+                "Safer connecting: when you connect, the website shows that the request comes from this plugin and which version."),
+            new ReleaseNoteItem(
+                ReleaseNoteKind.Added,
+                "restore-default-settings",
+                "Einstellungen zurücksetzen: Ein Knopf in den Einstellungen stellt alle Schalter wieder so ein, wie das Plugin ausgeliefert wird.",
+                "Reset settings: a button in the settings puts every switch back to how the plugin comes."),
+            new ReleaseNoteItem(
+                ReleaseNoteKind.Improved,
+                "ready-from-the-start",
+                "Von Anfang an bereit: Nach dem Verbinden ist alles eingeschaltet, was das Plugin überträgt, nur die Drop- und Fundort-Meldungen fragen erst nach.",
+                "Ready from the start: once connected, everything the plugin sends is switched on; only the drop and spot reports ask first."),
+            new ReleaseNoteItem(
+                ReleaseNoteKind.Improved,
+                "current-after-shopping",
+                "Aktuell nach dem Einkauf: Schließt du einen Händler oder Tausch, werden dein Besitz und deine Währungen gleich übertragen.",
+                "Current after shopping: when you close a shop or an exchange, your items and currencies are sent right away."),
+            new ReleaseNoteItem(
+                ReleaseNoteKind.Fixed,
+                "retainers-sync-again",
+                "Gehilfen erneut abgleichen: Öffnest du denselben Gehilfen noch einmal, wird sein Inhalt wieder übertragen.",
+                "Retainers sync again: opening the same retainer again sends its contents again."),
+            new ReleaseNoteItem(
+                ReleaseNoteKind.Fixed,
+                "clearer-texts",
+                "Klarere Texte: Menü, Kaufberater und Farm zeigen keine internen Namen wie SkippedUnchanged oder RingLeft mehr, und Zähler stehen in Einzahl oder Mehrzahl.",
+                "Clearer texts: the menu, purchase advisor and farm no longer show internal names like SkippedUnchanged or RingLeft, and counts read in singular or plural."),
+        ]),
         new ReleaseNote("1.2.0", "2026-10-10",
         [
             new ReleaseNoteItem(

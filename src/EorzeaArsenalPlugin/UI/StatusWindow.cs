@@ -49,6 +49,13 @@ public sealed class StatusWindow : Window
     private readonly Func<int> _twinCount;
 
     private readonly Func<string?> _currentCharacter;
+    private readonly Action _openRelics;
+    private readonly Func<bool> _relicsOffered;
+    private readonly Func<int> _waitingTotal;
+    private readonly Func<bool> _consentOpen;
+    private readonly Action _openConsent;
+    private readonly Action _openGoals;
+    private readonly Func<bool> _goalsOffered;
     private readonly Action _openReport;
     private readonly Action _openTeams;
     private readonly Action _openCalendar;
@@ -85,6 +92,13 @@ public sealed class StatusWindow : Window
     /// Who is logged in, because everything the identity cache reports is about one character and two of
     /// them share this plugin.
     /// </param>
+    /// <param name="openRelics">Opens the relic view.</param>
+    /// <param name="relicsOffered">Whether the server offers the relic helper (server 1.5); the entry shows only then.</param>
+    /// <param name="waitingTotal">What waits in the teams (server 1.5), shown on the Teams entry.</param>
+    /// <param name="consentOpen">Whether a report the server takes is still off; the entry for the question shows then.</param>
+    /// <param name="openConsent">Opens the question of 1.3.0 again.</param>
+    /// <param name="openGoals">Opens the goals view.</param>
+    /// <param name="goalsOffered">Whether the server offers the goals to read (server 1.5); the entry shows only then.</param>
     public StatusWindow(
         PluginConfig config,
         ConfigStore store,
@@ -108,9 +122,23 @@ public sealed class StatusWindow : Window
         Action openPreview,
         Action openWhatsNew,
         Func<int> twinCount,
-        Func<string?> currentCharacter)
+        Func<string?> currentCharacter,
+        Action openRelics,
+        Func<bool> relicsOffered,
+        Func<int> waitingTotal,
+        Func<bool> consentOpen,
+        Action openConsent,
+        Action openGoals,
+        Func<bool> goalsOffered)
         : base("Eorzea Arsenal###EorzeaArsenalStatus")
     {
+        _consentOpen = consentOpen;
+        _openConsent = openConsent;
+        _openGoals = openGoals;
+        _goalsOffered = goalsOffered;
+        _waitingTotal = waitingTotal;
+        _openRelics = openRelics;
+        _relicsOffered = relicsOffered;
         _config = config;
         _store = store;
         _localizer = localizer;
@@ -171,12 +199,12 @@ public sealed class StatusWindow : Window
             using var wrap = ImRaii.PushColor(ImGuiCol.Text, Yellow);
             if (ambiguous > 0)
             {
-                ImGui.TextWrapped(_localizer.Get(LocKeys.StatusGearsetIdentityAmbiguous, ambiguous));
+                ImGui.TextWrapped(_localizer.Get(ambiguous == 1 ? LocKeys.StatusGearsetIdentityAmbiguousOne : LocKeys.StatusGearsetIdentityAmbiguous, ambiguous));
             }
 
             if (positional > 0)
             {
-                ImGui.TextWrapped(_localizer.Get(LocKeys.StatusGearsetIdentityPositional, positional));
+                ImGui.TextWrapped(_localizer.Get(positional == 1 ? LocKeys.StatusGearsetIdentityPositionalOne : LocKeys.StatusGearsetIdentityPositional, positional));
             }
         }
 
@@ -232,7 +260,15 @@ public sealed class StatusWindow : Window
         }
 
         Section(T(LocKeys.SectionView));
-        if (_config.SyncTeams && MenuButton(FontAwesomeIcon.Users, T(LocKeys.TeamsOpen)))
+        // What waits in the teams rides on the entry, as a sentence with its noun, never a bare number.
+        var waitingItems = _waitingTotal();
+        var teamsLabel = waitingItems switch
+        {
+            <= 0 => T(LocKeys.TeamsOpen),
+            1 => $"{T(LocKeys.TeamsOpen)}   ·   {T(LocKeys.StatusOpenItemsOne)}",
+            _ => $"{T(LocKeys.TeamsOpen)}   ·   {_localizer.Get(LocKeys.StatusOpenItemsMany, waitingItems)}",
+        };
+        if (_config.SyncTeams && MenuButton(FontAwesomeIcon.Users, teamsLabel, accent: waitingItems > 0 ? Yellow : null))
         {
             _openTeams();
         }
@@ -253,6 +289,18 @@ public sealed class StatusWindow : Window
             _openAdvisor();
         }
 
+        // Beside the gear views, as the contract asks; only where the server has the relic helper.
+        if (_relicsOffered() && MenuButton(FontAwesomeIcon.Gem, T(LocKeys.RelicOpen)))
+        {
+            _openRelics();
+        }
+
+        // The goals (server 1.5): only where the server offers them to read.
+        if (_goalsOffered() && MenuButton(FontAwesomeIcon.Bullseye, T(LocKeys.GoalOpen)))
+        {
+            _openGoals();
+        }
+
         if (MenuButton(FontAwesomeIcon.Eye, T(LocKeys.PreviewButton)))
         {
             _openPreview();
@@ -267,6 +315,13 @@ public sealed class StatusWindow : Window
         if (MenuButton(FontAwesomeIcon.Cog, T(LocKeys.OpenSettings)))
         {
             _openConfig();
+        }
+
+        // The question of 1.3.0 again, while one of the reports the server takes is still off: the dialog
+        // shows itself only once, and a player who missed it should not have to find two switches.
+        if (_consentOpen() && MenuButton(FontAwesomeIcon.ShieldAlt, T(LocKeys.ConsentHeading)))
+        {
+            _openConsent();
         }
 
         // Highlighted until the user has looked at the notes for the version they are running.
@@ -310,7 +365,7 @@ public sealed class StatusWindow : Window
             if (MenuButton(
                 FontAwesomeIcon.QuestionCircle,
                 $"{T(LocKeys.ReviewTitle)}   ·   {label}",
-                accent: waiting > 0 ? Yellow : null))
+                accent: waitingItems > 0 ? Yellow : null))
             {
                 _openReview();
             }
@@ -423,7 +478,7 @@ public sealed class StatusWindow : Window
 
         if (_sync.LastReport is { } report)
         {
-            var text = PushReportFormatter.Describe(report, _localizer) ?? report.Outcome.ToString();
+            var text = PushReportFormatter.StatusText(report, _localizer);
             ImGui.TextWrapped($"{T(LocKeys.StatusLastResult)}: {text}");
             if (!string.IsNullOrEmpty(report.RequestId))
             {

@@ -166,6 +166,12 @@ public sealed class AdvisorStep
     /// <summary>The step's share of the total remaining gain, in percent.</summary>
     public int Pct { get; init; }
 
+    /// <summary>
+    /// A piece the BiS needs that scores no higher than the worn one on its own (2026-11-29): a step all the same,
+    /// last in every order, with <see cref="Pct"/> 0. Shown as "Für dein BiS", never as a gain.
+    /// </summary>
+    public bool ForBis { get; init; }
+
     /// <summary>When the step is doable, given the pushed tomestone balance.</summary>
     public AdvisorWhen? When { get; init; }
 

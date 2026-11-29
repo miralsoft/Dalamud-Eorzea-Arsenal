@@ -401,6 +401,346 @@ public sealed class FakeApiClient : IApiClient
         return Task.FromResult(TomeBalanceResult);
     }
 
+    /// <summary>Result of <see cref="GetRelicCatalogAsync"/>.</summary>
+    public ApiResult<RelicCatalogResponse> RelicCatalogResult { get; set; } = ApiResult<RelicCatalogResponse>.Ok(new RelicCatalogResponse { Data = new RelicCatalog() });
+
+    /// <summary>Languages asked of <see cref="GetRelicCatalogAsync"/>, in call order.</summary>
+    public List<string> RelicCatalogReads { get; } = [];
+
+    /// <summary>Result of <see cref="GetMyRelicsAsync"/>.</summary>
+    public ApiResult<MyRelicsResponse> MyRelicsResult { get; set; } = ApiResult<MyRelicsResponse>.Ok(new MyRelicsResponse());
+
+    /// <summary>Character ids asked of <see cref="GetMyRelicsAsync"/>, in call order.</summary>
+    public List<long?> MyRelicsReads { get; } = [];
+
+    /// <summary>Result of <see cref="PutRelicTickAsync"/>.</summary>
+    public ApiResult<MyRelicsResponse> RelicTickResult { get; set; } = ApiResult<MyRelicsResponse>.Ok(new MyRelicsResponse());
+
+    /// <summary>Each tick sent, in call order.</summary>
+    public List<RelicTickRequest> RelicTicks { get; } = [];
+
+    /// <inheritdoc />
+    public Task<ApiResult<RelicCatalogResponse>> GetRelicCatalogAsync(string apiKey, string language, CancellationToken ct)
+    {
+        RelicCatalogReads.Add(language);
+        return Task.FromResult(RelicCatalogResult);
+    }
+
+    /// <summary>Result of <see cref="GetMyGoalsAsync"/>.</summary>
+    public ApiResult<MyGoalsResponse> MyGoalsResult { get; set; } = ApiResult<MyGoalsResponse>.Ok(new MyGoalsResponse { Data = new MyGoals() });
+
+    /// <summary>Each <c>(cid_hash, lang)</c> asked of <see cref="GetMyGoalsAsync"/>, in call order.</summary>
+    public List<(string CidHash, string Language)> MyGoalsReads { get; } = [];
+
+    /// <summary>Result of <see cref="GetSharedGoalsAsync"/>.</summary>
+    public ApiResult<SharedGoalsResponse> SharedGoalsResult { get; set; } = ApiResult<SharedGoalsResponse>.Ok(new SharedGoalsResponse { Data = new SharedGoals() });
+
+    /// <inheritdoc />
+    public Task<ApiResult<MyGoalsResponse>> GetMyGoalsAsync(string apiKey, string cidHash, string language, CancellationToken ct)
+    {
+        MyGoalsReads.Add((cidHash, language));
+        return Task.FromResult(MyGoalsResult);
+    }
+
+    /// <inheritdoc />
+    public Task<ApiResult<SharedGoalsResponse>> GetSharedGoalsAsync(string apiKey, long teamId, string language, CancellationToken ct) =>
+        Task.FromResult(SharedGoalsResult);
+
+    /// <summary>Result of <see cref="GetTeamGoalsAsync"/>, <see cref="AddTeamGoalAsync"/> and <see cref="MarkTeamGoalAsync"/>.</summary>
+    public ApiResult<TeamGoalsResponse> TeamGoalsResult { get; set; } = ApiResult<TeamGoalsResponse>.Ok(new TeamGoalsResponse { Data = new TeamGoalBoard() });
+
+    /// <summary>Each <c>(team, item)</c> set as a goal of a team, in call order.</summary>
+    public List<(long TeamId, long ItemId)> TeamGoalsAdded { get; } = [];
+
+    /// <summary>Each request of <see cref="AddTeamGoalAsync"/>, in call order.</summary>
+    public List<TeamGoalAddRequest> TeamGoalAddRequests { get; } = [];
+
+    /// <summary>Each quantity change: the team, the goal and the quantity sent, in call order.</summary>
+    public List<(long TeamId, long GoalId, int Qty)> TeamGoalQtyChanges { get; } = [];
+
+    /// <summary>Each <c>(team, goal, answer)</c> given, in call order.</summary>
+    public List<(long TeamId, long GoalId, TeamGoalMarkRequest Request)> TeamGoalMarks { get; } = [];
+
+    /// <inheritdoc />
+    public Task<ApiResult<TeamGoalsResponse>> GetTeamGoalsAsync(string apiKey, long teamId, string language, CancellationToken ct) =>
+        Task.FromResult(TeamGoalsResult);
+
+    /// <inheritdoc />
+    public Task<ApiResult<TeamGoalsResponse>> AddTeamGoalAsync(string apiKey, long teamId, TeamGoalAddRequest request, string language, CancellationToken ct)
+    {
+        TeamGoalsAdded.Add((teamId, request.ItemId));
+        TeamGoalAddRequests.Add(request);
+        return Task.FromResult(TeamGoalsResult);
+    }
+
+    /// <inheritdoc />
+    public Task<ApiResult<TeamGoalsResponse>> SetTeamGoalQtyAsync(string apiKey, long teamId, long goalId, TeamGoalQtyRequest request, string language, CancellationToken ct)
+    {
+        TeamGoalQtyChanges.Add((teamId, goalId, request.Qty));
+        return Task.FromResult(TeamGoalsResult);
+    }
+
+    /// <inheritdoc />
+    public Task<ApiResult<TeamGoalsResponse>> MarkTeamGoalAsync(string apiKey, long teamId, long goalId, TeamGoalMarkRequest request, string language, CancellationToken ct)
+    {
+        TeamGoalMarks.Add((teamId, goalId, request));
+        return Task.FromResult(TeamGoalsResult);
+    }
+
+    /// <summary>Result of <see cref="AddGoalAsync"/> and <see cref="RemoveGoalAsync"/>.</summary>
+    public ApiResult<MyGoalsResponse> GoalWriteResult { get; set; } = ApiResult<MyGoalsResponse>.Ok(new MyGoalsResponse { Data = new MyGoals() });
+
+    /// <summary>Each goal added, in call order.</summary>
+    public List<GoalAddRequest> GoalsAdded { get; } = [];
+
+    /// <summary>Each goal id removed, in call order.</summary>
+    public List<long> GoalsRemoved { get; } = [];
+
+    /// <inheritdoc />
+    public Task<ApiResult<MyGoalsResponse>> AddGoalAsync(string apiKey, GoalAddRequest request, string language, CancellationToken ct)
+    {
+        GoalsAdded.Add(request);
+        return Task.FromResult(GoalWriteResult);
+    }
+
+    /// <inheritdoc />
+    public Task<ApiResult<MyGoalsResponse>> RemoveGoalAsync(string apiKey, long goalId, string language, CancellationToken ct)
+    {
+        GoalsRemoved.Add(goalId);
+        return Task.FromResult(GoalWriteResult);
+    }
+
+    /// <summary>Each share: the goal and the teams sent, in call order.</summary>
+    public List<(long GoalId, List<long> TeamIds)> GoalsShared { get; } = [];
+
+    /// <inheritdoc />
+    public Task<ApiResult<MyGoalsResponse>> SetGoalTeamsAsync(string apiKey, long goalId, GoalTeamsRequest request, string language, CancellationToken ct)
+    {
+        GoalsShared.Add((goalId, request.TeamIds));
+        return Task.FromResult(GoalWriteResult);
+    }
+
+    /// <summary>Each clear of the done goals, in call order.</summary>
+    public List<GoalClearDoneRequest> DoneCleared { get; } = [];
+
+    /// <inheritdoc />
+    public Task<ApiResult<MyGoalsResponse>> ClearDoneGoalsAsync(string apiKey, GoalClearDoneRequest request, string language, CancellationToken ct)
+    {
+        DoneCleared.Add(request);
+        return Task.FromResult(GoalWriteResult);
+    }
+
+    /// <inheritdoc />
+    public Task<ApiResult<MyRelicsResponse>> GetMyRelicsAsync(string apiKey, long? characterId, CancellationToken ct)
+    {
+        MyRelicsReads.Add(characterId);
+        return Task.FromResult(MyRelicsResult);
+    }
+
+    /// <inheritdoc />
+    public Task<ApiResult<MyRelicsResponse>> PutRelicTickAsync(string apiKey, RelicTickRequest request, CancellationToken ct)
+    {
+        RelicTicks.Add(request);
+        return Task.FromResult(RelicTickResult);
+    }
+
+    /// <summary>Result of <see cref="GetMyAvailabilityAsync"/>.</summary>
+    public ApiResult<MyAvailabilityResponse> MyAvailabilityResult { get; set; } = ApiResult<MyAvailabilityResponse>.Ok(new MyAvailabilityResponse());
+
+    /// <summary>Weeks set, in call order.</summary>
+    public List<AvailabilityWeekRequest> WeekWrites { get; } = [];
+
+    /// <summary>"Not tonight" presses, in call order.</summary>
+    public List<NotTonightRequest> NotTonightPresses { get; } = [];
+
+    /// <summary>Own absences deleted, in call order.</summary>
+    public List<long> MyAbsenceDeletes { get; } = [];
+
+    /// <summary>Result of <see cref="GetMyPollsAsync"/>.</summary>
+    public ApiResult<MyPollsResponse> MyPollsResult { get; set; } = ApiResult<MyPollsResponse>.Ok(new MyPollsResponse());
+
+    /// <summary>Number of <see cref="GetMyPollsAsync"/> calls.</summary>
+    public int MyPollsReads { get; private set; }
+
+    /// <summary>Answers sent, in call order.</summary>
+    public List<(long TeamId, long PollId, PollAnswerRequest Request)> PollAnswers { get; } = [];
+
+    /// <summary>Result of every write that answers with success only (weeks, not tonight, answers, deletes).</summary>
+    public ApiResult<bool> VoidWriteResult { get; set; } = ApiResult<bool>.Ok(true);
+
+    /// <summary>Result of <see cref="GetTeamAvailabilityAsync"/>.</summary>
+    public ApiResult<TeamAvailabilityResponse> TeamAvailabilityResult { get; set; } = ApiResult<TeamAvailabilityResponse>.Ok(new TeamAvailabilityResponse());
+
+    /// <summary>Result of <see cref="GetMyWaitingAsync"/>.</summary>
+    public ApiResult<MyWaitingResponse> MyWaitingResult { get; set; } = ApiResult<MyWaitingResponse>.Ok(new MyWaitingResponse { Data = new MyWaiting() });
+
+    /// <summary>Number of <see cref="GetMyWaitingAsync"/> calls.</summary>
+    public int MyWaitingReads { get; private set; }
+
+    /// <summary>Result of <see cref="GetTeamPulseAsync"/>.</summary>
+    public ApiResult<TeamPulseResponse> TeamPulseResult { get; set; } = ApiResult<TeamPulseResponse>.Ok(new TeamPulseResponse());
+
+    /// <inheritdoc />
+    public Task<ApiResult<MyAvailabilityResponse>> GetMyAvailabilityAsync(string apiKey, CancellationToken ct) => Task.FromResult(MyAvailabilityResult);
+
+    /// <inheritdoc />
+    public Task<ApiResult<bool>> PutAvailabilityWeekAsync(string apiKey, AvailabilityWeekRequest request, CancellationToken ct)
+    {
+        WeekWrites.Add(request);
+        return Task.FromResult(VoidWriteResult);
+    }
+
+    /// <inheritdoc />
+    public Task<ApiResult<bool>> PostNotTonightAsync(string apiKey, NotTonightRequest request, CancellationToken ct)
+    {
+        NotTonightPresses.Add(request);
+        return Task.FromResult(VoidWriteResult);
+    }
+
+    /// <inheritdoc />
+    public Task<ApiResult<bool>> DeleteMyAbsenceAsync(string apiKey, long absenceId, CancellationToken ct)
+    {
+        MyAbsenceDeletes.Add(absenceId);
+        return Task.FromResult(VoidWriteResult);
+    }
+
+    /// <inheritdoc />
+    public Task<ApiResult<MyPollsResponse>> GetMyPollsAsync(string apiKey, CancellationToken ct)
+    {
+        MyPollsReads++;
+        return Task.FromResult(MyPollsResult);
+    }
+
+    /// <inheritdoc />
+    public Task<ApiResult<bool>> PutPollAnswerAsync(string apiKey, long teamId, long pollId, PollAnswerRequest request, CancellationToken ct)
+    {
+        PollAnswers.Add((teamId, pollId, request));
+        return Task.FromResult(VoidWriteResult);
+    }
+
+    /// <inheritdoc />
+    public Task<ApiResult<TeamAvailabilityResponse>> GetTeamAvailabilityAsync(string apiKey, long teamId, string? week, CancellationToken ct) =>
+        Task.FromResult(TeamAvailabilityResult);
+
+    /// <inheritdoc />
+    public Task<ApiResult<MyWaitingResponse>> GetMyWaitingAsync(string apiKey, CancellationToken ct)
+    {
+        MyWaitingReads++;
+        return Task.FromResult(MyWaitingResult);
+    }
+
+    /// <inheritdoc />
+    public Task<ApiResult<TeamPulseResponse>> GetTeamPulseAsync(string apiKey, long teamId, CancellationToken ct) => Task.FromResult(TeamPulseResult);
+
+    /// <summary>Drop report calls, in order.</summary>
+    public List<DropReportRequest> DropReportCalls { get; } = [];
+
+    /// <summary>Results of the drop report calls, one per call; the last one repeats. Empty: all accepted.</summary>
+    public Queue<ApiResult<ReportAck>> DropReportResults { get; } = new();
+
+    /// <summary>Result of <see cref="GetWorldWantedAsync"/>.</summary>
+    public ApiResult<WorldWantedResponse> WorldWantedResult { get; set; } = ApiResult<WorldWantedResponse>.Ok(new WorldWantedResponse { Version = "v1", Wanted = new WorldWanted() });
+
+    /// <summary>Number of <see cref="GetWorldWantedAsync"/> calls.</summary>
+    public int WorldWantedReads { get; private set; }
+
+    /// <summary>World report calls, in order.</summary>
+    public List<WorldReportRequest> WorldReportCalls { get; } = [];
+
+    /// <summary>Results of the world report calls, one per call; the last one repeats. Empty: all accepted.</summary>
+    public Queue<ApiResult<ReportAck>> WorldReportResults { get; } = new();
+
+    /// <inheritdoc />
+    public Task<ApiResult<ReportAck>> PostDropReportsAsync(string apiKey, DropReportRequest request, CancellationToken ct)
+    {
+        DropReportCalls.Add(request);
+        return Task.FromResult(Next(DropReportResults, request.Reports.Count));
+    }
+
+    /// <inheritdoc />
+    public Task<ApiResult<WorldWantedResponse>> GetWorldWantedAsync(string apiKey, CancellationToken ct)
+    {
+        WorldWantedReads++;
+        return Task.FromResult(WorldWantedResult);
+    }
+
+    /// <inheritdoc />
+    public Task<ApiResult<ReportAck>> PostWorldReportsAsync(string apiKey, WorldReportRequest request, CancellationToken ct)
+    {
+        WorldReportCalls.Add(request);
+        return Task.FromResult(Next(WorldReportResults, request.Reports.Count));
+    }
+
+    private static ApiResult<ReportAck> Next(Queue<ApiResult<ReportAck>> results, int count) =>
+        results.Count > 1 ? results.Dequeue()
+        : results.Count == 1 ? results.Peek()
+        : ApiResult<ReportAck>.Ok(new ReportAck { Accepted = count });
+
+    /// <summary>Each achievement report passed to <see cref="PutAchievementsAsync"/>, in call order.</summary>
+    public List<AchievementsRequest> AchievementPushes { get; } = [];
+
+    /// <summary>Results of <see cref="PutAchievementsAsync"/>, one per call; the last one repeats. Empty: ok.</summary>
+    public Queue<ApiResult<AchievementsResponse>> AchievementResults { get; } = new();
+
+    /// <inheritdoc />
+    public Task<ApiResult<AchievementsResponse>> PutAchievementsAsync(string apiKey, AchievementsRequest request, CancellationToken ct)
+    {
+        AchievementPushes.Add(request);
+        var result = AchievementResults.Count > 1 ? AchievementResults.Dequeue()
+            : AchievementResults.Count == 1 ? AchievementResults.Peek()
+            : ApiResult<AchievementsResponse>.Ok(new AchievementsResponse
+            {
+                Data = new AchievementsResult { CharacterId = "1234", Achievements = request.Achievements.Count, New = request.Achievements.Count, Levels = request.Levels?.Count ?? 0 },
+            });
+        return Task.FromResult(result);
+    }
+
+    /// <summary>Each unlock report passed to <see cref="PutUnlocksAsync"/>, in call order.</summary>
+    public List<UnlocksRequest> UnlockPushes { get; } = [];
+
+    /// <summary>Results of <see cref="PutUnlocksAsync"/>, one per call; the last one repeats. Empty: ok.</summary>
+    public Queue<ApiResult<UnlocksResult>> UnlockResults { get; } = new();
+
+    /// <inheritdoc />
+    public Task<ApiResult<UnlocksResult>> PutUnlocksAsync(string apiKey, UnlocksRequest request, CancellationToken ct)
+    {
+        UnlockPushes.Add(request);
+        var result = UnlockResults.Count > 1 ? UnlockResults.Dequeue()
+            : UnlockResults.Count == 1 ? UnlockResults.Peek()
+            : ApiResult<UnlocksResult>.Ok(new UnlocksResult { Status = "ok", CharacterId = "1234", Checked = request.Checked.Count });
+        return Task.FromResult(result);
+    }
+
+    /// <summary>Result of <see cref="GetMyUnlocksAsync"/>.</summary>
+    public ApiResult<MyUnlocksResponse> MyUnlocksResult { get; set; } = ApiResult<MyUnlocksResponse>.Ok(new MyUnlocksResponse { Data = new MyUnlocks() });
+
+    /// <summary>Number of <see cref="GetMyUnlocksAsync"/> calls.</summary>
+    public int MyUnlocksReads { get; private set; }
+
+    /// <inheritdoc />
+    public Task<ApiResult<MyUnlocksResponse>> GetMyUnlocksAsync(string apiKey, string cidHash, CancellationToken ct)
+    {
+        MyUnlocksReads++;
+        return Task.FromResult(MyUnlocksResult);
+    }
+
+
+    /// <summary>Each snapshot passed to <see cref="PushCurrenciesAsync"/>, in call order.</summary>
+    public List<CurrencyStockRequest> CurrencyPushes { get; } = [];
+
+    /// <summary>Results returned by <see cref="PushCurrenciesAsync"/>, one per call; the last one repeats.</summary>
+    public Queue<ApiResult<CurrencyStockResult>> CurrencyResults { get; } = new();
+
+    /// <inheritdoc />
+    public Task<ApiResult<CurrencyStockResult>> PushCurrenciesAsync(string apiKey, CurrencyStockRequest request, CancellationToken ct)
+    {
+        CurrencyPushes.Add(request);
+        var result = CurrencyResults.Count > 1 ? CurrencyResults.Dequeue()
+            : CurrencyResults.Count == 1 ? CurrencyResults.Peek()
+            : ApiResult<CurrencyStockResult>.Ok(new CurrencyStockResult { Status = "ok", CharacterId = "1234", Rows = request.Stock.Count(r => r.Count > 0) });
+        return Task.FromResult(result);
+    }
+
     /// <summary>Result returned by <see cref="GetAdvisorPlanAsync"/>.</summary>
     public ApiResult<AdvisorPlanResponse> AdvisorPlanResult { get; set; } = ApiResult<AdvisorPlanResponse>.Ok(new AdvisorPlanResponse());
 

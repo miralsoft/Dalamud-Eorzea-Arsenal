@@ -17,13 +17,29 @@ public static class PushReportFormatter
     /// <returns>A localized message, or <see langword="null"/> if the outcome should stay silent.</returns>
     public static string? Describe(PushReport report, ILocalizer loc) => report.Outcome switch
     {
-        PushOutcome.Sent => loc.Get(LocKeys.PushSuccess, report.GearsetCount ?? 0),
+        PushOutcome.Sent => loc.Get(report.GearsetCount == 1 ? LocKeys.PushSuccessOne : LocKeys.PushSuccess, report.GearsetCount ?? 0),
         PushOutcome.NotConnected => loc.Get(LocKeys.PushNotConnected),
         PushOutcome.NotLoggedIn => loc.Get(LocKeys.PushNotLoggedIn),
         PushOutcome.Nothing => loc.Get(LocKeys.PushNothing),
         PushOutcome.InvalidLocal => loc.Get(LocKeys.PushInvalid),
         PushOutcome.Failed => ErrorMessage(report.ErrorKind, loc),
         _ => null, // Skipped* outcomes stay quiet to avoid spam.
+    };
+
+    /// <summary>
+    /// The last result as the menu window shows it: <see cref="Describe"/>, and for the outcomes that stay quiet in
+    /// the chat (skipped pushes) a sentence of their own, never the outcome's raw name.
+    /// </summary>
+    /// <param name="report">The push report.</param>
+    /// <param name="loc">The localizer.</param>
+    /// <returns>A localized sentence.</returns>
+    public static string StatusText(PushReport report, ILocalizer loc) => Describe(report, loc) ?? report.Outcome switch
+    {
+        PushOutcome.SkippedUnchanged => loc.Get(LocKeys.PushSkippedUnchanged),
+        PushOutcome.SkippedThrottled => loc.Get(LocKeys.PushSkippedThrottled),
+        PushOutcome.SkippedBackoff => loc.Get(LocKeys.PushSkippedBackoff),
+        PushOutcome.SkippedReviewOpen => loc.Get(LocKeys.PushSkippedReviewOpen),
+        _ => loc.Get(LocKeys.ErrorUnexpected),
     };
 
     /// <summary>Maps an API error kind to a localized message.</summary>
