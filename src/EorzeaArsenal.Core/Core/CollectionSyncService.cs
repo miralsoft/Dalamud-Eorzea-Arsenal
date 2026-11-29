@@ -60,7 +60,9 @@ public enum CollectionOutcome
 /// <para>
 /// A kind goes in full (<c>full: true</c>) when this machine has no full report of it for the character, at
 /// the first look of a UTC day, when the player asks for it, and when the server's count differs from the
-/// one it answered after this machine's last report (the website changed something). Between those, only
+/// one it answered after this machine's last report (the website changed something), or when it holds fewer
+/// learned than this machine last reported (its catalog did not know them yet; such a short full report is
+/// looked at again after <see cref="ShortRetry"/> within the session). Between those, only
 /// the items whose learned state changed go up, with <c>kind</c> and without <c>full</c>, at most every
 /// <see cref="ChangeInterval"/>. "Changed" is measured against the learned ids the server last accepted
 /// from this machine (<see cref="CollectionKindRecord.Learned"/>, kept in the config), so the session's
@@ -95,6 +97,7 @@ public sealed class CollectionSyncService : IDisposable
     private readonly HashSet<string> _awaitingGear = new(StringComparer.Ordinal);
     private readonly HashSet<string> _retriedAfterGear = new(StringComparer.Ordinal);
     private readonly HashSet<string> _gaveUp = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, DateTimeOffset> _lookAgainAt = new(StringComparer.Ordinal);
     private DateTimeOffset _lastChangeUtc = DateTimeOffset.MinValue;
     private string? _stoppedForKey;
     private bool _running;
@@ -141,6 +144,13 @@ public sealed class CollectionSyncService : IDisposable
     /// <returns><see langword="true"/> while it is that recent.</returns>
     public bool FullSyncedWithin(TimeSpan window) => LastFullUtc is { } at && _clock.UtcNow - at < window;
 
+    /// <summary>
+    /// How long after a full report the server kept short of (it holds fewer learned than were sent) the look
+    /// comes again within the session (default one hour). The look then asks the server's counts first, so a
+    /// server that still lacks the ids costs one call per short kind an hour, nothing more.
+    /// </summary>
+    public TimeSpan ShortRetry { get; set; } = TimeSpan.FromHours(1);
+
     /// <summary>How long a 429 without <c>Retry-After</c> holds every call (default one minute).</summary>
     public TimeSpan DefaultBackoff { get; set; } = TimeSpan.FromMinutes(1);
 
@@ -182,6 +192,7 @@ public sealed class CollectionSyncService : IDisposable
             _awaitingGear.Clear();
             _retriedAfterGear.Clear();
             _gaveUp.Clear();
+            _lookAgainAt.Clear();
         }
     }
 
@@ -293,6 +304,16 @@ public sealed class CollectionSyncService : IDisposable
             return await SendChangesAsync(key, snapshot, skipKinds: [], throttled: true, ct).ConfigureAwait(false);
         }
 
+        // A full report the server kept short of: the session's look is due again once the hour is up.
+        lock (_gate)
+        {
+            if (_lookAgainAt.TryGetValue(cid, out var at) && _clock.UtcNow >= at)
+            {
+                _lookAgainAt.Remove(cid);
+                _lookedThisSession.Remove(cid);
+            }
+        }
+
         bool firstLook;
         lock (_gate)
         {
@@ -380,7 +401,11 @@ public sealed class CollectionSyncService : IDisposable
 
             var known = mine.TryGetValue(kind, out var record) ? record : null;
             var differs = !server.TryGetValue(kind, out var there) || known is null || there.Learned != known.ServerLearned;
-            if (known is null || known.FullDay != today || differs)
+
+            // The server holds fewer learned than this machine reported: its catalog did not know them yet (a
+            // server before its game data import kept nothing at all). Matching counts must not hide that.
+            var keptShort = there is not null && known?.Learned is { } reported && there.Learned < reported.Count;
+            if (known is null || known.FullDay != today || differs || keptShort)
             {
                 due.Add(kind);
             }
@@ -606,6 +631,17 @@ public sealed class CollectionSyncService : IDisposable
 
             record.ServerLearned = serverLearned;
             _persist();
+            if (full && serverLearned < learnedIds.Count)
+            {
+                // Not an error: the server's catalog lacks some ids. Look again in an hour instead of the next session.
+                lock (_gate)
+                {
+                    _lookAgainAt[cid] = _clock.UtcNow + ShortRetry;
+                }
+
+                _log.Info($"Collection: the server holds {serverLearned} of {learnedIds.Count} learned {kind}; looking again in an hour.");
+            }
+
             // The answer's own counts too: how many ids the server kept and how many of the kind its catalog knows.
             var known = state is null ? "no state for the kind" : $"its catalog knows {state.Known}";
             _log.Info($"Collection: {kind} {(full ? "in full" : "changes")}, {learnedIds.Count} of {checkedIds.Count} learned, server kept {result.Value?.Checked ?? 0} and holds {serverLearned} ({known}).");

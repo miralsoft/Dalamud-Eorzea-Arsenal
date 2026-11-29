@@ -110,6 +110,65 @@ public sealed class CollectionSyncServiceTests
         Assert.Empty(_api.UnlockPushes);
     }
 
+    /// <summary>A server whose catalog does not know the ids yet: it keeps nothing and holds none learned.</summary>
+    private void ServerKeepsNothing()
+    {
+        _api.UnlockResults.Clear();
+        _api.UnlockResults.Enqueue(ApiResult<UnlocksResult>.Ok(new UnlocksResult
+        {
+            Status = "ok",
+            Kinds = UnlockKinds.All.ToDictionary(k => k, _ => new UnlockKindState { Learned = 0 }),
+        }));
+    }
+
+    [Fact]
+    public async Task Matching_counts_do_not_hide_a_full_report_the_server_kept_nothing_of()
+    {
+        // The first start on a server before its game data import: everything goes, nothing is kept.
+        ServerKeepsNothing();
+        using (var first = Service())
+        {
+            await first.SyncAsync(CollectionTrigger.Check, CancellationToken.None);
+        }
+
+        _api.UnlockPushes.Clear();
+        ServerHolds(new() { ["mount"] = 0, ["minion"] = 0, ["orchestrion"] = 0, ["card"] = 0 });
+
+        using var service = Service();
+        Assert.Equal(CollectionOutcome.Sent, await service.SyncAsync(CollectionTrigger.Check, CancellationToken.None));
+
+        // Only the kinds with something learned are short; the others hold what was sent (none).
+        Assert.Equal(["mount", "minion"], _api.UnlockPushes.Select(p => p.Kind));
+        Assert.All(_api.UnlockPushes, p => Assert.True(p.Full));
+    }
+
+    [Fact]
+    public async Task A_short_full_report_is_looked_at_again_after_an_hour_within_the_session()
+    {
+        ServerKeepsNothing();
+        using var service = Service();
+        await service.SyncAsync(CollectionTrigger.Check, CancellationToken.None);
+        _api.UnlockPushes.Clear();
+        ServerHolds(new() { ["mount"] = 0, ["minion"] = 0, ["orchestrion"] = 0, ["card"] = 0 });
+
+        _clock.Advance(TimeSpan.FromMinutes(59));
+        Assert.Equal(CollectionOutcome.NothingDue, await service.SyncAsync(CollectionTrigger.Check, CancellationToken.None));
+        Assert.Equal(0, _api.MyUnlocksReads);
+
+        // The server imported its catalog meanwhile and keeps what is sent now.
+        _api.UnlockResults.Clear();
+        _clock.Advance(TimeSpan.FromMinutes(1));
+        Assert.Equal(CollectionOutcome.Sent, await service.SyncAsync(CollectionTrigger.Check, CancellationToken.None));
+        Assert.Equal(1, _api.MyUnlocksReads);
+        Assert.Equal(["mount", "minion"], _api.UnlockPushes.Select(p => p.Kind));
+
+        // Kept in full this time: no further look within the session.
+        _api.UnlockPushes.Clear();
+        _clock.Advance(TimeSpan.FromHours(2));
+        Assert.Equal(CollectionOutcome.NothingDue, await service.SyncAsync(CollectionTrigger.Check, CancellationToken.None));
+        Assert.Empty(_api.UnlockPushes);
+    }
+
     [Fact]
     public async Task The_next_sessions_look_sends_what_was_learned_meanwhile_as_a_change()
     {

@@ -130,6 +130,10 @@ without `features` and the drop intake with 409, so the plugin offered nothing f
 and silenced the drop reports for a day. Now "Test connection" reads the features again, and a change in
 the features list that names the reports ends a closed-intake wait (409) at once; the rate limit's wait
 stays.
+Learned from the first start on live (2026-11-29): the collection went in full at once, but live's catalog
+was not imported yet and kept nothing; the next start saw matching counts (0 and 0) and sent nothing. Now a
+kind whose server holds fewer learned than this machine reported goes in full again at the next look, and a
+short full report is looked at again after an hour within the session.
 Release prepared 2026-11-29: date set in `ReleaseNotes.cs` and the CHANGELOG, `changelog.json`
 regenerated. Next: the PR into main,
 merge and tag in one sitting, the release-note date set to that day.
