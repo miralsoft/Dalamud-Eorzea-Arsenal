@@ -366,7 +366,10 @@ public sealed partial class TeamsWindow : Window, IDisposable
             // The short form of what each team still needs rides on its entry, so the whole list can be read
             // without switching teams. The written-out form for the selected team follows below the row.
             var names = teams.Select(t => LineupText.TeamLabel(t.Name ?? $"#{t.Id}", t.LineupSummary, _localizer)).ToArray();
-            ImGui.SetNextItemWidth(320f);
+
+            // As wide as the longest entry needs (within reason): at a fixed 320 the summary was cut off.
+            var longest = names.Length == 0 ? 0f : names.Max(n => ImGui.CalcTextSize(n).X);
+            ImGui.SetNextItemWidth(Math.Clamp(longest + ImGui.GetFrameHeight() + (ImGui.GetStyle().FramePadding.X * 2f), 320f, 560f));
             var idxRef = _teamIndex;
             if (ImGui.Combo(T(LocKeys.TeamsTeamLabel), ref idxRef, names, names.Length))
             {
@@ -581,7 +584,9 @@ public sealed partial class TeamsWindow : Window, IDisposable
         }
 
         ImGui.TableSetupColumn("##st", ImGuiTableColumnFlags.WidthFixed, 14f * scale);
-        ImGui.TableSetupColumn("##when", ImGuiTableColumnFlags.WidthFixed, ImGui.CalcTextSize("Mo., 00.00.0000    00:00-00:00").X);
+        // Room for "Away" beside the time too: without it the marker was cut to "Aw".
+        var awayWidth = ImGui.CalcTextSize(T(LocKeys.TeamsAwayHere)).X + ImGui.GetStyle().ItemSpacing.X;
+        ImGui.TableSetupColumn("##when", ImGuiTableColumnFlags.WidthFixed, ImGui.CalcTextSize("Mo., 00.00.0000    00:00-00:00").X + awayWidth);
         ImGui.TableSetupColumn("##cnt", ImGuiTableColumnFlags.WidthFixed, ImGui.CalcTextSize(_localizer.Get(LocKeys.TeamsAttendCounts, 88, 88, 88, 88)).X);
         ImGui.TableSetupColumn("##rsvp", ImGuiTableColumnFlags.WidthStretch);
         return true;
@@ -1965,7 +1970,7 @@ public sealed partial class TeamsWindow : Window, IDisposable
 
         // The colours mean the same thing here as everywhere else in the plugin, but a farm row mixes
         // your own character with other people's — so say once what they stand for.
-        ImGui.TextDisabled(T(LocKeys.TeamsFarmLegend));
+        DisabledWrapped(T(LocKeys.TeamsFarmLegend));
         ImGui.Separator();
 
         using var child = ImRaii.Child("##farm", new Vector2(0, 0), false);
@@ -2176,12 +2181,18 @@ public sealed partial class TeamsWindow : Window, IDisposable
         // everyone; what differs is the stock, and that is exactly what cannot be seen here — saying
         // "still missing" about a teammate would be a claim the plugin has no basis for.
         var label = isSelf ? string.Empty : $"{T(LocKeys.TeamsNeedsRequires)} ";
-        ImGui.TextDisabled($"·  {label}{string.Join(", ", parts)}");
+        var stock = isSelf ? string.Empty : $" ({T(LocKeys.TeamsStockUnknown)})";
 
-        if (!isSelf)
+        // Wrapped: a set needing tomestones, twine and glaze ran out of the window on one line.
+        DisabledWrapped($"·  {label}{string.Join(", ", parts)}{stock}");
+    }
+
+    /// <summary>Text in the disabled colour that wraps at the window's edge instead of running out of it.</summary>
+    private static void DisabledWrapped(string text)
+    {
+        using (ImRaii.PushColor(ImGuiCol.Text, ImGui.GetStyle().Colors[(int)ImGuiCol.TextDisabled]))
         {
-            ImGui.SameLine();
-            ImGui.TextDisabled($"({T(LocKeys.TeamsStockUnknown)})");
+            ImGui.TextWrapped(text);
         }
     }
 

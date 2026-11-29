@@ -353,6 +353,10 @@ public sealed class ConfigWindow : Window, IDisposable
     /// blind: somebody picking "same as the host" has no way of knowing from here what the host is set to,
     /// and the one thing they want to know is whether it lands on the language they read.
     /// </remarks>
+    /// <summary>The width of a picker that shows its longest entry whole, at least as wide as the others here.</summary>
+    private static float PickerWidth(IEnumerable<string> entries) =>
+        Math.Max(260f, entries.Max(e => ImGui.CalcTextSize(e).X) + ImGui.GetFrameHeight() + (ImGui.GetStyle().FramePadding.X * 2f));
+
     private void DrawLanguage()
     {
         var follows = string.Equals(_config.Language, Localizer.FollowHost, StringComparison.Ordinal);
@@ -361,6 +365,8 @@ public sealed class ConfigWindow : Window, IDisposable
         var hostName = _hostLanguage() == Localizer.German ? "Deutsch" : "English";
         string[] labels = [_localizer.Get(LocKeys.LanguageFollowHost, hostName), "English", "Deutsch"];
 
+        // Wide enough for "Same as Dalamud (English)" with its closing bracket; at a fixed 260 it was cut.
+        ImGui.SetNextItemWidth(PickerWidth(labels));
         if (ImGui.Combo(T(LocKeys.Language), ref index, labels, labels.Length))
         {
             _config.Language = index switch
@@ -740,13 +746,13 @@ public sealed class ConfigWindow : Window, IDisposable
 
         Section(T(LocKeys.SectionPlugin));
 
-        // A fixed width, as for "Shown": stretched to the full width, the label beside it ran out of the window.
-        ImGui.SetNextItemWidth(260f);
+        // Not stretched to the full width: the label beside it ran out of the window. Each picker is as wide as
+        // its longest entry needs.
         DrawLanguage();
 
-        ImGui.SetNextItemWidth(260f);
         var verbosity = (int)_config.Verbosity;
         string[] levels = [T(LocKeys.VerbosityQuiet), T(LocKeys.VerbosityNormal), T(LocKeys.VerbosityVerbose)];
+        ImGui.SetNextItemWidth(PickerWidth(levels));
         if (ImGui.Combo(T(LocKeys.Verbosity), ref verbosity, levels, levels.Length))
         {
             _config.Verbosity = (LogVerbosity)verbosity;
