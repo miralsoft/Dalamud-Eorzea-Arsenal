@@ -241,6 +241,21 @@
       }
     },
     {
+      "id": "goals-from-every-window",
+      "version": "1.3.0",
+      "date": "2026-11-22",
+      "kind": "feature",
+      "source": "plugin",
+      "de": {
+        "title": "Ziele aus jedem Fenster",
+        "body": "<p>Ein Rechtsklick auf einen Gegenstand in Gear vs BiS, im Kaufberater, im Zielfenster und im Team-Fenster setzt ihn als Ziel oder Teamziel.</p>"
+      },
+      "en": {
+        "title": "Goals from every window",
+        "body": "<p>A right-click on an item in Gear vs BiS, the purchase advisor, the goals window and the team window sets it as a goal or team goal.</p>"
+      }
+    },
+    {
       "id": "goals-in-the-tooltip",
       "version": "1.3.0",
       "date": "2026-11-22",

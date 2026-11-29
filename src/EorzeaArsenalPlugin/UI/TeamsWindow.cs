@@ -79,6 +79,7 @@ public sealed partial class TeamsWindow : Window, IDisposable
     private readonly GoalQuantityWindow _quantity;
     private readonly Func<uint, bool> _countedInNumbers;
     private readonly Func<uint, bool> _isCurrency;
+    private readonly GoalItemActions _goalActions;
 
     // A write on the team's goals from this tab ("Menge ändern", "Als Teamziel festlegen") and what it answered.
     private volatile bool _boardWriting;
@@ -157,6 +158,7 @@ public sealed partial class TeamsWindow : Window, IDisposable
     /// <param name="quantity">Asks how many each character is to have, for "Menge ändern" and "Als Teamziel festlegen".</param>
     /// <param name="countedInNumbers">Whether an item is collected in numbers, so a goal of the team on it has a quantity.</param>
     /// <param name="isCurrency">Whether an item is gil or a currency, never a goal of a team.</param>
+    /// <param name="goalActions">The goal entries of an item's right-click, shared with the game's context menu.</param>
     public TeamsWindow(
         PluginConfig config,
         ConfigStore store,
@@ -180,13 +182,15 @@ public sealed partial class TeamsWindow : Window, IDisposable
         Func<IReadOnlySet<long>> ownCharacters,
         GoalQuantityWindow quantity,
         Func<uint, bool> countedInNumbers,
-        Func<uint, bool> isCurrency)
+        Func<uint, bool> isCurrency,
+        GoalItemActions goalActions)
         : base("Eorzea Arsenal · Teams###EorzeaArsenalTeams")
     {
         _hasFeature = hasFeature;
         _quantity = quantity;
         _countedInNumbers = countedInNumbers;
         _isCurrency = isCurrency;
+        _goalActions = goalActions;
         _goals = goals;
         _goals.TeamGoalsChanged += OnTeamGoalsChanged;
         _ownCharacters = ownCharacters;
@@ -882,6 +886,7 @@ public sealed partial class TeamsWindow : Window, IDisposable
             {
                 var name = GoalItemName(entry.Item?.Name, itemId);
                 ImGui.TextUnformatted(name);
+                _goalActions.DrawContextPopup(itemId, "##shareditem");
                 DrawSetFromShared(team, entry, name, language);
                 if (entry.Way is { Cost.Count: > 0 } way)
                 {
@@ -2237,7 +2242,7 @@ public sealed partial class TeamsWindow : Window, IDisposable
                 ImGui.TextColored(Green, T(isSelf ? LocKeys.TeamsFarmJustEquip : LocKeys.TeamsFarmAlreadyHas));
             }
 
-            foreach (var (slot, _, sourcing, equipped) in missing)
+            foreach (var (slot, item, sourcing, equipped) in missing)
             {
                 using var rowId = ImRaii.PushId(slot);
                 ImGui.TableNextRow();
@@ -2252,10 +2257,18 @@ public sealed partial class TeamsWindow : Window, IDisposable
                 ImGui.TableNextColumn();
                 DrawFarmHow(sourcing.Source, sourcing.Routes, equipped, isSelf);
 
-                // Right-click the piece → pin its vendor on the map (when the route has one).
-                if (_sourcing.HasMapTarget(sourcing.Routes) && ImGui.BeginPopupContextItem("##farmctx"))
+                // Right-click the piece: pin its vendor on the map (when the route has one) and the goal entries,
+                // as the game's context menu offers them. Opened only where at least one of them applies.
+                var mapTarget = _sourcing.HasMapTarget(sourcing.Routes);
+                if (ImGui.IsItemClicked(ImGuiMouseButton.Right) && (mapTarget || _goalActions.HasEntries(item.Id)))
+                {
+                    ImGui.OpenPopup("##farmctx");
+                }
+
+                if (ImGui.BeginPopup("##farmctx"))
                 {
                     _sourcing.DrawMapMenuItem(sourcing.Routes);
+                    _goalActions.DrawMenuItems(item.Id, separatorFirst: mapTarget);
                     ImGui.EndPopup();
                 }
             }

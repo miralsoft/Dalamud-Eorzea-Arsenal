@@ -137,6 +137,11 @@ public static class ReleaseNotes
                 "Goals by right-click: in an item's context menu you add it as a goal or remove the goal."),
             new ReleaseNoteItem(
                 ReleaseNoteKind.Added,
+                "goals-from-every-window",
+                "Ziele aus jedem Fenster: Ein Rechtsklick auf einen Gegenstand in Gear vs BiS, im Kaufberater, im Zielfenster und im Team-Fenster setzt ihn als Ziel oder Teamziel.",
+                "Goals from every window: a right-click on an item in Gear vs BiS, the purchase advisor, the goals window and the team window sets it as a goal or team goal."),
+            new ReleaseNoteItem(
+                ReleaseNoteKind.Added,
                 "goals-in-the-tooltip",
                 "Ziele im Tooltip: Fährst du über einen Gegenstand, siehst du, ob er dein Ziel ist und wie weit du bist, oder für welches Ziel du ihn brauchst.",
                 "Goals in the tooltip: hovering an item shows whether it is your goal and how far you are, or which goal needs it."),

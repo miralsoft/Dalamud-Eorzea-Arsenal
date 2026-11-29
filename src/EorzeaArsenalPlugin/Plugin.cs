@@ -133,6 +133,7 @@ public sealed class Plugin : IDalamudPlugin
     private readonly GoalsService _goalsService;
     private readonly GoalsWindow _goalsWindow;
     private readonly GoalContextMenu _goalMenu;
+    private readonly GoalItemActions _goalActions;
     private readonly GoalQuantityWindow _goalQuantityWindow;
     private readonly Dictionary<uint, bool> _countedInNumbers = new();
 
@@ -439,8 +440,16 @@ public sealed class Plugin : IDalamudPlugin
         _advisorService = new AdvisorService(api, _store, _log);
         _worldActions = new WorldActions(gameGui, dataManager, GameNameLanguage);
 
-        _bisWindow = new BisWindow(_config, _store, _localizer, _bisService, _gearSource, textureProvider, _obtainService, _worldActions, _holdingsService, _advisorService, ServerCharacterId, Save, LinkItemInChat, () => _jobTable.Current, OpenExternalLink);
-        _advisorWindow = new AdvisorWindow(_config, _store, _localizer, _bisService, _advisorService, _trackedItems, _holdingsService, _obtainService, _gearSource, _worldActions, textureProvider, ServerCharacterId, LinkItemInChat);
+        // The goals come first: every window that shows an item offers the same goal entries on a right-click,
+        // as the game's context menu does (GoalItemActions).
+        _goalsService = new GoalsService(api, _store, _store, _log);
+        _goalQuantityWindow = new GoalQuantityWindow(_localizer);
+        _goalActions = new GoalItemActions(dataManager, unlockState, _goalsService, _localizer, GoalsWriteOffered,
+            () => _currentCidHash, _gearSource.GetItemName, Chat, _goalQuantityWindow, OnGoalsChanged, () => _features.Has(FeatureNames.UnlockKinds),
+            () => _features.Has(FeatureNames.TeamGoals), IsCurrency, _log);
+
+        _bisWindow = new BisWindow(_config, _store, _localizer, _bisService, _gearSource, textureProvider, _obtainService, _worldActions, _holdingsService, _advisorService, ServerCharacterId, Save, LinkItemInChat, () => _jobTable.Current, OpenExternalLink, _goalActions);
+        _advisorWindow = new AdvisorWindow(_config, _store, _localizer, _bisService, _advisorService, _trackedItems, _holdingsService, _obtainService, _gearSource, _worldActions, textureProvider, ServerCharacterId, LinkItemInChat, _goalActions);
 #if EORZEA_ARSENAL_DEVTOOLS
         // Named once, used twice: each probe is a button, and "Everything" is all of them in order. A
         // second list of the same reports for the copy is how the two drift apart.
@@ -479,21 +488,18 @@ public sealed class Plugin : IDalamudPlugin
             () => _consentWindow?.Ask(),
             OpenGoals,
             GoalsOffered);
-        _goalsService = new GoalsService(api, _store, _store, _log);
         _currencySync.Completed += OnCurrencyCompleted;
         _goalsWindow = new GoalsWindow(_localizer, _goalsService, () => _currentCidHash, GoalsWriteOffered, WebAppBase, OpenExternalLink,
             _gearSource.GetItemIconId, _gearSource.GetItemName, textureProvider, _log, OnGoalsChanged,
             () => GoalsWriteOffered() && _features.Has(FeatureNames.GoalsShareFromPlugin),
-            () => GoalsWriteOffered() && _features.Has(FeatureNames.GoalsClearDone));
-        _goalQuantityWindow = new GoalQuantityWindow(_localizer);
-        _goalMenu = new GoalContextMenu(contextMenu, gameGui, dataManager, unlockState, _goalsService, _localizer, GoalsWriteOffered,
-            () => _currentCidHash, _gearSource.GetItemName, Chat, _goalQuantityWindow, OnGoalsChanged, () => _features.Has(FeatureNames.UnlockKinds),
-            () => _features.Has(FeatureNames.TeamGoals), IsCurrency, _log);
+            () => GoalsWriteOffered() && _features.Has(FeatureNames.GoalsClearDone),
+            _goalActions);
+        _goalMenu = new GoalContextMenu(contextMenu, gameGui, _goalActions, _log);
         _relicService = new RelicService(api, _store, _store, _log);
         _relicWindow = new RelicWindow(_localizer, _relicService, () => ServerCharacterId(_currentCidHash), () => _config.SyncInventory, WebAppBase, OpenExternalLink, OpenConfig, _log, _gearSource.GetItemName,
             code => _gameJobs.FirstOrDefault(j => string.Equals(j.Code, code, StringComparison.OrdinalIgnoreCase)), textureProvider);
         _teamsWindow = new TeamsWindow(_config, _store, _localizer, _teamsService, textureProvider, dataManager, playerState, _worldActions, _obtainService, _holdingsService, () => ServerCharacterId(_currentCidHash), _log, Save, OpenConfig, OpenImage, OwnChatNotice, _features.Has, _waiting, _goalsService, OwnCharacterIds, _goalQuantityWindow,
-            CountedInNumbers, IsCurrency);
+            CountedInNumbers, IsCurrency, _goalActions);
         _calendarWindow = new CalendarWindow(_teamsService, _config, _store, _localizer, _log, OpenConfig);
         _configWindow = new ConfigWindow(_config, _store, _localizer, _connection, api, _keyScopes, _log, Save, () => Localizer.Nearest(_pluginInterface.UiLanguage),
             CollectionOffered,
@@ -621,6 +627,7 @@ public sealed class Plugin : IDalamudPlugin
         _achievementSync.Dispose();
         _relicWindow.Dispose();
         _goalMenu.Dispose();
+        _goalActions.Dispose();
         _goalsWindow.Dispose();
         _teamsWindow.Dispose();
         _dropWatcher.Dispose();

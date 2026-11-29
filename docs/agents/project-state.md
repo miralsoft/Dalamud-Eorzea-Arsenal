@@ -119,6 +119,10 @@ Defaults changed (operator, 2026-11-29): everything the plugin sends starts on (
 inventory with retainers, collection, weekly, teams, currencies, BiS in window and tooltip); only the drop and spot reports stay off
 until the consent dialog. This departs from the website's 1.5 contracts, which said off by default; a prompt
 to align them was handed to the website side.
+The crystal container (own and retainer) is read now, so clusters of a crafted goal count; the game's
+context menu finds the item in shop lists (last hovered item within a second). The goal entries of the
+context menu are shared (`GoalItemActions`) and also offered on a right-click in Gear vs BiS, the purchase
+advisor, the goals window and the team window. Not yet seen in game.
 Next: the release, PR into main,
 merge and tag in one sitting, the release-note date set to that day.
 

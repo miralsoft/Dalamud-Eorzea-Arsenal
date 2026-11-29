@@ -68,6 +68,7 @@ public sealed class AdvisorWindow : Window
     private readonly SourcingView _sourcing;
     private readonly Func<string?, long?> _resolveCharacterId;
     private readonly Action<int> _linkItem;
+    private readonly GoalItemActions _goalActions;
 
     // The gearset the user is looking at; -1 means "not chosen yet — take the one being worn".
     private int _selectedGearIndex = -1;
@@ -106,6 +107,7 @@ public sealed class AdvisorWindow : Window
     /// <param name="textures">Loads game icons.</param>
     /// <param name="resolveCharacterId">Fallback <c>cid_hash</c> → server character id, learned from pushes.</param>
     /// <param name="linkItem">Posts a clickable item link to the game chat (arg: item id).</param>
+    /// <param name="goalActions">The goal entries of an item's right-click, shared with the game's context menu.</param>
     public AdvisorWindow(
         PluginConfig config,
         ConfigStore store,
@@ -119,7 +121,8 @@ public sealed class AdvisorWindow : Window
         IWorldActions world,
         ITextureProvider textures,
         Func<string?, long?> resolveCharacterId,
-        Action<int> linkItem)
+        Action<int> linkItem,
+        GoalItemActions goalActions)
         : base("Eorzea Arsenal###EorzeaArsenalAdvisor")
     {
         _config = config;
@@ -136,6 +139,7 @@ public sealed class AdvisorWindow : Window
         _sourcing = new SourcingView(localizer, world, obtain, holdings);
         _resolveCharacterId = resolveCharacterId;
         _linkItem = linkItem;
+        _goalActions = goalActions;
 
         SizeConstraints = new WindowSizeConstraints
         {
@@ -638,6 +642,7 @@ public sealed class AdvisorWindow : Window
             var owned = Math.Max(material.Owned, Owned((int)material.Id));
             ImGui.TextColored(owned >= material.Count ? Green : Orange,
                 $"    {material.Count}× {_gearSource.GetItemName((int)material.Id)} ({owned}/{material.Count})");
+            _goalActions.DrawContextPopup(material.Id, $"##stepmat{step.Slot}_{material.Id}");
         }
 
         ImGui.EndGroup();
@@ -1139,6 +1144,7 @@ public sealed class AdvisorWindow : Window
             _sourcing.DrawMapMenuItem(info?.Routes);
         }
 
+        _goalActions.DrawMenuItems(itemId);
         ImGui.EndPopup();
     }
 

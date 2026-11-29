@@ -43,6 +43,7 @@ public sealed class GoalsWindow : Window, IDisposable
     private readonly Action _goalsChanged;
     private readonly Func<bool> _shareOffered;
     private readonly Func<bool> _clearOffered;
+    private readonly GoalItemActions _goalActions;
     private readonly TeamGoalWidgets _teamGoals;
     private readonly CancellationTokenSource _cts = new();
     private volatile string? _message;
@@ -65,6 +66,7 @@ public sealed class GoalsWindow : Window, IDisposable
     /// <param name="goalsChanged">Called after a goal was removed and on "Aktualisieren" (the tracked list follows the goals).</param>
     /// <param name="shareOffered">Whether the server takes which teams see an own goal from a key (<c>goals-share-from-plugin</c>).</param>
     /// <param name="clearOffered">Whether the server removes every done goal at once (<c>goals-clear-done</c>).</param>
+    /// <param name="goalActions">The goal entries of an item's right-click, shared with the game's context menu.</param>
     public GoalsWindow(
         Localizer localizer,
         GoalsService goals,
@@ -78,9 +80,11 @@ public sealed class GoalsWindow : Window, IDisposable
         ILog log,
         Action goalsChanged,
         Func<bool> shareOffered,
-        Func<bool> clearOffered)
+        Func<bool> clearOffered,
+        GoalItemActions goalActions)
         : base("Eorzea Arsenal · Goals###EorzeaArsenalGoals")
     {
+        _goalActions = goalActions;
         _shareOffered = shareOffered;
         _clearOffered = clearOffered;
         _localizer = localizer;
@@ -399,6 +403,7 @@ public sealed class GoalsWindow : Window, IDisposable
         DrawIcon((int)cost.Id, line);
         ImGui.SameLine();
         ImGui.TextUnformatted($"{Number(cost.Have)} / {Number(cost.Need)} {Name(cost.Name, cost.Id)}");
+        _goalActions.DrawContextPopup(cost.Id, string.Create(CultureInfo.InvariantCulture, $"##goalcost{cost.Id}"));
         ImGui.SameLine();
         if (cost.Missing > 0)
         {
@@ -442,6 +447,7 @@ public sealed class GoalsWindow : Window, IDisposable
             using (ImRaii.Group())
             {
                 ImGui.TextUnformatted(Name(row.Name, row.Id));
+                _goalActions.DrawContextPopup(row.Id, "##planitem");
                 if (row.Goals.Count > 0)
                 {
                     using (ImRaii.PushColor(ImGuiCol.Text, Dim))
@@ -592,6 +598,9 @@ public sealed class GoalsWindow : Window, IDisposable
         {
             _openLink($"{_webAppBase()}/item/{itemId.ToString(CultureInfo.InvariantCulture)}#besitz");
         }
+
+        // A right-click offers the goal entries, as the game's context menu does.
+        _goalActions.DrawContextPopup(itemId, string.Create(CultureInfo.InvariantCulture, $"##goalitem{itemId}"));
     }
 
     /// <summary>"Ziel entfernen", which asks once more before it removes; only where the server takes it from a key.</summary>

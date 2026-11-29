@@ -104,6 +104,8 @@ public sealed partial class TeamsWindow
                 OpenApp($"/item/{itemId.ToString(CultureInfo.InvariantCulture)}");
             }
 
+            _goalActions.DrawContextPopup(itemId, "##teamgoalitem");
+
             if (goal.ToCollect)
             {
                 ImGui.SameLine();

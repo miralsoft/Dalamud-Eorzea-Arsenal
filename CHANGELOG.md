@@ -152,6 +152,14 @@ Built in `release/v1.3.0`; the date is set when it ships. Requires server 1.5.
   instead of "Kein Weg mit Kosten bekannt", and nothing when no way is known; a goal of a team shows it
   only where "Aus: …" names no duty. Where the server lists `goals-share-from-plugin`, "Teilen" on an open
   goal ticks the teams that see it (`PUT /me/goals/{id}/teams`, the whole list each time; nobody is told).
+- **The goal entries in the plugin's own windows** (`GoalItemActions`): a right-click on an item in Gear vs
+  BiS (list, shopping list with materia, grid), the purchase advisor (steps and their material, your set,
+  options, still needed), the goals window (names, costs, still missing, from your teams) and the team window
+  (team goals, what members share, the farm tab) offers what the game's context menu offers, worked out and
+  sent by the same code: "Als Ziel hinzufügen", "Zum Sammeln", "Ziel entfernen", "Als Teamziel festlegen"
+  (a submenu for several teams), with the same quantity questions. Where a window had a right-click menu
+  already (copy the name, show the vendor on the map), the entries follow below a separator; elsewhere a
+  popup opens only when an entry applies.
 - **Goals from the context menu** (`GoalContextMenu`, `GoalQuantityWindow`; where the server lists
   `goals-from-plugin`): in shop lists (the Gold Saucer's prizes, exchanges), where the game reports no
   hovered item once the menu closed its tooltip, the item hovered within the last second counts; a window

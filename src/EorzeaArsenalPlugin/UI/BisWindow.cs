@@ -58,6 +58,7 @@ public sealed class BisWindow : Window
     private readonly Func<string?, long?> _resolveCharacterId;
     private readonly Func<JobTableResponse?> _jobTable;
     private readonly Action<string> _openLink;
+    private readonly GoalItemActions _goalActions;
 
     // Target ids we have already asked the obtain service to resolve, so Draw fires one prefetch per
     // new set of pieces instead of a task every frame.
@@ -79,6 +80,7 @@ public sealed class BisWindow : Window
     /// <param name="linkItem">Posts a clickable item link to the game chat (arg: item id).</param>
     /// <param name="jobTable">The job table held for this server, which says per job whether BiS lists exist.</param>
     /// <param name="openLink">Opens an http(s) url, already guarded against other schemes (a crafter set's source).</param>
+    /// <param name="goalActions">The goal entries of an item's right-click, shared with the game's context menu.</param>
     public BisWindow(
         PluginConfig config,
         ConfigStore store,
@@ -94,7 +96,8 @@ public sealed class BisWindow : Window
         Action save,
         Action<int> linkItem,
         Func<JobTableResponse?> jobTable,
-        Action<string> openLink)
+        Action<string> openLink,
+        GoalItemActions goalActions)
         : base("Eorzea Arsenal###EorzeaArsenalBis")
     {
         _config = config;
@@ -112,6 +115,7 @@ public sealed class BisWindow : Window
         _resolveCharacterId = resolveCharacterId;
         _jobTable = jobTable;
         _openLink = openLink;
+        _goalActions = goalActions;
 
         SizeConstraints = new WindowSizeConstraints
         {
@@ -876,6 +880,7 @@ public sealed class BisWindow : Window
                 _sourcing.DrawMapMenuItem(info?.Routes);
             }
 
+            _goalActions.DrawMenuItems(item.TargetItemId);
             ImGui.EndPopup();
         }
     }
@@ -1031,6 +1036,7 @@ public sealed class BisWindow : Window
                 _sourcing.DrawMapMenuItem(info?.Routes);
             }
 
+            _goalActions.DrawMenuItems(itemId);
             ImGui.EndPopup();
         }
     }
