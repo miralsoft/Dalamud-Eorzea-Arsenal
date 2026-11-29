@@ -112,6 +112,9 @@ From the server's 2026-11-29 prompt: error texts in the reader's language (`mess
 on `POST /device/code`, `single` for "Menge ändern", "Erledigte entfernen" (`goals-clear-done`) and
 "Für dein BiS" (`for_bis`). Not yet testable: dev does not list `goals-gear-area` or `goals-clear-done`
 yet. Every 1.3.0 change is now in the release notes, for the operator to read through.
+Then: relic series newest first, and "Restore defaults" in the settings (Display tab, after a question;
+values from a fresh `PluginConfig`, connection, main switch, notice and characters kept). The help is
+being redone: the operator takes English screenshots from a list kept locally under `docs/help/`.
 Next: the release, PR into main,
 merge and tag in one sitting, the release-note date set to that day.
 
