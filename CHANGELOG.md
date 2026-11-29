@@ -213,10 +213,24 @@ Built in `release/v1.3.0`; the date is set when it ships. Requires server 1.5.
 - **An opened glamour dresser or armoire is sent even when empty**: the plugin sees its window, so an
   emptied storage now clears on the server instead of keeping its last contents.
 - **PvP matches are not watched for drops**: they are instanced content too, but nothing drops there.
+- **"Erledigte entfernen" in the goals view** (`POST /me/goals/clear-done`; where the server lists
+  `goals-clear-done`): on the done tab, after a question naming how many go and that it cannot be undone.
+  Every done goal of the character goes, "done" being the server's; the answer's goals replace the view and
+  `removed` names how many went.
+- **"Für dein BiS" in the purchase advisor**: a step with `for_bis` (a piece the BiS needs that is no
+  stronger on its own, `pct` 0) says so in the headline and in the list instead of a gain.
 
 ### Changed
 - **`PUT /me/tome-balance` is not called on a 1.5 server**, where the currency sync sets the balance, and
   not at all with the currencies switch off. Before 1.5 it is sent as before.
+- **Server error texts in the reader's language**: where the plugin shows the server's sentence (a refused
+  invitation, a refused team write, a refused report), it takes `message.de` or `message.en` (server 1.5),
+  else the English one, else `detail`. `message` is read as raw JSON, so another shape never breaks the
+  members that decide (status, `missing_scope`, `missing_capability`).
+- **The pairing names the plugin**: `POST /device/code` sends `User-Agent: EorzeaArsenalPlugin/<version>`,
+  which the website's approval page shows.
+- **`single` decides the quantity of a team goal**: where the server sends it, "Menge ändern" shows only for
+  `single: false`; from an older server the game data decides as before.
 
 ### Fixed
 - **The connection tab wraps its notes**: the line naming a test server and the result of the connection

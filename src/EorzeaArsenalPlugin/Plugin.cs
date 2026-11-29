@@ -483,7 +483,8 @@ public sealed class Plugin : IDalamudPlugin
         _currencySync.Completed += OnCurrencyCompleted;
         _goalsWindow = new GoalsWindow(_localizer, _goalsService, () => _currentCidHash, GoalsWriteOffered, WebAppBase, OpenExternalLink,
             _gearSource.GetItemIconId, _gearSource.GetItemName, textureProvider, _log, OnGoalsChanged,
-            () => GoalsWriteOffered() && _features.Has(FeatureNames.GoalsShareFromPlugin));
+            () => GoalsWriteOffered() && _features.Has(FeatureNames.GoalsShareFromPlugin),
+            () => GoalsWriteOffered() && _features.Has(FeatureNames.GoalsClearDone));
         _goalQuantityWindow = new GoalQuantityWindow(_localizer);
         _goalMenu = new GoalContextMenu(contextMenu, gameGui, dataManager, unlockState, _goalsService, _localizer, GoalsWriteOffered,
             () => _currentCidHash, _gearSource.GetItemName, Chat, _goalQuantityWindow, OnGoalsChanged, () => _features.Has(FeatureNames.UnlockKinds),

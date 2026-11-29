@@ -362,7 +362,7 @@ public sealed class ReportWindow : Window
         // not "we have it". Anything else with a server explanation shows that explanation.
         { StatusCode: 503 } => T(LocKeys.ReportUndelivered),
         { Kind: ApiErrorKind.Network } => T(LocKeys.ErrorNetwork),
-        { Detail.Length: > 0 } detail => _localizer.Get(LocKeys.ReportFailed, detail.Detail!),
+        { } failed when failed.Readable(_localizer.Language) is { } said => _localizer.Get(LocKeys.ReportFailed, said),
         _ => _localizer.Get(LocKeys.ReportFailed, error.Message),
     };
 }

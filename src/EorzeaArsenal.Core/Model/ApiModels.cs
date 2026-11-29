@@ -108,6 +108,28 @@ public sealed class ProblemDetails
     /// <summary>Human-readable explanation specific to this occurrence.</summary>
     public string? Detail { get; init; }
 
+    /// <summary>
+    /// The same sentence for people in both languages, <c>{ "de": "…", "en": "…" }</c> (server 1.5, every error a
+    /// person may read). Kept as raw JSON so a server that sent anything else here can never break the parsing of
+    /// the members that decide (status, <see cref="MissingScope"/>, ...). Read with <see cref="TextIn"/>.
+    /// </summary>
+    public System.Text.Json.JsonElement? Message { get; init; }
+
+    /// <summary>The text of <see cref="Message"/> in one language, or <see langword="null"/> where there is none.</summary>
+    /// <param name="language"><c>de</c> or <c>en</c>.</param>
+    /// <returns>The sentence, or <see langword="null"/>.</returns>
+    public string? TextIn(string language)
+    {
+        if (Message is not { ValueKind: System.Text.Json.JsonValueKind.Object } message
+            || !message.TryGetProperty(language, out var text)
+            || text.ValueKind != System.Text.Json.JsonValueKind.String)
+        {
+            return null;
+        }
+
+        return string.IsNullOrWhiteSpace(text.GetString()) ? null : text.GetString();
+    }
+
     /// <summary>Server-assigned correlation id — safe to log for support.</summary>
     public string? RequestId { get; init; }
 

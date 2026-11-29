@@ -53,6 +53,26 @@ public sealed class ApiError
     /// </summary>
     public string? Detail { get; init; }
 
+    /// <summary>The server's sentence for people in German (<c>message.de</c>, server 1.5), if it sent one.</summary>
+    public string? TextDe { get; init; }
+
+    /// <summary>The server's sentence for people in English (<c>message.en</c>, server 1.5), if it sent one.</summary>
+    public string? TextEn { get; init; }
+
+    /// <summary>
+    /// The server's sentence for people in the reader's language: <c>message</c> in that language, else the
+    /// English one, else <see cref="Detail"/>. Only for showing; what the plugin does turns on the status and on
+    /// members such as <see cref="MissingScope"/>, never on this text.
+    /// </summary>
+    /// <param name="language"><c>de</c> or <c>en</c>.</param>
+    /// <returns>The sentence, or <see langword="null"/> where the server sent none.</returns>
+    public string? Readable(string language)
+    {
+        var own = string.Equals(language, "de", StringComparison.OrdinalIgnoreCase) ? TextDe : TextEn;
+        var text = own ?? TextEn ?? Detail;
+        return string.IsNullOrWhiteSpace(text) ? null : text;
+    }
+
     /// <summary>Server correlation id from the problem body, if any — safe to log/show.</summary>
     public string? RequestId { get; init; }
 

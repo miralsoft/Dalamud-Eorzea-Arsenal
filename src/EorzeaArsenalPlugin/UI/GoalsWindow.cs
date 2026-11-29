@@ -42,11 +42,13 @@ public sealed class GoalsWindow : Window, IDisposable
     private readonly ILog _log;
     private readonly Action _goalsChanged;
     private readonly Func<bool> _shareOffered;
+    private readonly Func<bool> _clearOffered;
     private readonly TeamGoalWidgets _teamGoals;
     private readonly CancellationTokenSource _cts = new();
     private volatile string? _message;
     private volatile bool _writing;
     private long _armedRemove;
+    private bool _armedClear;
     private DateTime _refreshAgainAt;
 
     /// <summary>Creates the goals view.</summary>
@@ -62,6 +64,7 @@ public sealed class GoalsWindow : Window, IDisposable
     /// <param name="log">Diagnostics sink.</param>
     /// <param name="goalsChanged">Called after a goal was removed and on "Aktualisieren" (the tracked list follows the goals).</param>
     /// <param name="shareOffered">Whether the server takes which teams see an own goal from a key (<c>goals-share-from-plugin</c>).</param>
+    /// <param name="clearOffered">Whether the server removes every done goal at once (<c>goals-clear-done</c>).</param>
     public GoalsWindow(
         Localizer localizer,
         GoalsService goals,
@@ -74,10 +77,12 @@ public sealed class GoalsWindow : Window, IDisposable
         ITextureProvider textures,
         ILog log,
         Action goalsChanged,
-        Func<bool> shareOffered)
+        Func<bool> shareOffered,
+        Func<bool> clearOffered)
         : base("Eorzea Arsenal · Goals###EorzeaArsenalGoals")
     {
         _shareOffered = shareOffered;
+        _clearOffered = clearOffered;
         _localizer = localizer;
         _goals = goals;
         _cidHash = cidHash;
@@ -122,6 +127,7 @@ public sealed class GoalsWindow : Window, IDisposable
         _goals.Invalidate();
         _message = null;
         _armedRemove = 0;
+        _armedClear = false;
         _teamGoals.Reset();
     }
 
@@ -463,6 +469,7 @@ public sealed class GoalsWindow : Window, IDisposable
     {
         var done = mine.Goals.Where(g => g.Done is not null).ToList();
         ImGui.Spacing();
+        DrawClearDone(done.Count, cid);
         using var child = ImRaii.Child("##goalsDone", Vector2.Zero, false);
         var line = ImGui.GetFrameHeight();
         foreach (var goal in done)
@@ -485,6 +492,88 @@ public sealed class GoalsWindow : Window, IDisposable
                 ImGui.TextColored(Green, why + at);
             }
         }
+    }
+
+    /// <summary>
+    /// "Erledigte entfernen" (<c>goals-clear-done</c>): the first click asks, naming how many go and that it cannot
+    /// be undone; only "Entfernen" sends. Open goals stay, and "done" is the server's.
+    /// </summary>
+    private void DrawClearDone(int doneCount, string cid)
+    {
+        if (!_clearOffered() || doneCount == 0)
+        {
+            _armedClear = false;
+            return;
+        }
+
+        using var disabled = ImRaii.Disabled(_writing);
+        if (!_armedClear)
+        {
+            if (ImGui.SmallButton(T(LocKeys.GoalsClearDone)))
+            {
+                _armedClear = true;
+            }
+
+            ImGui.Spacing();
+            return;
+        }
+
+        Wrapped(Yellow, doneCount == 1
+            ? T(LocKeys.GoalsClearDoneAskOne)
+            : T(LocKeys.GoalsClearDoneAskMany, doneCount.ToString("N0", Culture)));
+        if (ImGui.SmallButton(T(LocKeys.GoalsClearDoneYes)))
+        {
+            _armedClear = false;
+            ClearDone(cid);
+        }
+
+        ImGui.SameLine();
+        if (ImGui.SmallButton(T(LocKeys.GoalsClearDoneNo)))
+        {
+            _armedClear = false;
+        }
+
+        ImGui.Spacing();
+    }
+
+    private void ClearDone(string cid)
+    {
+        _writing = true;
+        _message = null;
+        var language = Language;
+        _ = Task.Run(async () =>
+        {
+            try
+            {
+                var (error, removed) = await _goals.ClearDoneAsync(language, cid, _cts.Token).ConfigureAwait(false);
+                _message = error switch
+                {
+                    null when removed == 1 => T(LocKeys.GoalsClearedOne),
+                    null when removed > 1 => T(LocKeys.GoalsClearedMany, removed.ToString("N0", Culture)),
+                    null => T(LocKeys.GoalsClearedNone),
+                    { Kind: ApiErrorKind.NotFound } => T(LocKeys.GoalNeedsSync),
+                    { Kind: ApiErrorKind.RateLimited } => T(LocKeys.GoalBusy),
+                    _ => T(LocKeys.GoalFailed, error.StatusCode?.ToString(CultureInfo.InvariantCulture) ?? error.Kind.ToString()),
+                };
+                if (error is null && removed > 0)
+                {
+                    // The tracked list follows the goals.
+                    _goalsChanged();
+                }
+            }
+            catch (OperationCanceledException)
+            {
+                // closing down
+            }
+            catch (Exception ex)
+            {
+                _log.Error($"Clearing done goals failed: {ex.GetType().Name}.");
+            }
+            finally
+            {
+                _writing = false;
+            }
+        });
     }
 
     /// <summary>The goal's name, which opens the item's page on the website at what the character holds of it.</summary>

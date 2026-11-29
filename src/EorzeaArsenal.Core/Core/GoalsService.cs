@@ -281,6 +281,35 @@ public sealed class GoalsService
         return Took(result, language, cidHash, $"share with {request.TeamIds.Count} team(s)");
     }
 
+    /// <summary>
+    /// Removes every done goal of the logged-in character at once (<c>POST /me/goals/clear-done</c>,
+    /// <c>goals-clear-done</c>); open goals stay. "Done" is the server's, so the plugin and the website remove the
+    /// same goals. It cannot be undone: ask the player first. The answer replaces what was read.
+    /// </summary>
+    /// <param name="language"><c>de</c> or <c>en</c>.</param>
+    /// <param name="cidHash">The logged-in character.</param>
+    /// <param name="ct">Cancellation token.</param>
+    /// <returns>The error, or <see langword="null"/> with how many went.</returns>
+    public async Task<(ApiError? Error, int Removed)> ClearDoneAsync(string language, string cidHash, CancellationToken ct)
+    {
+        var key = _tokens.ApiKey;
+        if (string.IsNullOrEmpty(key))
+        {
+            return (new ApiError { Kind = ApiErrorKind.Unauthorized, Message = "Not connected." }, 0);
+        }
+
+        var request = new GoalClearDoneRequest { Character = new GoalCharacter { CidHash = cidHash } };
+        var result = await _api.ClearDoneGoalsAsync(key, request, language, ct).ConfigureAwait(false);
+        var removed = result.Value?.Data?.Removed ?? 0;
+        var error = Took(result, language, cidHash, $"clear done ({removed} removed)");
+        return (error, error is null ? removed : 0);
+    }
+
+    /// <summary>How many own goals are done, the number "Erledigte entfernen" names before it asks.</summary>
+    /// <param name="mine">The goals last read.</param>
+    /// <returns>The done goals.</returns>
+    public static int DoneCount(MyGoals mine) => mine.Goals.Count(g => g.Done is not null);
+
     /// <summary>The teams of <c>my_teams</c> with whether an own goal is shown to each, in the server's order.</summary>
     /// <param name="goal">The own goal.</param>
     /// <param name="mine">The goals last read.</param>
@@ -682,14 +711,18 @@ public static class TeamGoalRules
     /// <summary>
     /// Whether "Menge ändern" shows on a goal (<c>team-goals-qty</c>): an open goal to collect, on something
     /// collected in numbers, for a reader who may manage the team's goals. A goal to learn and a unique item ask
-    /// for one, and a closed goal takes no change.
+    /// for one, and a closed goal takes no change. Where the server says <see cref="TeamGoal.Single"/> its word
+    /// decides; from an older server the game data does.
     /// </summary>
     /// <param name="goal">The goal of the team.</param>
     /// <param name="mayManage">The reader holds "Teamziele verwalten" in the team.</param>
-    /// <param name="countedInNumbers">The item is collected in numbers (<see cref="CountedInNumbers"/>).</param>
+    /// <param name="countedInNumbers">The item is collected in numbers by the game data (<see cref="CountedInNumbers"/>).</param>
     /// <returns><see langword="true"/> when the button may show.</returns>
     public static bool MayChangeQty(TeamGoal goal, bool mayManage, bool countedInNumbers) =>
-        mayManage && countedInNumbers && !goal.Closed && string.Equals(goal.Purpose, GoalPurposes.Collect, StringComparison.Ordinal);
+        mayManage
+        && (goal.Single is { } single ? !single : countedInNumbers)
+        && !goal.Closed
+        && string.Equals(goal.Purpose, GoalPurposes.Collect, StringComparison.Ordinal);
 
     /// <summary>
     /// Whether an item members share with the team offers "Als Teamziel festlegen": for a reader who may manage

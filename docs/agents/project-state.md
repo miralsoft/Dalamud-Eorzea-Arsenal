@@ -107,7 +107,11 @@ The goal's source line (`goals-source`) replaces "Kein Weg mit Kosten bekannt", 
 teams that see an own goal (`goals-share-from-plugin`). All three checked on dev with unchanged values
 (PATCH and PUT 200); seen working in game 2026-11-29. Then: "Menge ändern" only on something collected in
 numbers (stacks, unlocks nothing, not unique), and "Als Teamziel festlegen" beside an item members share
-for a member who may manage the team's goals, when it is no open goal of the team yet; not yet seen in game.
+for a member who may manage the team's goals, when it is no open goal of the team yet; seen in game.
+From the server's 2026-11-29 prompt: error texts in the reader's language (`message`), the `User-Agent`
+on `POST /device/code`, `single` for "Menge ändern", "Erledigte entfernen" (`goals-clear-done`) and
+"Für dein BiS" (`for_bis`). Not yet testable: dev does not list `goals-gear-area` or `goals-clear-done`
+yet. Every 1.3.0 change is now in the release notes, for the operator to read through.
 Next: the release, PR into main,
 merge and tag in one sitting, the release-note date set to that day.
 

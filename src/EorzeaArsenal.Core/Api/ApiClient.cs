@@ -34,10 +34,17 @@ public sealed class ApiClient : IApiClient
         _requestTimeout = requestTimeout ?? TimeSpan.FromSeconds(30);
     }
 
+    /// <summary>The plugin and its version, as the pairing's approval page shows them: <c>EorzeaArsenalPlugin/1.3.0</c>.</summary>
+    public static ProductInfoHeaderValue PluginUserAgent { get; } = new("EorzeaArsenalPlugin", ProtocolConstants.PluginVersion);
+
     /// <inheritdoc />
     public async Task<ApiResult<DeviceCodeResponse>> RequestDeviceCodeAsync(CancellationToken ct)
     {
         using var request = new HttpRequestMessage(HttpMethod.Post, Url("/device/code"));
+
+        // Since server 1.5 the approval page shows which program asked ("Anfrage von: …"), so a player can tell
+        // their own pairing from a link somebody else sent them.
+        request.Headers.UserAgent.Add(PluginUserAgent);
         return await SendAsync<DeviceCodeResponse>(request, ct).ConfigureAwait(false);
     }
 
@@ -332,6 +339,10 @@ public sealed class ApiClient : IApiClient
     /// <inheritdoc />
     public Task<ApiResult<MyGoalsResponse>> SetGoalTeamsAsync(string apiKey, long goalId, GoalTeamsRequest request, string language, CancellationToken ct) =>
         SendJsonAsync<GoalTeamsRequest, MyGoalsResponse>(HttpMethod.Put, $"/me/goals/{goalId}/teams?lang={Uri.EscapeDataString(language)}", apiKey, request, ct);
+
+    /// <inheritdoc />
+    public Task<ApiResult<MyGoalsResponse>> ClearDoneGoalsAsync(string apiKey, GoalClearDoneRequest request, string language, CancellationToken ct) =>
+        SendJsonAsync<GoalClearDoneRequest, MyGoalsResponse>(HttpMethod.Post, $"/me/goals/clear-done?lang={Uri.EscapeDataString(language)}", apiKey, request, ct);
 
     /// <inheritdoc />
     public async Task<ApiResult<MyGoalsResponse>> RemoveGoalAsync(string apiKey, long goalId, string language, CancellationToken ct)
@@ -765,6 +776,8 @@ public sealed class ApiClient : IApiClient
             StatusCode = (int)response.StatusCode,
             Message = problem?.Title ?? $"HTTP {(int)response.StatusCode}",
             Detail = problem?.Detail,
+            TextDe = problem?.TextIn("de"),
+            TextEn = problem?.TextIn("en"),
             RequestId = problem?.RequestId,
             Endpoint = endpoint,
             RetryAfter = retryAfter is { Ticks: > 0 } ? retryAfter : null,

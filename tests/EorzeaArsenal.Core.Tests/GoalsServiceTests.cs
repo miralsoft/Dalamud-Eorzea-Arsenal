@@ -316,6 +316,64 @@ public sealed class GoalsServiceTests
         Assert.Null(GoalBuysText.Line(new GoalBuys { Total = 1, Items = [new() { Id = 1, Name = " " }] }, localizer));
     }
 
+    [Fact]
+    public async Task Removing_the_done_goals_sends_the_character_and_takes_the_goals_left()
+    {
+        const string answer = """{ "data": { "character_id": "1234", "goals": [ { "id": 3 } ], "removed": 2 } }""";
+        var api = new FakeApiClient
+        {
+            GoalWriteResult = ApiResult<MyGoalsResponse>.Ok(JsonSerializer.Deserialize<MyGoalsResponse>(answer, EorzeaJson.Options)!),
+        };
+        var service = Service(api);
+
+        var (error, removed) = await service.ClearDoneAsync("de", "cid", CancellationToken.None);
+
+        Assert.Null(error);
+        Assert.Equal(2, removed);
+        Assert.Equal("cid", api.DoneCleared.Single().Character.CidHash);
+        Assert.Equal(3, service.Mine!.Goals.Single().Id);
+
+        // No area: every done goal goes, and the body says nothing about one.
+        using var body = JsonDocument.Parse(JsonSerializer.Serialize(api.DoneCleared.Single(), EorzeaJson.Options));
+        Assert.False(body.RootElement.TryGetProperty("area", out _));
+    }
+
+    [Fact]
+    public void Only_done_goals_are_counted_for_the_question()
+    {
+        var mine = new MyGoals { Goals = [new Goal { Id = 1, Done = new GoalDone { By = "held" } }, new Goal { Id = 2 }, new Goal { Id = 3, Done = new GoalDone { By = "hand" } }] };
+
+        Assert.Equal(2, GoalsService.DoneCount(mine));
+    }
+
+    [Fact]
+    public void An_error_text_is_taken_in_the_readers_language_with_english_and_detail_behind()
+    {
+        var both = new ApiError { Kind = ApiErrorKind.BadRequest, Message = "Bad Request", Detail = "raw", TextDe = "Deutsch", TextEn = "English" };
+        var englishOnly = new ApiError { Kind = ApiErrorKind.BadRequest, Message = "Bad Request", Detail = "raw", TextEn = "English" };
+        var detailOnly = new ApiError { Kind = ApiErrorKind.BadRequest, Message = "Bad Request", Detail = "raw" };
+        var nothing = new ApiError { Kind = ApiErrorKind.BadRequest, Message = "Bad Request" };
+
+        Assert.Equal("Deutsch", both.Readable("de"));
+        Assert.Equal("English", both.Readable("en"));
+        Assert.Equal("English", englishOnly.Readable("de"));
+        Assert.Equal("raw", detailOnly.Readable("de"));
+        Assert.Null(nothing.Readable("de"));
+    }
+
+    [Theory]
+    [InlineData("""{ "detail": "d", "message": { "de": "Satz", "en": "Sentence" } }""", "Satz", "Sentence")]
+    [InlineData("""{ "detail": "d", "message": "plain" }""", null, null)]
+    [InlineData("""{ "detail": "d" }""", null, null)]
+    public void The_message_of_an_error_body_is_read_per_language_and_never_breaks_the_rest(string json, string? de, string? en)
+    {
+        var problem = JsonSerializer.Deserialize<ProblemDetails>(json, EorzeaJson.Options)!;
+
+        Assert.Equal("d", problem.Detail);
+        Assert.Equal(de, problem.TextIn("de"));
+        Assert.Equal(en, problem.TextIn("en"));
+    }
+
     private static GoalsService Service(FakeApiClient api)
     {
         var tokens = new InMemoryTokenStore();

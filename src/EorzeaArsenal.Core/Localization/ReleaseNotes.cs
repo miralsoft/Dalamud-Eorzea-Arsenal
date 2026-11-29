@@ -92,6 +92,11 @@ public static class ReleaseNotes
                 "Your currencies come along: the farm plan, purchase advisor and scrip calculator now know your tomestones, scrips and other currencies without you typing them in."),
             new ReleaseNoteItem(
                 ReleaseNoteKind.Added,
+                "retainer-gil-counts",
+                "Gil bei Gehilfen: Das Gil deiner Gehilfen wird mit übertragen und zählt bei deinem Vermögen und bei Kosten in Gil mit.",
+                "Retainer gil: your retainers' gil is sent along and counts toward your wealth and toward costs in gil."),
+            new ReleaseNoteItem(
+                ReleaseNoteKind.Added,
                 "goals-tick-themselves-off",
                 "Ziele haken sich selbst ab: Lernst du ein Reittier, einen Begleiter, eine Orchestrion-Rolle oder eine Karte aus deinen Zielen, sieht die Webseite das von selbst.",
                 "Goals tick themselves off: once you learn a mount, minion, orchestrion roll or card from your goals, the website sees it by itself."),
@@ -105,6 +110,11 @@ public static class ReleaseNotes
                 "the-armoire-counts-too",
                 "Das Kabinett zählt mit: Was dort liegt, wird mit deinem Besitz übertragen, sobald du es einmal geöffnet hast.",
                 "The armoire counts too: what it holds is synced with your items once you have opened it."),
+            new ReleaseNoteItem(
+                ReleaseNoteKind.Improved,
+                "dresser-and-armoire-right-away",
+                "Projektionstruhe und Kabinett gleich aktuell: Schließt du eines der beiden, wird dein Besitz sofort übertragen.",
+                "Glamour dresser and armoire right away: when you close either of them, your items are sent at once."),
             new ReleaseNoteItem(
                 ReleaseNoteKind.Added,
                 "bis-in-the-game-tooltip",
@@ -137,14 +147,49 @@ public static class ReleaseNotes
                 "Exchange items in the goals window: for totems, raid books and tokens you see what you can exchange them for."),
             new ReleaseNoteItem(
                 ReleaseNoteKind.Added,
+                "where-a-goal-comes-from",
+                "Woher ein Ziel kommt: Im Zielfenster und bei den Teamzielen steht, wo es den Gegenstand gibt, und eine Duty öffnest du mit einem Klick.",
+                "Where a goal comes from: the goals window and team goals say where the item is found, and a duty opens with one click."),
+            new ReleaseNoteItem(
+                ReleaseNoteKind.Added,
+                "share-goals-with-teams",
+                "Ziele mit Teams teilen: Mit \"Teilen\" wählst du im Zielfenster, welche deiner Teams ein Ziel sehen.",
+                "Share goals with teams: with \"Share\" in the goals window you choose which of your teams see a goal."),
+            new ReleaseNoteItem(
+                ReleaseNoteKind.Added,
+                "remove-done-goals",
+                "Erledigte Ziele entfernen: Im Zielfenster entfernst du alle erledigten Ziele auf einmal, nach einer Rückfrage.",
+                "Remove done goals: in the goals window you remove all done goals at once, after a confirmation."),
+            new ReleaseNoteItem(
+                ReleaseNoteKind.Added,
                 "team-goals-in-game",
                 "Teamziele im Spiel: Du siehst die Ziele deiner Teams und wer sie schon hat, antwortest mit \"Habe ich schon\" oder \"Kein Interesse\" und legst neue per Rechtsklick fest.",
                 "Team goals in game: you see your teams' goals and who has them already, answer with \"Have it already\" or \"No interest\" and set new ones by right-click."),
             new ReleaseNoteItem(
                 ReleaseNoteKind.Added,
+                "manage-team-goals-in-game",
+                "Teamziele verwalten im Spiel: Wer Teamziele verwalten darf, ändert die Menge eines Ziels und macht ein geteiltes Ziel mit einem Klick zum Teamziel.",
+                "Manage team goals in game: whoever may manage team goals changes a goal's quantity and turns a shared goal into a team goal with one click."),
+            new ReleaseNoteItem(
+                ReleaseNoteKind.Added,
                 "achievements-and-levels",
                 "Errungenschaften: Deine Errungenschaften und Joblevel werden mit deinem Gear übertragen.",
                 "Achievements: your achievements and job levels are sent along with your gear."),
+            new ReleaseNoteItem(
+                ReleaseNoteKind.Added,
+                "for-your-bis-in-the-advisor",
+                "Für dein BiS im Kaufberater: Teile, die dein BiS braucht, auch wenn sie allein nicht stärker sind, stehen als eigener Schritt mit dem Hinweis \"Für dein BiS\".",
+                "For your BiS in the purchase advisor: pieces your BiS needs, even when they are no stronger on their own, appear as a step marked \"For your BiS\"."),
+            new ReleaseNoteItem(
+                ReleaseNoteKind.Improved,
+                "errors-in-your-language",
+                "Fehlermeldungen in deiner Sprache: Lehnt die Webseite etwas ab, steht ihre Begründung jetzt auf Deutsch statt auf Englisch da.",
+                "Errors in your language: when the website refuses something, its reason now shows in the plugin's language."),
+            new ReleaseNoteItem(
+                ReleaseNoteKind.Improved,
+                "safer-connecting",
+                "Sicherer verbinden: Beim Verbinden zeigt die Webseite, dass die Anfrage von diesem Plugin kommt und in welcher Version.",
+                "Safer connecting: when you connect, the website shows that the request comes from this plugin and which version."),
             new ReleaseNoteItem(
                 ReleaseNoteKind.Improved,
                 "current-after-shopping",

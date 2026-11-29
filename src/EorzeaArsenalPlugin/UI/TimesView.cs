@@ -845,7 +845,7 @@ public sealed class TimesView
         ApiErrorKind.Forbidden when error.MissingScope is not null => T(LocKeys.TeamsScopeHint),
         ApiErrorKind.Forbidden => T(LocKeys.TeamsErrorForbidden),
         ApiErrorKind.Network => T(LocKeys.TeamsErrorNetwork),
-        ApiErrorKind.BadRequest when !string.IsNullOrWhiteSpace(error.Detail) => $"{T(LocKeys.TeamsErrorGeneric)} ({error.Detail})",
+        ApiErrorKind.BadRequest when error.Readable(_localizer.Language) is { } said => $"{T(LocKeys.TeamsErrorGeneric)} ({said})",
         _ => error?.StatusCode is { } status ? $"{T(LocKeys.TeamsErrorGeneric)} (HTTP {status})" : T(LocKeys.TeamsErrorGeneric),
     };
 

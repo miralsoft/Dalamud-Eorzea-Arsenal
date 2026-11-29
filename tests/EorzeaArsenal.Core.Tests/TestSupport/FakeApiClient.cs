@@ -520,6 +520,16 @@ public sealed class FakeApiClient : IApiClient
         return Task.FromResult(GoalWriteResult);
     }
 
+    /// <summary>Each clear of the done goals, in call order.</summary>
+    public List<GoalClearDoneRequest> DoneCleared { get; } = [];
+
+    /// <inheritdoc />
+    public Task<ApiResult<MyGoalsResponse>> ClearDoneGoalsAsync(string apiKey, GoalClearDoneRequest request, string language, CancellationToken ct)
+    {
+        DoneCleared.Add(request);
+        return Task.FromResult(GoalWriteResult);
+    }
+
     /// <inheritdoc />
     public Task<ApiResult<MyRelicsResponse>> GetMyRelicsAsync(string apiKey, long? characterId, CancellationToken ct)
     {

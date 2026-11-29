@@ -60,6 +60,9 @@ public static class FeatureNames
     /// <summary>Which teams see an own goal changes from a key: <c>PUT /me/goals/{id}/teams</c>.</summary>
     public const string GoalsShareFromPlugin = "goals-share-from-plugin";
 
+    /// <summary>Every done goal of a character goes at once: <c>POST /me/goals/clear-done</c> (2026-11-29).</summary>
+    public const string GoalsClearDone = "goals-clear-done";
+
     /// <summary>
     /// Achievements and job levels from the game: <c>PUT /me/achievements</c>. The server ticks relic stages and
     /// marks rewards waiting at the counter from them.

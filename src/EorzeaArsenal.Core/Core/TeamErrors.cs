@@ -70,8 +70,8 @@ public static class TeamErrors
         return error.Kind switch
         {
             ApiErrorKind.RateLimited => RateLimited(error.RetryAfter, loc),
-            ApiErrorKind.BadRequest when !string.IsNullOrWhiteSpace(error.Detail) =>
-                loc.Get(LocKeys.TeamsInviteRejected, error.Detail!),
+            ApiErrorKind.BadRequest when error.Readable(loc.Language) is { } said =>
+                loc.Get(LocKeys.TeamsInviteRejected, said),
             ApiErrorKind.Forbidden => loc.Get(LocKeys.TeamsErrorForbidden),
             ApiErrorKind.NotFound => loc.Get(LocKeys.TeamsNotMember),
             ApiErrorKind.Unauthorized => loc.Get(LocKeys.TeamsDisabledHint),

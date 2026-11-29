@@ -3014,7 +3014,7 @@ public sealed partial class TeamsWindow : Window, IDisposable
 
             // A 400 carries the server's sentence on what it refused; the plugin's own checks catch the
             // usual cases first, so what gets here is the rare one worth reading verbatim.
-            ApiErrorKind.BadRequest when !string.IsNullOrWhiteSpace(error.Detail) => $"{T(LocKeys.TeamsErrorGeneric)} ({error.Detail})",
+            ApiErrorKind.BadRequest when error.Readable(_localizer.Language) is { } said => $"{T(LocKeys.TeamsErrorGeneric)} ({said})",
             _ => error.StatusCode is { } sc ? $"{T(LocKeys.TeamsErrorGeneric)} (HTTP {sc})" : $"{T(LocKeys.TeamsErrorGeneric)} ({error.Message})",
         };
     }

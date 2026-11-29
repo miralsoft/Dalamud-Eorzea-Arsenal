@@ -424,7 +424,13 @@ public sealed class AdvisorWindow : Window
         ImGui.TextColored(whenColor, $"{cost}{whenText}");
         ImGui.EndGroup();
 
-        if (best.Pct > 0)
+        // A piece only the BiS needs gains nothing on its own: it says so instead of a percentage.
+        if (best.ForBis)
+        {
+            ImGui.SameLine();
+            ImGui.TextColored(Accent, T(LocKeys.AdvisorForBis));
+        }
+        else if (best.Pct > 0)
         {
             ImGui.SameLine();
             ImGui.TextColored(Green, $"+{best.Pct}% {T(LocKeys.AdvisorProgress)}");
@@ -601,6 +607,11 @@ public sealed class AdvisorWindow : Window
 
         // The price line: what it costs, when it is doable, and where to buy it.
         var parts = new List<string>();
+        if (step.ForBis)
+        {
+            parts.Add(T(LocKeys.AdvisorForBis));
+        }
+
         if (step.Cost > 0)
         {
             parts.Add(_localizer.Get(LocKeys.AdvisorCostTomes, step.Cost));

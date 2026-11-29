@@ -266,6 +266,23 @@ public sealed class AdvisorServiceTests
         Assert.Equal(3, data.Materials![0].Need);
     }
 
+    /// <summary>A piece only the BiS needs carries <c>for_bis</c> with a gain of 0; every other step does not.</summary>
+    [Fact]
+    public void ReadsForBisSteps()
+    {
+        const string body = """
+        {"data":{"steps":[
+          {"slot":"RingLeft","to":49710,"kind":"buy","cost":375,"pct":0,"for_bis":true,"when":{"now":true}},
+          {"slot":"Head","to":49700,"kind":"buy","cost":495,"pct":42,"when":{"now":true}}]}}
+        """;
+
+        var steps = JsonSerializer.Deserialize<AdvisorOptionsResponse>(body, EorzeaJson.Options)!.Data!.Steps!;
+
+        Assert.True(steps[0].ForBis);
+        Assert.Equal(0, steps[0].Pct);
+        Assert.False(steps[1].ForBis);
+    }
+
     /// <summary>
     /// <c>materials</c> and <c>target_needs</c> answer two different questions and must stay apart: the
     /// first is what the advised path costs (a bridge's material included), the second what the BiS set

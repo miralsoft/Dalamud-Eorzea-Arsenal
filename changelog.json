@@ -106,6 +106,21 @@
       }
     },
     {
+      "id": "retainer-gil-counts",
+      "version": "1.3.0",
+      "date": "2026-11-22",
+      "kind": "feature",
+      "source": "plugin",
+      "de": {
+        "title": "Gil bei Gehilfen",
+        "body": "<p>Das Gil deiner Gehilfen wird mit übertragen und zählt bei deinem Vermögen und bei Kosten in Gil mit.</p>"
+      },
+      "en": {
+        "title": "Retainer gil",
+        "body": "<p>Your retainers' gil is sent along and counts toward your wealth and toward costs in gil.</p>"
+      }
+    },
+    {
       "id": "goals-tick-themselves-off",
       "version": "1.3.0",
       "date": "2026-11-22",
@@ -148,6 +163,21 @@
       "en": {
         "title": "The armoire counts too",
         "body": "<p>What it holds is synced with your items once you have opened it.</p>"
+      }
+    },
+    {
+      "id": "dresser-and-armoire-right-away",
+      "version": "1.3.0",
+      "date": "2026-11-22",
+      "kind": "change",
+      "source": "plugin",
+      "de": {
+        "title": "Projektionstruhe und Kabinett gleich aktuell",
+        "body": "<p>Schließt du eines der beiden, wird dein Besitz sofort übertragen.</p>"
+      },
+      "en": {
+        "title": "Glamour dresser and armoire right away",
+        "body": "<p>When you close either of them, your items are sent at once.</p>"
       }
     },
     {
@@ -241,6 +271,51 @@
       }
     },
     {
+      "id": "where-a-goal-comes-from",
+      "version": "1.3.0",
+      "date": "2026-11-22",
+      "kind": "feature",
+      "source": "plugin",
+      "de": {
+        "title": "Woher ein Ziel kommt",
+        "body": "<p>Im Zielfenster und bei den Teamzielen steht, wo es den Gegenstand gibt, und eine Duty öffnest du mit einem Klick.</p>"
+      },
+      "en": {
+        "title": "Where a goal comes from",
+        "body": "<p>The goals window and team goals say where the item is found, and a duty opens with one click.</p>"
+      }
+    },
+    {
+      "id": "share-goals-with-teams",
+      "version": "1.3.0",
+      "date": "2026-11-22",
+      "kind": "feature",
+      "source": "plugin",
+      "de": {
+        "title": "Ziele mit Teams teilen",
+        "body": "<p>Mit \"Teilen\" wählst du im Zielfenster, welche deiner Teams ein Ziel sehen.</p>"
+      },
+      "en": {
+        "title": "Share goals with teams",
+        "body": "<p>With \"Share\" in the goals window you choose which of your teams see a goal.</p>"
+      }
+    },
+    {
+      "id": "remove-done-goals",
+      "version": "1.3.0",
+      "date": "2026-11-22",
+      "kind": "feature",
+      "source": "plugin",
+      "de": {
+        "title": "Erledigte Ziele entfernen",
+        "body": "<p>Im Zielfenster entfernst du alle erledigten Ziele auf einmal, nach einer Rückfrage.</p>"
+      },
+      "en": {
+        "title": "Remove done goals",
+        "body": "<p>In the goals window you remove all done goals at once, after a confirmation.</p>"
+      }
+    },
+    {
       "id": "team-goals-in-game",
       "version": "1.3.0",
       "date": "2026-11-22",
@@ -256,6 +331,21 @@
       }
     },
     {
+      "id": "manage-team-goals-in-game",
+      "version": "1.3.0",
+      "date": "2026-11-22",
+      "kind": "feature",
+      "source": "plugin",
+      "de": {
+        "title": "Teamziele verwalten im Spiel",
+        "body": "<p>Wer Teamziele verwalten darf, ändert die Menge eines Ziels und macht ein geteiltes Ziel mit einem Klick zum Teamziel.</p>"
+      },
+      "en": {
+        "title": "Manage team goals in game",
+        "body": "<p>Whoever may manage team goals changes a goal's quantity and turns a shared goal into a team goal with one click.</p>"
+      }
+    },
+    {
       "id": "achievements-and-levels",
       "version": "1.3.0",
       "date": "2026-11-22",
@@ -268,6 +358,51 @@
       "en": {
         "title": "Achievements",
         "body": "<p>Your achievements and job levels are sent along with your gear.</p>"
+      }
+    },
+    {
+      "id": "for-your-bis-in-the-advisor",
+      "version": "1.3.0",
+      "date": "2026-11-22",
+      "kind": "feature",
+      "source": "plugin",
+      "de": {
+        "title": "Für dein BiS im Kaufberater",
+        "body": "<p>Teile, die dein BiS braucht, auch wenn sie allein nicht stärker sind, stehen als eigener Schritt mit dem Hinweis \"Für dein BiS\".</p>"
+      },
+      "en": {
+        "title": "For your BiS in the purchase advisor",
+        "body": "<p>Pieces your BiS needs, even when they are no stronger on their own, appear as a step marked \"For your BiS\".</p>"
+      }
+    },
+    {
+      "id": "errors-in-your-language",
+      "version": "1.3.0",
+      "date": "2026-11-22",
+      "kind": "change",
+      "source": "plugin",
+      "de": {
+        "title": "Fehlermeldungen in deiner Sprache",
+        "body": "<p>Lehnt die Webseite etwas ab, steht ihre Begründung jetzt auf Deutsch statt auf Englisch da.</p>"
+      },
+      "en": {
+        "title": "Errors in your language",
+        "body": "<p>When the website refuses something, its reason now shows in the plugin's language.</p>"
+      }
+    },
+    {
+      "id": "safer-connecting",
+      "version": "1.3.0",
+      "date": "2026-11-22",
+      "kind": "change",
+      "source": "plugin",
+      "de": {
+        "title": "Sicherer verbinden",
+        "body": "<p>Beim Verbinden zeigt die Webseite, dass die Anfrage von diesem Plugin kommt und in welcher Version.</p>"
+      },
+      "en": {
+        "title": "Safer connecting",
+        "body": "<p>When you connect, the website shows that the request comes from this plugin and which version.</p>"
       }
     },
     {

@@ -2527,6 +2527,33 @@ public static class LocKeys
     /// <summary>A team or the goal is gone for the player.</summary>
     public const string GoalShareNotFound = "goals.share.notfound";
 
+    /// <summary>The button that removes every done goal at once (<c>goals-clear-done</c>).</summary>
+    public const string GoalsClearDone = "goals.cleardone";
+
+    /// <summary>The question before it, for one done goal.</summary>
+    public const string GoalsClearDoneAskOne = "goals.cleardone.ask.one";
+
+    /// <summary>The question before it, for several: {0} how many.</summary>
+    public const string GoalsClearDoneAskMany = "goals.cleardone.ask.many";
+
+    /// <summary>The button that removes them after the question.</summary>
+    public const string GoalsClearDoneYes = "goals.cleardone.yes";
+
+    /// <summary>The button that keeps them.</summary>
+    public const string GoalsClearDoneNo = "goals.cleardone.no";
+
+    /// <summary>One done goal went.</summary>
+    public const string GoalsClearedOne = "goals.cleared.one";
+
+    /// <summary>Several done goals went: {0} how many.</summary>
+    public const string GoalsClearedMany = "goals.cleared.many";
+
+    /// <summary>There was no done goal left on the server.</summary>
+    public const string GoalsClearedNone = "goals.cleared.none";
+
+    /// <summary>A purchase advisor step for a piece the BiS needs that is no stronger on its own (<c>for_bis</c>).</summary>
+    public const string AdvisorForBis = "advisor.forbis";
+
     /// <summary>What an exchange item is exchanged for: {0} the list.</summary>
     public const string GoalBuys = "goals.buys";
 

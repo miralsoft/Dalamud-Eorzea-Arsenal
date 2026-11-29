@@ -22,6 +22,9 @@ public sealed class MyGoals
     /// <summary>Every open goal's costs summed per item, the most missing first.</summary>
     public List<GoalPlanRow> Plan { get; init; } = [];
 
+    /// <summary>How many done goals <c>POST /me/goals/clear-done</c> removed; <see langword="null"/> in every other answer.</summary>
+    public int? Removed { get; init; }
+
     /// <summary>The open goals of the character's teams, each with this character's state only (<c>team-goals</c>).</summary>
     public List<TeamGoal> TeamGoals { get; init; } = [];
 
@@ -59,6 +62,12 @@ public sealed class Goal
 
     /// <summary>How many are wanted.</summary>
     public long Qty { get; init; }
+
+    /// <summary>
+    /// Whether the item is held once (unique, or a piece to wear, which never stacks): no quantity is offered for it
+    /// (2026-11-29). <see langword="null"/> from a server that does not send it.
+    /// </summary>
+    public bool? Single { get; init; }
 
     /// <summary>How many the character holds, retainers included.</summary>
     public long Held { get; init; }
@@ -221,6 +230,16 @@ public sealed class GoalAddRequest
     public string? Purpose { get; init; }
 }
 
+/// <summary>Body of <c>POST /me/goals/clear-done</c> (<c>goals-clear-done</c>): every done goal of the character goes.</summary>
+public sealed class GoalClearDoneRequest
+{
+    /// <summary>The logged-in character, by its <c>cid_hash</c>.</summary>
+    public required GoalCharacter Character { get; init; }
+
+    /// <summary>One area only, or left out for every area.</summary>
+    public string? Area { get; init; }
+}
+
 /// <summary>A goal's purpose (<c>unlock-kinds</c>): an item to learn is a goal to learn or one to collect.</summary>
 public static class GoalPurposes
 {
@@ -377,6 +396,12 @@ public sealed class TeamGoal
 
     /// <summary>How many each character is to have.</summary>
     public long Qty { get; init; }
+
+    /// <summary>
+    /// Whether the item is held once (unique, or a piece to wear): no quantity is offered or sent for it, and the
+    /// server answers 409 to one (2026-11-29). <see langword="null"/> from a server that does not send it.
+    /// </summary>
+    public bool? Single { get; init; }
 
     /// <summary>The item's first way that costs something, or <see langword="null"/>.</summary>
     public TeamGoalWay? Way { get; init; }

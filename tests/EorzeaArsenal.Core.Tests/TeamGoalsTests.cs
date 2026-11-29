@@ -327,6 +327,26 @@ public sealed class TeamGoalsTests
     }
 
     [Theory]
+    [InlineData(true, true, false)]
+    [InlineData(false, false, true)]
+    public void The_servers_single_decides_over_the_game_data(bool single, bool countedInNumbers, bool shows)
+    {
+        var goal = new TeamGoal { Id = 12, Purpose = "collect", Qty = 1, Single = single };
+
+        Assert.Equal(shows, TeamGoalRules.MayChangeQty(goal, mayManage: true, countedInNumbers));
+    }
+
+    [Fact]
+    public void Single_is_read_from_goals_and_team_goals()
+    {
+        const string json = """{ "data": { "goals": [ { "id": 17, "single": true } ], "team_goals": [ { "id": "12", "single": false } ] } }""";
+        var parsed = JsonSerializer.Deserialize<MyGoalsResponse>(json, EorzeaJson.Options)!.Data!;
+
+        Assert.True(parsed.Goals.Single().Single);
+        Assert.False(parsed.TeamGoals.Single().Single);
+    }
+
+    [Theory]
     [InlineData(false, 999, false, true)]
     [InlineData(false, 1, false, false)]
     [InlineData(true, 999, false, false)]
