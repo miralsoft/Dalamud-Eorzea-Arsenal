@@ -24,6 +24,9 @@ public sealed class GoalContextMenu : IDisposable
     private const int HighQualityOffset = 1_000_000;
     private const int CollectableOffset = 500_000;
 
+    /// <summary>How long the last hovered item stands in for the cursor after its tooltip closed.</summary>
+    private const long HoverFreshMs = 1_000;
+
     private readonly IContextMenu _menu;
     private readonly IGameGui _gameGui;
     private readonly IDataManager _data;
@@ -41,7 +44,10 @@ public sealed class GoalContextMenu : IDisposable
     private readonly Func<uint, bool> _isCurrency;
     private readonly ILog _log;
     private readonly CancellationTokenSource _cts = new();
+    private readonly HashSet<string> _unresolvedAddons = new(StringComparer.Ordinal);
     private volatile bool _writing;
+    private ulong _lastHovered;
+    private long _lastHoveredAt = long.MinValue / 2;
 
     /// <summary>Creates the menu entries and listens for the game's context menus.</summary>
     /// <param name="menu">Dalamud's context menu service.</param>
@@ -95,6 +101,7 @@ public sealed class GoalContextMenu : IDisposable
         _isCurrency = isCurrency;
         _log = log;
         _menu.OnMenuOpened += OnMenuOpened;
+        _gameGui.HoveredItemChanged += OnHoveredItemChanged;
     }
 
     private void OnMenuOpened(IMenuOpenedArgs args)
@@ -186,32 +193,64 @@ public sealed class GoalContextMenu : IDisposable
 
     /// <summary>
     /// The item the menu is about: an inventory slot's item, or, in another window's menu that is not about a
-    /// character, the item under the cursor. The HQ and collectable offsets are taken off.
+    /// character (a shop, an exchange, the Gold Saucer's prizes), the item under the cursor. The HQ and
+    /// collectable offsets are taken off.
     /// </summary>
     private uint ItemOf(IMenuOpenedArgs args)
     {
         switch (args.Target)
         {
-            case MenuTargetInventory inventory:
-                return inventory.TargetItem is { } item ? item.BaseItemId : 0;
+            case MenuTargetInventory inventory when inventory.TargetItem is { } item && item.BaseItemId > 0:
+                return item.BaseItemId;
 
-            case MenuTargetDefault target when args.AddonName is not null
-                && target.TargetContentId == 0
-                && string.IsNullOrEmpty(target.TargetName):
-                var hovered = _gameGui.HoveredItem;
-                if (hovered > HighQualityOffset)
+            case MenuTargetInventory:
+            case MenuTargetDefault { TargetContentId: 0 } target when args.AddonName is not null && string.IsNullOrEmpty(target.TargetName):
+                var hovered = Hovered();
+                if (hovered == 0 && args.AddonName is { } addon && _unresolvedAddons.Add(addon))
                 {
-                    hovered -= HighQualityOffset;
-                }
-                else if (hovered > CollectableOffset)
-                {
-                    hovered -= CollectableOffset;
+                    // Once per window and session: where the menu finds no item, so a window that never offers the
+                    // entries can be told apart from one where the goals were simply not read yet.
+                    _log.Info($"Goal menu: no item found in {addon} ({args.Target.GetType().Name}).");
                 }
 
-                return hovered is > 0 and < CollectableOffset ? (uint)hovered : 0;
+                return hovered;
 
             default:
                 return 0;
+        }
+    }
+
+    /// <summary>
+    /// The item under the cursor. Opening a menu closes the item's tooltip, and with it the game reports no
+    /// hovered item any more in some windows (shop lists), so the last item hovered counts while it is fresh:
+    /// a right-click follows the hover at once.
+    /// </summary>
+    private uint Hovered()
+    {
+        var raw = _gameGui.HoveredItem;
+        if (raw == 0 && Environment.TickCount64 - _lastHoveredAt <= HoverFreshMs)
+        {
+            raw = _lastHovered;
+        }
+
+        if (raw > HighQualityOffset)
+        {
+            raw -= HighQualityOffset;
+        }
+        else if (raw > CollectableOffset)
+        {
+            raw -= CollectableOffset;
+        }
+
+        return raw is > 0 and < CollectableOffset ? (uint)raw : 0;
+    }
+
+    private void OnHoveredItemChanged(object? sender, ulong item)
+    {
+        if (item != 0)
+        {
+            _lastHovered = item;
+            _lastHoveredAt = Environment.TickCount64;
         }
     }
 
@@ -328,6 +367,7 @@ public sealed class GoalContextMenu : IDisposable
     public void Dispose()
     {
         _menu.OnMenuOpened -= OnMenuOpened;
+        _gameGui.HoveredItemChanged -= OnHoveredItemChanged;
         _cts.Cancel();
         _cts.Dispose();
     }
