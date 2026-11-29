@@ -191,6 +191,11 @@ public static class ReleaseNotes
                 "Sicherer verbinden: Beim Verbinden zeigt die Webseite, dass die Anfrage von diesem Plugin kommt und in welcher Version.",
                 "Safer connecting: when you connect, the website shows that the request comes from this plugin and which version."),
             new ReleaseNoteItem(
+                ReleaseNoteKind.Added,
+                "restore-default-settings",
+                "Einstellungen zurücksetzen: Ein Knopf in den Einstellungen stellt alle Schalter wieder so ein, wie das Plugin ausgeliefert wird.",
+                "Reset settings: a button in the settings puts every switch back to how the plugin comes."),
+            new ReleaseNoteItem(
                 ReleaseNoteKind.Improved,
                 "current-after-shopping",
                 "Aktuell nach dem Einkauf: Schließt du einen Händler oder Tausch, werden dein Besitz und deine Währungen gleich übertragen.",

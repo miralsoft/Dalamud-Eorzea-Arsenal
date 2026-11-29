@@ -218,6 +218,10 @@ Built in `release/v1.3.0`; the date is set when it ships. Requires server 1.5.
   `goals-clear-done`): on the done tab, after a question naming how many go and that it cannot be undone.
   Every done goal of the character goes, "done" being the server's; the answer's goals replace the view and
   `removed` names how many went.
+- **"Restore defaults" in the settings** (Display tab, after a question): every setting a player chooses goes
+  back to the value of a fresh config (`PluginConfig.RestoreDefaults`), so what sends something is off again
+  and the consent dialog asks once more. The connection, the main switch, the accepted third-party notice,
+  the characters and everything the plugin only remembers for itself stay; nothing changes on the server.
 - **"Für dein BiS" in the purchase advisor**: a step with `for_bis` (a piece the BiS needs that is no
   stronger on its own, `pct` 0) says so in the headline and in the list instead of a gain.
 

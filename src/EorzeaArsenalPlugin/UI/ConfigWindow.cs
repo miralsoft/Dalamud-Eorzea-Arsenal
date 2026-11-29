@@ -44,6 +44,8 @@ public sealed class ConfigWindow : Window, IDisposable
     private string _baseUrl;
     private string _webAppUrl;
     private string _pasteKey = string.Empty;
+    private bool _armedRestore;
+    private bool _restored;
 
     private CancellationTokenSource? _deviceFlowCts;
     private volatile DeviceCodeResponse? _deviceCode;
@@ -757,6 +759,61 @@ public sealed class ConfigWindow : Window, IDisposable
         {
             _config.WebAppUrl = string.IsNullOrWhiteSpace(_webAppUrl) ? null : _webAppUrl.Trim();
             _save();
+        }
+
+        DrawRestoreDefaults();
+    }
+
+    /// <summary>
+    /// "Restore defaults": the first click asks, the second puts every setting back as a new installation has it
+    /// (<see cref="PluginConfig.RestoreDefaults"/>). The connection, the characters and the main switch stay.
+    /// </summary>
+    private void DrawRestoreDefaults()
+    {
+        ImGui.Spacing();
+        ImGui.Separator();
+        ImGui.Spacing();
+        if (!_armedRestore)
+        {
+            if (ImGui.Button(T(LocKeys.SettingsRestore)))
+            {
+                _armedRestore = true;
+                _restored = false;
+            }
+
+            Help(T(LocKeys.SettingsRestoreHint));
+            if (_restored)
+            {
+                ImGui.TextColored(Green, T(LocKeys.SettingsRestored));
+            }
+
+            return;
+        }
+
+        using (ImRaii.PushColor(ImGuiCol.Text, Yellow))
+        {
+            ImGui.TextWrapped(T(LocKeys.SettingsRestoreAsk));
+        }
+
+        if (ImGui.Button(T(LocKeys.SettingsRestoreYes)))
+        {
+            _config.RestoreDefaults();
+
+            // What the window holds beside the config follows: the language at once, the address field's text.
+            _localizer.Language = string.Equals(_config.Language, Localizer.FollowHost, StringComparison.Ordinal)
+                ? _hostLanguage()
+                : _config.Language;
+            _webAppUrl = _config.WebAppUrl ?? string.Empty;
+            _save();
+            _log.Info("Settings restored to their defaults.");
+            _armedRestore = false;
+            _restored = true;
+        }
+
+        ImGui.SameLine();
+        if (ImGui.Button(T(LocKeys.SettingsRestoreNo)))
+        {
+            _armedRestore = false;
         }
     }
 

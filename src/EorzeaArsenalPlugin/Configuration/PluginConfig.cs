@@ -293,6 +293,59 @@ public sealed class PluginConfig : IPluginConfiguration
     }
 
     /// <summary>
+    /// "Restore defaults": every setting a player chooses goes back to the value a new installation starts with,
+    /// taken from a fresh <see cref="PluginConfig"/> so it can never differ from it. What sends something is off
+    /// again, so the consent dialog asks once more.
+    /// </summary>
+    /// <remarks>
+    /// Kept on purpose: the connection (<see cref="BaseUrl"/>, the keys), the main switch and the accepted
+    /// third-party notice (a click must not lock the plugin), the characters and their opt-in, and everything
+    /// the plugin only remembers for itself (identities, collection and achievement records, pending reports,
+    /// the last team notification, the installation id, the release notes seen). Nothing changes on the
+    /// server. A new setting a player chooses belongs in this list too.
+    /// </remarks>
+    public void RestoreDefaults()
+    {
+        var fresh = new PluginConfig();
+        Language = fresh.Language;
+        AutoPush = fresh.AutoPush;
+        PushOnLogin = fresh.PushOnLogin;
+        AutoPushIntervalMinutes = fresh.AutoPushIntervalMinutes;
+        PushOnGearsetChange = fresh.PushOnGearsetChange;
+        UseToasts = fresh.UseToasts;
+        ShowBisTooltip = fresh.ShowBisTooltip;
+        BisPlacement = fresh.BisPlacement;
+        ShowDtrBar = fresh.ShowDtrBar;
+        SyncInventory = fresh.SyncInventory;
+        SyncRetainers = fresh.SyncRetainers;
+        SyncCurrencies = fresh.SyncCurrencies;
+        ShareReports = fresh.ShareReports;
+        ReportConsentAsked = fresh.ReportConsentAsked;
+        ReportCollection = fresh.ReportCollection;
+        SyncWeekly = fresh.SyncWeekly;
+        SyncTeams = fresh.SyncTeams;
+        TeamsShowAllJobs = fresh.TeamsShowAllJobs;
+        TeamsPlanJob = fresh.TeamsPlanJob;
+        TeamsMitDisplay = fresh.TeamsMitDisplay;
+        TeamsResourceDisplay = fresh.TeamsResourceDisplay;
+        TeamsShowNotes = fresh.TeamsShowNotes;
+        TeamsDefaultAllJobs = fresh.TeamsDefaultAllJobs;
+        TeamsDefaultShowOther = fresh.TeamsDefaultShowOther;
+        TeamsShowPastEvents = fresh.TeamsShowPastEvents;
+        TeamsDefaultAllPhases = fresh.TeamsDefaultAllPhases;
+        TeamsEventTextScale = fresh.TeamsEventTextScale;
+        AdvisorTextScale = fresh.AdvisorTextScale;
+        ShowWhatsNewOnUpdate = fresh.ShowWhatsNewOnUpdate;
+        BisShowAllSets = fresh.BisShowAllSets;
+        BisFilter = fresh.BisFilter;
+        BisShoppingList = fresh.BisShoppingList;
+        BisGridView = fresh.BisGridView;
+        BisShowSourcing = fresh.BisShowSourcing;
+        Verbosity = fresh.Verbosity;
+        WebAppUrl = fresh.WebAppUrl;
+    }
+
+    /// <summary>
     /// Migrates an older config in place to <see cref="CurrentVersion"/>. Always additive so no
     /// stored value is lost (P12). Returns whether anything changed (so the caller can re-save).
     /// </summary>

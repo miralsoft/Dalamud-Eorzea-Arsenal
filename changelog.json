@@ -406,6 +406,21 @@
       }
     },
     {
+      "id": "restore-default-settings",
+      "version": "1.3.0",
+      "date": "2026-11-22",
+      "kind": "feature",
+      "source": "plugin",
+      "de": {
+        "title": "Einstellungen zurücksetzen",
+        "body": "<p>Ein Knopf in den Einstellungen stellt alle Schalter wieder so ein, wie das Plugin ausgeliefert wird.</p>"
+      },
+      "en": {
+        "title": "Reset settings",
+        "body": "<p>A button in the settings puts every switch back to how the plugin comes.</p>"
+      }
+    },
+    {
       "id": "current-after-shopping",
       "version": "1.3.0",
       "date": "2026-11-22",

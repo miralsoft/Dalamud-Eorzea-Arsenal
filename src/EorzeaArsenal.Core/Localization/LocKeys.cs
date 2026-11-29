@@ -263,6 +263,24 @@ public static class LocKeys
     /// <summary>Web app URL hint.</summary>
     public const string WebAppUrlHint = "config.webappurl.hint";
 
+    /// <summary>The button that puts every setting back to its default.</summary>
+    public const string SettingsRestore = "config.restore";
+
+    /// <summary>What it does, under the button.</summary>
+    public const string SettingsRestoreHint = "config.restore.hint";
+
+    /// <summary>The question before it.</summary>
+    public const string SettingsRestoreAsk = "config.restore.ask";
+
+    /// <summary>The button that resets after the question.</summary>
+    public const string SettingsRestoreYes = "config.restore.yes";
+
+    /// <summary>The button that keeps everything.</summary>
+    public const string SettingsRestoreNo = "config.restore.no";
+
+    /// <summary>Shown after the reset.</summary>
+    public const string SettingsRestored = "config.restore.done";
+
     // Per-character opt-in
     /// <summary>Characters section header.</summary>
     public const string CharactersHeader = "config.characters.header";
