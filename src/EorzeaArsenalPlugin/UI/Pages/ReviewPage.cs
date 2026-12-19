@@ -45,6 +45,9 @@ public sealed class ReviewPage : IMainPage
     /// </summary>
     private const float TileSize = 48f;
 
+    /// <summary>The confirm dialog's identifier.</summary>
+    private const string ConfirmId = "##reviewConfirm";
+
     /// <summary>A tile with nothing on it: no tooltip, no marks, the placeholder only.</summary>
     private static readonly GameTileMarks NoMarks = new();
 
@@ -137,7 +140,14 @@ public sealed class ReviewPage : IMainPage
     /// <summary>Nothing is left to decide and the page has said so long enough: the window may go back.</summary>
     private bool _finished;
 
+    /// <summary>The decision waiting in the confirm dialog, or <see langword="null"/>.</summary>
     private Pending? _pending;
+
+    /// <summary>
+    /// Set where a decision asks first, acted on at the page's own level of the ID stack: the buttons sit
+    /// inside cards with their own IDs pushed, and a dialog opened there would not be the one drawn here.
+    /// </summary>
+    private bool _openConfirm;
 
     /// <summary>Creates the page.</summary>
     /// <param name="review">The service that holds the questions.</param>
@@ -226,6 +236,8 @@ public sealed class ReviewPage : IMainPage
         _staleNotice = false;
         _refusal = null;
         _settledSince = null;
+        _pending = null;
+        _openConfirm = false;
 
         // Once per key, so a delete the key may not do is drawn locked before anybody presses it, and again
         // on each showing while it is locked, because allowing it on the website keeps the same key. Nothing
@@ -286,6 +298,14 @@ public sealed class ReviewPage : IMainPage
     /// <inheritdoc />
     public void Draw(ArFrame ar)
     {
+        DrawPage(ar);
+        DrawConfirm(ar);
+    }
+
+    /// <summary>The page itself; the confirm dialog is drawn after it, at the same level of the ID stack.</summary>
+    /// <param name="ar">The frame scope.</param>
+    private void DrawPage(ArFrame ar)
+    {
         // The 1.x window ran at a larger text scale with wider spacing, because everything here is read
         // once and read carefully before pressing something irreversible. As a page it draws in the main
         // window's theme: ArsenalUI spaces its cards, callouts and buttons for that, and a scale or a style
@@ -324,13 +344,6 @@ public sealed class ReviewPage : IMainPage
             }
 
             ar.Callout(T(LocKeys.ReviewTitle), T(LocKeys.ReviewCharacterChanged), CalloutKind.Info);
-            return;
-        }
-
-        // Nothing else is reachable while a second click is waiting: the point of asking is lost if the
-        // rest of the page is still live behind it.
-        if (DrawPending(ar))
-        {
             return;
         }
 
@@ -491,8 +504,13 @@ public sealed class ReviewPage : IMainPage
     private static bool EveryCandidateIsHandMade(HeldGearset held) =>
         held.Candidates.Count > 0 && held.Candidates.TrueForAll(ReviewRules.IsAdoption);
 
-    /// <summary>"Read again" and what is waiting, as markers on one line.</summary>
+    /// <summary>"Refresh" and, where something waits, how many decisions are open.</summary>
     /// <param name="ar">The frame scope.</param>
+    /// <remarks>
+    /// One marker, for what waits, and only then. What is put aside has its own section title right below,
+    /// and "nothing open" is the empty state's sentence; a marker repeating either said the same thing twice
+    /// on one screen. Not the clock: a decision does not wait for something, it waits for the reader.
+    /// </remarks>
     private void DrawHeader(ArFrame ar)
     {
         if (ar.Button(T(LocKeys.ReviewRefresh), ButtonKind.Tonal, enabled: !Blocked))
@@ -506,42 +524,44 @@ public sealed class ReviewPage : IMainPage
             return;
         }
 
-        var open = state.OpenOrphans.Count();
-        var aside = state.Orphans.Count - open;
-
-        // Only what there is: "0 questions" beside a row that waits for a decision read as if nothing did.
-        // Each count is a marker with its own sign, so what waits (a clock) and what is only kept (a hollow
-        // diamond) differ by shape as well as by colour.
-        var any = false;
-        if (state.Held.Count > 0)
+        var waiting = state.Held.Count + state.OpenOrphans.Count();
+        if (waiting > 0)
         {
-            HeaderBadge(ar, state.Held.Count == 1 ? T(LocKeys.ReviewQuestionsOne) : T(LocKeys.ReviewQuestionsMany, state.Held.Count), BadgeState.Wait);
-            any = true;
-        }
-
-        if (open > 0)
-        {
-            HeaderBadge(ar, open == 1 ? T(LocKeys.ReviewOrphansOpenOne) : T(LocKeys.ReviewOrphansOpenMany, open), BadgeState.Wait);
-            any = true;
-        }
-
-        if (aside > 0)
-        {
-            HeaderBadge(ar, T(LocKeys.ReviewOrphansAside, aside), BadgeState.Neutral);
-            any = true;
-        }
-
-        if (!any)
-        {
-            HeaderBadge(ar, T(LocKeys.ReviewNothing), BadgeState.Ok);
+            ImGui.SameLine();
+            ar.Badge(waiting == 1 ? T(LocKeys.ReviewDecisionsOne) : T(LocKeys.ReviewDecisionsMany, waiting), BadgeState.Neutral, compact: true);
         }
     }
 
-    private static void HeaderBadge(ArFrame ar, string text, BadgeState state)
+    /// <summary>
+    /// A set's name as the head of a card, with its job as the game's icon and name in front of it.
+    /// </summary>
+    /// <param name="ar">The frame scope.</param>
+    /// <param name="job">The job code the server sent, or nothing.</param>
+    /// <param name="name">The set's name.</param>
+    private static void DrawSetName(ArFrame ar, string? job, string name)
     {
-        ImGui.SameLine();
-        ar.Badge(text, state, compact: true);
+        if (JobId(job) is { } id)
+        {
+            ar.JobBadge(id, showName: true);
+            ImGui.SameLine();
+        }
+        else if (job is { Length: > 0 })
+        {
+            ar.Paragraph(job, ar.Style.Title);
+            ImGui.SameLine();
+        }
+
+        ar.Paragraph(name, ar.Style.Title);
     }
+
+    /// <summary>The game's ClassJob id for a job code, from the library's job list, or nothing.</summary>
+    /// <param name="code">The three-letter code, such as "PCT".</param>
+    /// <returns>The id, or <see langword="null"/> where the list has no such code.</returns>
+    private static uint? JobId(string? code) =>
+        code is { Length: > 0 }
+            ? ArsenalUI.Core.Game.Jobs.All.Concat(ArsenalUI.Core.Game.Jobs.BaseClasses)
+                .FirstOrDefault(j => string.Equals(j.Abbreviation, code, StringComparison.OrdinalIgnoreCase))?.Id
+            : null;
 
     /// <summary>
     /// One question, with the answer the server proposes already selected. The carousel walks them in the
@@ -554,10 +574,11 @@ public sealed class ReviewPage : IMainPage
 
         using var card = ar.Card();
 
-        // What this is and what to do, in two sentences, before any button. The inventory card has had
-        // them since the day it stopped being a wall of evidence; the question card kept the comparison,
-        // the percentages and four icons and never got the part that says which of them is yours.
-        ar.Paragraph(T(LocKeys.ReviewQuestionWhat, name), ar.Style.AccentText);
+        // Which set, with its job, and why it is asked about behind the "?": long text goes there, and the
+        // card keeps one short line of its own.
+        DrawSetName(ar, held.Job, string.IsNullOrWhiteSpace(held.Name) ? "-" : held.Name!);
+        ImGui.SameLine();
+        ar.HelpMarker(T(LocKeys.ReviewQuestionWhy));
 
         // Worked out before the sentence that describes it, because the sentence has to describe the row
         // that is actually selected. It named the server's proposal unconditionally, so picking the other
@@ -570,11 +591,14 @@ public sealed class ReviewPage : IMainPage
 
         var ownPick = open is not null && preselected is not null && !ReferenceEquals(open, preselected);
 
-        ar.Paragraph(
+        // The question and the server's answer to it as one callout, before any button: what it is about
+        // comes first, the actions after it. The tick only where the server vouched for its suggestion.
+        ar.Callout(
+            T(LocKeys.ReviewQuestionWhat),
             ownPick
                 ? T(LocKeys.ReviewQuestionOwnPick, Named(NameOfCandidate(open), open?.SetUid), Named(NameOfCandidate(preselected), preselected?.SetUid))
                 : QuestionAdvice(held, preselected),
-            !ownPick && QuestionAdvisor.MayRecommend(held) ? ar.Style.Ok.Text : null);
+            !ownPick && QuestionAdvisor.MayRecommend(held) ? CalloutKind.Success : CalloutKind.Info);
 
         ar.Gap();
 
@@ -588,7 +612,12 @@ public sealed class ReviewPage : IMainPage
         // that candidate. It never did.
         using (ImRaii.PushId($"q{held.SetUid}"))
         {
-            if (ar.Button(T(LocKeys.ReviewItIsNew), ButtonKind.Tonal, enabled: !Blocked))
+            // The filled button only where the answer is clear: the server proposes a new set and vouches
+            // for it. Otherwise both stay equal and the sentence above carries the reasoning.
+            var newIsClear = !ownPick &&
+                QuestionAdvisor.VerdictOf(held) == QuestionVerdict.ProposesNew &&
+                held.Proposal?.Confident == true;
+            if (ar.Button(T(LocKeys.ReviewItIsNew), newIsClear ? ButtonKind.Fill : ButtonKind.Tonal, enabled: !Blocked))
             {
                 Decide(new ReviewDecision { SetUid = held.SetUid!, Action = ReviewAction.New });
             }
@@ -600,6 +629,7 @@ public sealed class ReviewPage : IMainPage
             {
                 Gate(
                     new ReviewDecision { SetUid = held.SetUid!, Action = ReviewAction.Release },
+                    name,
                     [T(LocKeys.ReviewReleaseHeld)]);
             }
 
@@ -834,6 +864,7 @@ public sealed class ReviewPage : IMainPage
                 ? null
                 : candidate.Url,
             T(LocKeys.ReviewShowInGame),
+            out _,
             nameInHeadline: held.Candidates.Count <= 1);
 
         ar.Gap();
@@ -842,9 +873,11 @@ public sealed class ReviewPage : IMainPage
         // the question: with only one candidate the question carries nothing for it, and drawing "stop
         // asking" in two places put one button doing one thing twice on the same card.
         //
-        // The proposed one is the filled button, the strongest on the card; the server's suggestion is said
-        // in words above as well, so the fill is a pointer and never the only sign.
-        if (ar.Button(T(LocKeys.ReviewThisIsIt), proposed ? ButtonKind.Fill : ButtonKind.Tonal, enabled: !Blocked))
+        // The proposed one is the filled button where the answer is clear, which is where the server vouched
+        // for it; the suggestion is said in words above as well, so the fill is a pointer and never the only
+        // sign. An unbacked proposal leaves both buttons equal.
+        var clear = proposed && QuestionAdvisor.MayRecommend(held);
+        if (ar.Button(T(LocKeys.ReviewThisIsIt), clear ? ButtonKind.Fill : ButtonKind.Tonal, enabled: !Blocked))
         {
             Gate(
                 new ReviewDecision
@@ -853,6 +886,7 @@ public sealed class ReviewPage : IMainPage
                     Action = ReviewAction.Link,
                     TargetUid = candidate.SetUid,
                 },
+                Named(string.IsNullOrWhiteSpace(held.Name) ? "-" : held.Name!, held.SetUid),
                 [CostOfLinking(candidate)]);
         }
 
@@ -886,10 +920,11 @@ public sealed class ReviewPage : IMainPage
         }
 
         // Only where there is something to say. A line that appears every time teaches people to read past
-        // it, including the times it matters.
+        // it, including the times it matters. Plain text like the lines under it: a stack of three text
+        // colours on one card read as three kinds of alarm.
         if (ReviewRules.IsAdoption(candidate))
         {
-            ar.Paragraph(CostOfLinking(candidate), ar.Style.Wait.Text);
+            ar.Paragraph(CostOfLinking(candidate));
         }
 
         // Named on the row it is about, which the contract asks for outright: what a player is about to
@@ -908,12 +943,11 @@ public sealed class ReviewPage : IMainPage
                 T(
                     candidate.TeamNames.Count == 1 ? LocKeys.ReviewKeepsShareOne : LocKeys.ReviewKeepsShareMany,
                     TeamList(candidate.TeamNames),
-                    name),
-                ar.Style.Wait.Text);
+                    name));
         }
 
         ar.Gap();
-        DrawComparison(ar, pairs, "##cmpcand", caption: null);
+        DrawComparison(ar, pairs, "##cmpcand");
     }
 
     /// <summary>
@@ -1058,7 +1092,7 @@ public sealed class ReviewPage : IMainPage
                         lines.Add(T(LocKeys.ReviewAdoption));
                     }
 
-                    _pending = new Pending(null, lines);
+                    Ask(new Pending(null, T(LocKeys.ReviewConfirmBulkTitle), string.Join('\n', lines), T(LocKeys.ReviewConfirmAccept), Destructive: false));
                 }
 
                 ar.Tooltip(T(LocKeys.ReviewBulkMeans));
@@ -1171,14 +1205,8 @@ public sealed class ReviewPage : IMainPage
         // question changed shape rather than the set changing.
         using var card = ar.Card(T(LocKeys.ReviewInventory));
 
-        // Judged before anything is drawn, because the bar of buttons has to mark the recommended one and
-        // the bar comes first. Reading it inside the card would mark it one frame late.
-        var advice = OrphanAdvisor.For(row, ComparisonFor(row));
-
-        // Deciding is what somebody came here for, so the verbs sit above the evidence. Underneath the
-        // card they were the last thing reached and the first thing needed.
-        DrawVerbs(ar, row, advice.Recommended);
-        DrawOrphanCard(ar, row, advice);
+        // What it is about first, then the verbs, then the evidence: the card draws them in that order.
+        DrawOrphanCard(ar, row, OrphanAdvisor.For(row, ComparisonFor(row)));
     }
 
     /// <summary>
@@ -1218,7 +1246,7 @@ public sealed class ReviewPage : IMainPage
         {
             using (ar.Card())
             {
-                DrawOrphanCard(ar, row, advice: null, compact: true);
+                DrawOrphanCard(ar, row, advice: null);
             }
 
             ar.Gap();
@@ -1256,26 +1284,22 @@ public sealed class ReviewPage : IMainPage
     /// </summary>
     /// <param name="ar">The frame scope.</param>
     /// <param name="row">The row to decide about.</param>
-    /// <param name="advice">What the row is and what to do, or nothing for the folded list.</param>
-    /// <param name="compact">Leaves out the gear, for the folded list of rows already put aside.</param>
-    private void DrawOrphanCard(ArFrame ar, OrphanRow row, OrphanAdvice? advice, bool compact = false)
+    /// <param name="advice">
+    /// What the row is and what to do, or nothing for the folded list of rows already put aside, whose cards
+    /// carry no advice and their verbs at the bottom.
+    /// </param>
+    /// <remarks>
+    /// What it is about first, then the verbs, then the evidence. The verbs used to stand above everything,
+    /// so the reader met "Delete" before learning which set and why.
+    /// </remarks>
+    private void DrawOrphanCard(ArFrame ar, OrphanRow row, OrphanAdvice? advice)
     {
         using var id = ImRaii.PushId(row.SetUid ?? string.Empty);
 
-        // A rule under the verbs, matching the one the question card draws under its own two answers: what
-        // follows is the evidence, and what came before it is the decision. A folded row has its own card
-        // and its verbs at the bottom, so there is nothing above it to separate.
-        if (!compact)
-        {
-            ar.Divider();
-        }
-
-        // The header carries the identity, and the line under it says where the row came from. That used
-        // to hide behind a "(?)" beside the name, on the argument that it is wanted once rather than on
-        // every card. It is not an aside: a row somebody typed on the website and one a push reported in
-        // spring want different answers, and the question card says so in words, so this one does too.
-        var name = string.IsNullOrWhiteSpace(row.Name) ? "-" : row.Name;
-        ar.Paragraph($"{row.Job}   {name}", ar.Style.Title);
+        // The header carries the identity, with the job as its icon and name, and the line under it says
+        // where the row came from. It is not an aside: a row somebody typed on the website and one a push
+        // reported in spring want different answers.
+        DrawSetName(ar, row.Job, string.IsNullOrWhiteSpace(row.Name) ? "-" : row.Name);
 
         // This row is the one case where the website earns a button: no gearset in game occupies it, so
         // there is nowhere else to look at it.
@@ -1285,12 +1309,11 @@ public sealed class ReviewPage : IMainPage
 
         // Before the advice, not after the evidence. These two are what a delete would take with it, and
         // the advice ends with "otherwise delete": reading that first and learning four lines further down
-        // that other people are following the row is the wrong order to be told things in. They used to
-        // sit under the gear grid, where the argument for their position was that they must not hide
-        // behind a hover. True, and not enough: in plain sight below the reason to act is still below it.
+        // that other people are following the row is the wrong order to be told things in. A fact, not a
+        // wait, so no clock on the pin and no warning colour on the share.
         if (row.HasPin)
         {
-            ar.Badge(T(LocKeys.ReviewCardHasPin), BadgeState.Wait, compact: true);
+            ar.Badge(T(LocKeys.ReviewCardHasPin), BadgeState.Neutral, compact: true);
         }
 
         if (row.HasTeamShare && row.TeamNames.Count > 0)
@@ -1302,32 +1325,25 @@ public sealed class ReviewPage : IMainPage
                 row.TeamNames.Count == 1 ? LocKeys.ReviewCardHasShareOne : LocKeys.ReviewCardHasShareMany,
                 TeamList(row.TeamNames));
 
-            ar.Paragraph(
-                row.IsFromPlugin ? $"{shared} {T(LocKeys.ReviewCardShareBlocksDelete)}" : shared,
-                ar.Style.Wait.Text);
+            ar.Paragraph(row.IsFromPlugin ? $"{shared} {T(LocKeys.ReviewCardShareBlocksDelete)}" : shared);
         }
 
-        // What this row is and what to do about it, which is the only thing somebody opening this page
-        // actually wants. Everything under it is the evidence.
         if (advice is not null)
         {
+            // What this row is and what to do about it, which is the only thing somebody opening this page
+            // actually wants; then the verbs, with the one the advice names filled; then the evidence.
             DrawAdvice(ar, row, advice);
-        }
-
-        // The gear is what somebody recognises a set by months later, so it is on the card and not behind
-        // a toggle. Where the server named a set this one resembles, the two are drawn against each other,
-        // because the gear alone says what is in the row and the comparison says whether it is needed.
-        if (!compact)
-        {
-            DrawSimilar(ar, row);
-        }
-
-        // The folded list of rows already put aside carries its own verbs, since there is no bar above it.
-        if (compact)
-        {
             ar.Gap();
-            DrawVerbs(ar, row, recommended: null);
+            DrawVerbs(ar, row, advice.Recommended);
+            ar.Divider();
+            DrawSimilar(ar, row, advice);
+            return;
         }
+
+        // A row put aside: the same evidence behind "show the gear", and its verbs at the bottom.
+        DrawSimilar(ar, row, advice: null);
+        ar.Gap();
+        DrawVerbs(ar, row, recommended: null);
     }
 
     /// <summary>
@@ -1381,13 +1397,18 @@ public sealed class ReviewPage : IMainPage
             // shared one carousel, because pressing the arrow took a reader straight from a row of
             // labelled buttons to a row of glyphs doing entirely different things.
             //
-            // The delete is the danger button wherever it stands; the one the card names is the filled one.
-            var kind = verb == ReviewAction.Delete ? ButtonKind.Danger
-                : isRecommended ? ButtonKind.Fill
+            // The one the card names is the filled one, a delete included: for an exact copy the answer is
+            // clear, and the confirm dialog still names the set and says it cannot be undone. A delete the
+            // card does not name stays the danger button.
+            var kind = isRecommended ? ButtonKind.Fill
+                : verb == ReviewAction.Delete ? ButtonKind.Danger
                 : ButtonKind.Tonal;
             if (ar.Button(Label(verb), kind, enabled: !Blocked && !locked))
             {
-                Gate(new ReviewDecision { SetUid = row.SetUid!, Action = verb }, WarningsFor(verb, row));
+                Gate(
+                    new ReviewDecision { SetUid = row.SetUid!, Action = verb },
+                    Named(string.IsNullOrWhiteSpace(row.Name) ? "-" : row.Name!, row.SetUid),
+                    WarningsFor(verb, row));
             }
 
             ar.Tooltip(MeansOf(verb, row));
@@ -1506,12 +1527,11 @@ public sealed class ReviewPage : IMainPage
     /// <param name="ar">The frame scope.</param>
     /// <param name="pairs">The comparison, already computed.</param>
     /// <param name="tableId">Something unique, so two comparisons on one card keep their own columns.</param>
-    /// <param name="caption">
-    /// What the tiles are and what they are held against, or <see langword="null"/> where the line above
-    /// the grid already says it. On the inventory card it does, and repeating it there put the same fact
-    /// on screen three times.
-    /// </param>
     /// <remarks>
+    /// <para>
+    /// No caption and no counts of its own: the head above the grid says what the two sides are and how
+    /// many slots agree, and repeating it here put the same fact on screen twice.
+    /// </para>
     /// <para>
     /// One grid and not two strips. A set that agrees everywhere drawn twice is the same picture twice,
     /// and the reader has to find the difference by scanning back and forth between two rows of small
@@ -1529,18 +1549,12 @@ public sealed class ReviewPage : IMainPage
     /// view compares lines of text, so neither holds two sets slot by slot.
     /// </para>
     /// </remarks>
-    private void DrawComparison(ArFrame ar, IReadOnlyList<SlotPair> pairs, string tableId, string? caption)
+    private void DrawComparison(ArFrame ar, IReadOnlyList<SlotPair> pairs, string tableId)
     {
         if (pairs.Count == 0)
         {
             ar.Paragraph(T(LocKeys.ReviewNoItems));
             return;
-        }
-
-        // Which half of the pair the tiles are, where the surrounding text does not already say it.
-        if (caption is { Length: > 0 })
-        {
-            ar.Caption(caption);
         }
 
         var bySlot = new Dictionary<string, SlotPair>(StringComparer.Ordinal);
@@ -1575,14 +1589,6 @@ public sealed class ReviewPage : IMainPage
             {
                 ar.Paragraph($"{pair.Slot}: {WordFor(pair)}");
             }
-        }
-
-        // The counts belong to whoever placed the grid: the inventory card carries them in its headline,
-        // the question card under the grid, because there the line above is already the server's numbers.
-        if (caption is { Length: > 0 })
-        {
-            var (same, materia, different) = SetComparison.Counts(pairs);
-            ar.Paragraph(T(LocKeys.ReviewSimilarCounts, same, materia, different));
         }
     }
 
@@ -1767,15 +1773,14 @@ public sealed class ReviewPage : IMainPage
                 T(LocKeys.ReviewAdviceSimilarDo)),
         };
 
-        ar.Paragraph(what, ar.Style.AccentText);
-
+        // One callout: what the row is as its title, what to do as its sentence. It used to be two lines in
+        // two colours over a third, yellow one, which read as three kinds of alarm.
+        //
         // Every one of those closing sentences names deleting, and on a row a team follows there is no
         // delete to name: the button is gone and the line above says why. Advice that recommends a verb
         // the card does not offer is the page contradicting itself two lines apart. What replaces it is
         // the thing the reader would ask next, which is how to delete it for real.
-        ar.Paragraph(
-            row.HasTeamShare ? T(LocKeys.ReviewAdviceUnshareFirst) : todo,
-            advice.Recommended is null ? null : ar.Style.Ok.Text);
+        ar.Callout(what, row.HasTeamShare ? T(LocKeys.ReviewAdviceUnshareFirst) : todo, CalloutKind.Info);
     }
 
     /// <summary>
@@ -1792,47 +1797,53 @@ public sealed class ReviewPage : IMainPage
     /// </summary>
     /// <param name="ar">The frame scope.</param>
     /// <param name="row">The row being decided about.</param>
+    /// <param name="advice">
+    /// The judgement the card already drew above, or nothing on a row put aside. Where it is there it names
+    /// the other set, so the head here does not name it again.
+    /// </param>
     /// <remarks>
     /// This is the part that answers the question somebody actually has in front of a row from months
     /// ago. It is not "what was this set", which nobody remembers, but "do I still need it", and a row
     /// that shares every piece and every meld with one that is still there has answered it.
     /// </remarks>
-    private void DrawSimilar(ArFrame ar, OrphanRow row)
+    private void DrawSimilar(ArFrame ar, OrphanRow row, OrphanAdvice? advice)
     {
+        var key = row.SetUid ?? string.Empty;
+        var showGear = _showGear.Contains(key);
+
         if (row.Similar.Count == 0)
         {
-            // Not silence: nothing resembling it is a reason to keep a row, and saying so is cheap.
-            DrawGearStrip(ar, row.Items);
-            ar.Paragraph(T(LocKeys.ReviewSimilarNone));
+            // On an open card the gear stays out in the open: nothing resembles the row, so its gear is the
+            // only thing anybody would recognise it by, and the advice above already says nothing does. A
+            // row put aside keeps it behind "show the gear" like every other one in that list.
+            if (advice is not null)
+            {
+                DrawGearStrip(ar, row.Items);
+                return;
+            }
+
+            DrawGearToggle(ar, key, showGear);
+            if (showGear)
+            {
+                DrawGearStrip(ar, row.Items);
+            }
+
             return;
         }
 
         var best = row.Similar[0];
         var name = NamedSimilar(best);
-        var key = row.SetUid ?? string.Empty;
 
-        // What this block is, before it is drawn. The question card puts the same shape over a candidate,
-        // where it is an offer to be answered; here nothing acts on the rows listed and the comparison is
-        // evidence for one decision, keep or delete. Sharing the drawing was right and left the two
-        // reading alike, so the difference has to be said in words.
-        ar.Gap();
-        ar.Caption(T(LocKeys.ReviewSimilarPurpose));
-
-        // The same head the question card draws, from the same method. One line where there used to be
-        // four: the verdict above, this headline, a caption naming the sides and a row of counts under the
-        // grid were four accountings of one pair, and two of them looked as if they disagreed, because the
-        // server counts the piece and this side counts the melds. The slot count stays on the hover, with
-        // the sentence that explains the difference.
+        // The same head the question card draws, from the same method. The slot count stays on the hover,
+        // with the sentence that explains the difference. Where the advice above already names the set the
+        // head drops the name, and over an exact copy it drops the line altogether: "copy of X, same pieces,
+        // same materia" and "looks 100% like X: 11 the same" were the same fact twice.
         //
         // The website only where the set cannot be looked at in game. A row the plugin governs is a
         // gearset the player has in front of them; sending them to a browser for it is a detour dressed
         // as a feature. A hand-made row was never in game, and then the site is the only place it exists.
-        // Folded away by default, and only here. The question about this card is keep or delete, and it is
-        // answered by the verdict two lines up and by the counts one line up; twelve tiles are the working
-        // out, for the reader who wants to check it. On a row nothing resembles the gear stays out in the
-        // open, because there it is the only thing anybody would recognise the row by months later.
-        var showGear = _showGear.Contains(key);
-
+        // The gear is folded away by default: twelve tiles are the working out, for the reader who wants to
+        // check it.
         var pairs = DrawComparisonHead(
             ar,
             key,
@@ -1845,23 +1856,22 @@ public sealed class ReviewPage : IMainPage
             origin: SimilarOrigin(best),
             url: string.Equals(best.Source, GearsetSource.Plugin, StringComparison.Ordinal) ? null : best.Url,
             backTooltip: T(LocKeys.ReviewShowThisRow),
-            allowSwap: showGear);
+            out var endsWithControl,
+            nameInHeadline: advice is null,
+            allowSwap: showGear,
+            headline: advice?.Verdict != OrphanVerdict.Copy);
 
-        ImGui.SameLine();
-        if (ar.Button(T(showGear ? LocKeys.ReviewHideGear : LocKeys.ReviewShowGear), ButtonKind.Tonal))
+        if (endsWithControl)
         {
-            if (!_showGear.Remove(key))
-            {
-                _showGear.Add(key);
-            }
+            ImGui.SameLine();
         }
 
-        ar.Tooltip(T(LocKeys.ReviewShowGearMeans));
+        DrawGearToggle(ar, key, showGear);
 
         if (showGear)
         {
             ar.Gap();
-            DrawComparison(ar, pairs, "##cmpsimilar", caption: null);
+            DrawComparison(ar, pairs, "##cmpsimilar");
         }
 
         // The verdict about this pair is not repeated here. It is the first thing on the card, above the
@@ -1890,10 +1900,17 @@ public sealed class ReviewPage : IMainPage
     /// <param name="origin">Where the other row came from, or empty where the card says it elsewhere.</param>
     /// <param name="url">The other row on the website, or nothing where the button does not belong.</param>
     /// <param name="backTooltip">What turning the comparison back means, which differs by card.</param>
+    /// <param name="endsWithControl">
+    /// Whether the last thing drawn is one of the small buttons, so the caller may put another beside it.
+    /// </param>
     /// <param name="allowSwap">Whether the control that turns the comparison round belongs on screen.</param>
     /// <param name="nameInHeadline">
-    /// Whether the headline names the other set. False where a picker directly above already does, which
-    /// would otherwise put the same name twice on one card.
+    /// Whether the headline names the other set. False where a picker or the advice directly above already
+    /// does, which would otherwise put the same name twice on one card.
+    /// </param>
+    /// <param name="headline">
+    /// Whether the line with the counts is drawn at all. False where the card already says the same thing,
+    /// as over an exact copy.
     /// </param>
     /// <returns>The comparison, so the caller can draw the grid where it wants it.</returns>
     /// <remarks>
@@ -1914,31 +1931,29 @@ public sealed class ReviewPage : IMainPage
         string origin,
         string? url,
         string backTooltip,
+        out bool endsWithControl,
         bool nameInHeadline = true,
-        bool allowSwap = true)
+        bool allowSwap = true,
+        bool headline = true)
     {
         var showOther = _showOther.Contains(key);
         var pairs = showOther
             ? SetComparison.Compare(theirs, mine)
             : SetComparison.Compare(mine, theirs);
 
-        var (same, materia, different) = SetComparison.Counts(pairs);
-
         // Written in the quiet colour whatever the server proposed. It used to go green on the proposed
         // candidate, which put a reassuring colour over a line reading "9 different" and made the colour
         // argue with its own text. That a row is the suggestion is said in words.
-        ar.Paragraph(
-            nameInHeadline
-                ? T(
-                    showOther ? LocKeys.ReviewSimilarToFlipped : LocKeys.ReviewSimilarTo,
-                    otherName,
-                    probability,
-                    same,
-                    materia,
-                    different)
-                : T(showOther ? LocKeys.ReviewCountsFlipped : LocKeys.ReviewCounts, same, materia, different));
+        if (headline)
+        {
+            var counts = CountsText(pairs);
+            ar.Paragraph(
+                nameInHeadline
+                    ? T(showOther ? LocKeys.ReviewSimilarToFlipped : LocKeys.ReviewSimilarTo, otherName, probability, counts)
+                    : showOther ? T(LocKeys.ReviewCountsFlipped, counts) : counts);
 
-        ar.Tooltip(T(LocKeys.ReviewSimilarServerCount, matchedSlots, totalSlots, probability));
+            ar.Tooltip(T(LocKeys.ReviewSimilarServerCount, matchedSlots, totalSlots, probability));
+        }
 
         // On a line of its own, and in words. This is evidence and not an aside: a row a push reported an
         // hour ago and one somebody typed on the website by hand are not equally likely to be the set that
@@ -1954,6 +1969,7 @@ public sealed class ReviewPage : IMainPage
         // inside the headline, where pressing the swap rewrote the sentence they were standing in and
         // shifted everything after them out from under the cursor. The label says what the button does
         // rather than what it will show, so it keeps its width and nothing moves at all.
+        endsWithControl = false;
         if (url is { Length: > 0 })
         {
             using (ImRaii.PushId($"headsite{key}"))
@@ -1964,13 +1980,18 @@ public sealed class ReviewPage : IMainPage
                 }
             }
 
-            ImGui.SameLine();
+            endsWithControl = true;
         }
 
         // Not offered while the gear is folded away: it turns the tiles round, and with no tiles on screen
         // it is a button that does nothing a reader can see.
         if (allowSwap)
         {
+            if (endsWithControl)
+            {
+                ImGui.SameLine();
+            }
+
             if (ar.Button(T(LocKeys.ReviewSwapSides), ButtonKind.Tonal))
             {
                 if (!_showOther.Remove(key))
@@ -1980,9 +2001,55 @@ public sealed class ReviewPage : IMainPage
             }
 
             ar.Tooltip(showOther ? backTooltip : T(LocKeys.ReviewShowOther, otherName));
+            endsWithControl = true;
         }
 
         return pairs;
+    }
+
+    /// <summary>
+    /// The comparison counts in words, only the parts that are not zero: "11 the same", not "11 the same,
+    /// 0 with other materia, 0 different".
+    /// </summary>
+    /// <param name="pairs">The comparison.</param>
+    /// <returns>The parts joined, or the no-gear phrase where there is nothing to count.</returns>
+    private string CountsText(IReadOnlyList<SlotPair> pairs)
+    {
+        var (same, materia, different) = SetComparison.Counts(pairs);
+        var parts = new List<string>(3);
+        if (same > 0)
+        {
+            parts.Add(T(LocKeys.ReviewCountSame, same));
+        }
+
+        if (materia > 0)
+        {
+            parts.Add(T(LocKeys.ReviewCountMateria, materia));
+        }
+
+        if (different > 0)
+        {
+            parts.Add(T(LocKeys.ReviewCountOther, different));
+        }
+
+        return parts.Count > 0 ? string.Join(", ", parts) : T(LocKeys.ReviewNoItems);
+    }
+
+    /// <summary>"Show the gear" / "Hide the gear", the same toggle on every card that holds a set.</summary>
+    /// <param name="ar">The frame scope.</param>
+    /// <param name="key">What the toggle is remembered under.</param>
+    /// <param name="showGear">Whether the gear is shown now.</param>
+    private void DrawGearToggle(ArFrame ar, string key, bool showGear)
+    {
+        if (ar.Button(T(showGear ? LocKeys.ReviewHideGear : LocKeys.ReviewShowGear), ButtonKind.Tonal))
+        {
+            if (!_showGear.Remove(key))
+            {
+                _showGear.Add(key);
+            }
+        }
+
+        ar.Tooltip(T(LocKeys.ReviewShowGearMeans));
     }
 
     private string Label(string verb) => verb switch
@@ -2060,97 +2127,100 @@ public sealed class ReviewPage : IMainPage
     }
 
     /// <summary>
-    /// A decision waiting for a second click, with the sentences that say what it will do.
+    /// A decision waiting in the confirm dialog: what it is called, what it does to which set, and the verb on
+    /// the button that sends it.
     /// </summary>
     /// <param name="Decision">What will be sent if it is confirmed, or null for the whole mapping.</param>
-    /// <param name="Lines">What the player is told first, most consequential last.</param>
-    private sealed record Pending(ReviewDecision? Decision, IReadOnlyList<string> Lines)
-    {
-        /// <summary>The lines as one text, joined once rather than on every frame.</summary>
-        public string Text { get; } = string.Join('\n', Lines);
-    }
+    /// <param name="Title">The dialog's heading, the action as a short question.</param>
+    /// <param name="Text">Which set first, then what happens, most consequential last.</param>
+    /// <param name="Confirm">The confirm button's text, a verb that says what it does.</param>
+    /// <param name="Destructive">Whether the confirm button is the danger button: a delete, and nothing else.</param>
+    private sealed record Pending(ReviewDecision? Decision, string Title, string Text, string Confirm, bool Destructive);
 
     /// <summary>
-    /// Sends a decision, or holds it for a second click when there is no way back through this endpoint.
+    /// Sends a decision, or holds it for the confirm dialog when it needs to be looked at first.
     /// </summary>
     /// <param name="decision">The decision.</param>
+    /// <param name="about">The set it is about, as a sentence names it, for the dialog's first line.</param>
     /// <param name="warnings">
     /// What to say before it happens. Empty means nothing has to be said, and the decision goes straight
-    /// out: asking twice about a reversible thing is how people learn to click through the question that
-    /// matters.
+    /// out: asking twice about a reversible thing ("put aside", "ask about it again") is how people learn to
+    /// click through the question that matters.
     /// </param>
-    private void Gate(ReviewDecision decision, IReadOnlyList<string>? warnings = null)
+    private void Gate(ReviewDecision decision, string about, IReadOnlyList<string> warnings)
     {
-        if (warnings is { Count: > 0 })
+        if (warnings.Count == 0)
         {
-            _pending = new Pending(decision, warnings);
+            Decide(decision);
             return;
         }
 
-        Decide(decision);
+        var (title, confirm) = decision.Action switch
+        {
+            ReviewAction.Delete => (T(LocKeys.ReviewConfirmDeleteTitle), T(LocKeys.ReviewDelete)),
+            ReviewAction.Release => (T(LocKeys.ReviewConfirmReleaseTitle), T(LocKeys.ReviewTakeOut)),
+            ReviewAction.Link => (T(LocKeys.ReviewConfirmLinkTitle), T(LocKeys.ReviewConfirmLink)),
+            _ => (Label(decision.Action), Label(decision.Action)),
+        };
+
+        var text = string.Join('\n', warnings.Prepend(T(LocKeys.ReviewConfirmSet, about)));
+        Ask(new Pending(decision, title, text, confirm, ReviewRules.IsIrreversible(decision.Action)));
     }
 
-    /// <summary>Draws the second click, if one is waiting.</summary>
-    /// <param name="ar">The frame scope.</param>
-    /// <returns><see langword="true"/> while it is waiting, so the rest of the page stays out of reach.</returns>
-    /// <remarks>
-    /// In the page rather than in a modal dialog, because its two buttons have to grey out while a call is
-    /// in flight or a rate limit is being waited out, as every other answer here does; a dialog's confirm
-    /// stays live and would swallow the press.
-    /// </remarks>
-    private bool DrawPending(ArFrame ar)
+    /// <summary>Holds a decision and opens the dialog on the next pass at the page's own level.</summary>
+    /// <param name="pending">The decision and its words.</param>
+    private void Ask(Pending pending)
     {
+        _pending = pending;
+        _openConfirm = true;
+    }
+
+    /// <summary>The confirm dialog: a modal that names the action and the set, with cancel and the verb.</summary>
+    /// <param name="ar">The frame scope.</param>
+    /// <remarks>
+    /// <para>
+    /// A modal rather than a step that replaced the whole page: that step said "please confirm" over
+    /// "cancel" and "do it", named neither the action nor the set, and drew the red danger colour over
+    /// harmless actions. The danger button is now the delete's alone, the one verb that cannot be undone,
+    /// and its heading says so; a release, a link or the bulk accept confirm with the ordinary button.
+    /// </para>
+    /// <para>
+    /// The dialog's confirm stays live while a call is in flight or a rate limit is waited out. The service
+    /// queues behind its own lock and answers a rate limit without a request, and the waiting notice above
+    /// the cards says how long, so a press then is held off rather than lost silently.
+    /// </para>
+    /// </remarks>
+    private void DrawConfirm(ArFrame ar)
+    {
+        if (_openConfirm)
+        {
+            _openConfirm = false;
+            ar.OpenConfirm(ConfirmId);
+        }
+
         if (_pending is not { } pending)
         {
-            return false;
+            return;
         }
 
-        // Everything behind this is already unreachable, but nothing said so: the question sat in the text
-        // flow under the toolbar and read like another line of the page. A callout with its mark says "a
-        // decision follows" before anybody has read a word of it.
-        //
-        // Two headings, because only two of the three verbs earn the strong one. Saying "cannot be undone"
-        // over a release, which now has an undo button, would teach people that the sentence is decoration,
-        // and it must not be that on the two where it is true. The strong one is also the error callout,
-        // with its exclamation mark, so the difference is a shape and not only a colour.
-        //
-        // A bulk accept gets the checking heading, not the strong one. It used to take the strong one by
-        // construction, because the test was "no single decision here", and that was the wrong question. A
-        // bulk carries attribution and nothing else, guarded in the rule that composes it: no row is
-        // removed, every target keeps its identity, its pin and its shares, and what it overwrites can be
-        // rebuilt on the website. Saying "this cannot be undone" over that is a warning spending credit it
-        // has not earned, and the sentence has to keep its credit for the one verb where it is true.
-        var irreversible = pending.Decision is not null && ReviewRules.IsIrreversible(pending.Decision.Action);
-        ar.Callout(
-            T(irreversible ? LocKeys.ReviewConfirmTitle : LocKeys.ReviewConfirmCheck),
-            pending.Text,
-            irreversible ? CalloutKind.Error : CalloutKind.Warning);
-
-        ar.Gap();
-
-        // The safe answer first, and the one that cannot be taken back as the danger button. Two identical
-        // buttons for "for ever" and "never mind" is not a question.
-        if (ar.Button(T(LocKeys.ReviewConfirmNo), ButtonKind.Tonal, enabled: !Blocked))
+        switch (ar.ConfirmDialog(ConfirmId, pending.Title, pending.Text, pending.Confirm, pending.Destructive))
         {
-            _pending = null;
-        }
+            case ConfirmResult.Cancelled:
+                _pending = null;
+                break;
+            case ConfirmResult.Confirmed:
+                _pending = null;
+                if (pending.Decision is { } decision)
+                {
+                    Decide(decision);
+                }
+                else
+                {
+                    AcceptMapping();
+                }
 
-        ImGui.SameLine();
-        if (ar.Button(T(LocKeys.ReviewConfirmYes), ButtonKind.Danger, enabled: !Blocked))
-        {
-            var decision = pending.Decision;
-            _pending = null;
-            if (decision is null)
-            {
-                AcceptMapping();
-            }
-            else
-            {
-                Decide(decision);
-            }
+                break;
         }
-
-        return true;
     }
 
     /// <summary>
@@ -2180,11 +2250,9 @@ public sealed class ReviewPage : IMainPage
             _ => T(LocKeys.ReviewDeleteComesBack),
         }).ToList();
 
-        if (lines.Count == 0)
-        {
-            lines.Add(Label(verb));
-        }
-
+        // Empty stays empty: "put aside" and "ask about it again" can both be taken back with one click, so
+        // they go straight out. This used to fall back to the button's label, which put even those behind a
+        // second click.
         return lines;
     }
 

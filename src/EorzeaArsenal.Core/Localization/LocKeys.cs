@@ -476,31 +476,14 @@ public static class LocKeys
     public const string ReviewCharacterChanged = "review.characterchanged";
 
     /// <summary>
-    /// Header count of open questions, where there is exactly one. Split from the plural because a count
-    /// followed by "(n)" is the seam that makes an interface read as machine output.
-    /// </summary>
-    public const string ReviewQuestionsOne = "review.questions.one";
-
-    /// <summary>Header count of open questions, none or several (arg: count).</summary>
-    public const string ReviewQuestionsMany = "review.questions.many";
-
-    /// <summary>Header count of rows no live gearset occupies, where there is exactly one.</summary>
-    public const string ReviewOrphansOpenOne = "review.orphans.open.one";
-
-    /// <summary>Header count of rows no live gearset occupies, none or several (arg: count).</summary>
-    public const string ReviewOrphansOpenMany = "review.orphans.open.many";
-
-    /// <summary>
-    /// Questions and inventory rows together, for the one line in the status panel. That row has no room
-    /// to name both kinds, and the sum is what it is actually saying: this much is waiting.
+    /// Questions and inventory rows together, for the one line in the status panel and the review page's
+    /// header. That row has no room to name both kinds, and the sum is what it is actually saying: this
+    /// much is waiting.
     /// </summary>
     public const string ReviewDecisionsOne = "review.decisions.one";
 
     /// <summary>The same for none or several (arg: count).</summary>
     public const string ReviewDecisionsMany = "review.decisions.many";
-
-    /// <summary>Header count of rows put aside (arg: count).</summary>
-    public const string ReviewOrphansAside = "review.orphans.aside";
 
     /// <summary>Answer: it is a new set, not any of these.</summary>
     public const string ReviewItIsNew = "review.itisnew";
@@ -715,34 +698,26 @@ public static class LocKeys
     /// <summary>What putting a candidate aside does, on the button that does it.</summary>
     public const string ReviewStopAskingMeans = "review.stopasking.means";
 
-    /// <summary>The comparison in one line (args: name, percent, same, other materia, different).</summary>
+    /// <summary>The comparison in one line (args: name, percent, the non-zero counts already joined).</summary>
     public const string ReviewSimilarTo = "review.similar.to";
 
-    /// <summary>The same line while the grid shows the other set (args: name, percent, same, other materia, different).</summary>
+    /// <summary>The same line while the grid shows the other set (args: name, percent, the non-zero counts already joined).</summary>
     public const string ReviewSimilarToFlipped = "review.similar.to.flipped";
 
-    /// <summary>The comparison without the name, where a picker above already carries it (args: same, other materia, different).</summary>
-    public const string ReviewCounts = "review.counts";
-
-    /// <summary>The same counts while the grid shows the other set (args: same, other materia, different).</summary>
+    /// <summary>The counts without the name while the grid shows the other set (arg: the non-zero counts already joined).</summary>
     public const string ReviewCountsFlipped = "review.counts.flipped";
+
+    /// <summary>One part of the comparison counts: slots that agree (arg: count). Only drawn when not zero.</summary>
+    public const string ReviewCountSame = "review.count.same";
+
+    /// <summary>One part of the comparison counts: same piece, other materia (arg: count). Only drawn when not zero.</summary>
+    public const string ReviewCountMateria = "review.count.materia";
+
+    /// <summary>One part of the comparison counts: another piece (arg: count). Only drawn when not zero.</summary>
+    public const string ReviewCountOther = "review.count.other";
 
     /// <summary>The server own count for the pair, on hover (args: matched, total, percent).</summary>
     public const string ReviewSimilarServerCount = "review.similar.servercount";
-
-    /// <summary>
-    /// What the comparison on an inventory card is for. The question card carries the same shape over a
-    /// candidate, where it is an offer; here it is evidence for keeping or deleting, and without a line
-    /// saying so the two read alike.
-    /// </summary>
-    public const string ReviewSimilarPurpose = "review.similar.purpose";
-
-    /// <summary>No set the player still has resembles this row, which is itself an answer.</summary>
-    public const string ReviewSimilarNone = "review.similar.none";
-
-
-    /// <summary>The comparison in words, so the colours are not carrying it alone (args: three counts).</summary>
-    public const string ReviewSimilarCounts = "review.similar.counts";
 
     /// <summary>A weaker resemblance, named in one line rather than drawn (args: name, percent).</summary>
     public const string ReviewSimilarMore = "review.similar.more";
@@ -899,17 +874,29 @@ public static class LocKeys
     /// <summary>Put a struck question back into the mapping.</summary>
     public const string ReviewPutBack = "review.putback";
 
-    /// <summary>Second click on an irreversible action: what it will do, and the way out.</summary>
-    public const string ReviewConfirmTitle = "review.confirm.title";
+    /// <summary>Confirm dialog heading for a delete, the one verb that cannot be undone.</summary>
+    public const string ReviewConfirmDeleteTitle = "review.confirm.delete.title";
 
-    /// <summary>Second click on something that can be taken back, so the heading does not overclaim.</summary>
-    public const string ReviewConfirmCheck = "review.confirm.check";
+    /// <summary>Confirm dialog heading for taking a set out of the plugin.</summary>
+    public const string ReviewConfirmReleaseTitle = "review.confirm.release.title";
 
-    /// <summary>Go through with it.</summary>
-    public const string ReviewConfirmYes = "review.confirm.yes";
+    /// <summary>Confirm dialog heading for linking the set from the game onto a stored one.</summary>
+    public const string ReviewConfirmLinkTitle = "review.confirm.link.title";
 
-    /// <summary>Do not.</summary>
-    public const string ReviewConfirmNo = "review.confirm.no";
+    /// <summary>Confirm dialog heading for the bulk accept.</summary>
+    public const string ReviewConfirmBulkTitle = "review.confirm.bulk.title";
+
+    /// <summary>Confirm dialog: which set it is about, first line of the text (arg: the set, quoted).</summary>
+    public const string ReviewConfirmSet = "review.confirm.set";
+
+    /// <summary>Confirm dialog button for a link.</summary>
+    public const string ReviewConfirmLink = "review.confirm.link";
+
+    /// <summary>Confirm dialog button for the bulk accept.</summary>
+    public const string ReviewConfirmAccept = "review.confirm.accept";
+
+    /// <summary>Question card: why the question exists, behind the "?" beside the set's name.</summary>
+    public const string ReviewQuestionWhy = "review.question.why";
 
     /// <summary>"Copy name" context action.</summary>
     public const string BisCopyName = "bis.copyname";
@@ -2161,8 +2148,8 @@ public static class LocKeys
     /// <summary>Relic view: the label before the next stage's name.</summary>
     public const string RelicNext = "relic.next";
 
-    /// <summary>Relic view: the job is done.</summary>
-    public const string RelicDone = "relic.done";
+    /// <summary>Relics: the folded line over the finished jobs of a group; the count shows beside it.</summary>
+    public const string RelicFinished = "relic.finished";
 
     /// <summary>Relic view: tooltip of the next stage's name, which opens the job's row on the website.</summary>
     public const string RelicWebsite = "relic.website";
@@ -2428,6 +2415,15 @@ public static class LocKeys
     /// <summary>A goal to collect an item to learn.</summary>
     public const string GoalPurposeCollect = "goals.purpose.collect";
 
+    /// <summary>A goal to learn an item (one of it, done once learned).</summary>
+    public const string GoalPurposeLearn = "goals.purpose.learn";
+
+    /// <summary>The state of an open goal to learn something.</summary>
+    public const string GoalNotLearned = "goals.notlearned";
+
+    /// <summary>The state of an open goal for one item none of which is held.</summary>
+    public const string GoalNotHeld = "goals.notheld";
+
     /// <summary>The goals block's heading in an item's tooltip.</summary>
     public const string GoalTooltipHeader = "goals.tooltip.header";
 
@@ -2592,6 +2588,9 @@ public static class LocKeys
 
     /// <summary>The teams an own goal is shown to.</summary>
     public const string GoalInTeams = "goals.inteams";
+
+    /// <summary>An own goal shown to no team, said on the card where the player has teams to share with.</summary>
+    public const string GoalNotShared = "goals.notshared";
 
     /// <summary>The context menu entry for a goal of a team, with several teams.</summary>
     public const string GoalMenuTeam = "goals.menu.team";

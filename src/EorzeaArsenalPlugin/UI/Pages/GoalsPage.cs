@@ -120,13 +120,16 @@ public sealed class GoalsPage : IMainPage, IDisposable
             _ = Task.Run(() => _goals.RefreshAsync(language, cid, _cts.Token));
         }
 
-        ar.Paragraph(T(LocKeys.GoalsHint));
         DrawRefresh(ar);
         ImGui.SameLine();
         if (ar.Button(T(LocKeys.GoalsOpenWeb), ButtonKind.Text))
         {
             _openLink(_webAppBase() + GoalLinks.Path(null, German));
         }
+
+        // Where the numbers come from is worth knowing once, not reading on every visit.
+        ImGui.SameLine();
+        ar.HelpMarker(T(LocKeys.GoalsHint));
 
         if (_message is { } message)
         {
@@ -221,19 +224,23 @@ public sealed class GoalsPage : IMainPage, IDisposable
                 ImGui.BeginGroup();
                 // Ingredient right-aligns its count on the item width; beside the icon that is narrower than the card.
                 ImGui.PushItemWidth(ImGui.GetContentRegionAvail().X);
-                DrawItemLink(ar, goal.Item?.Name, goal.Item?.Id ?? 0);
-                DrawRemove(ar, goal, cid);
-                DrawShare(ar, goal, mine, cid);
 
-                // A goal to collect an item to learn counts what is held, not whether it is learned; "to collect"
-                // only says something for an item to learn, anything else is always collected.
+                // What it is, then where it stands, then what it costs, then whom it is shown to, and the actions
+                // last: the same order on every kind of goal, so an item to learn and an item to collect read alike.
+                DrawItemLink(ar, goal.Item?.Name, goal.Item?.Id ?? 0);
+
+                // An item to learn is a goal to learn it or to collect it (to sell); anything else is always
+                // collected, so it needs no word for it.
                 var collect = string.Equals(goal.Purpose, GoalPurposes.Collect, StringComparison.Ordinal);
-                if (collect && goal.Learnable)
+                if (goal.Learnable)
                 {
-                    ar.Caption(T(LocKeys.GoalPurposeCollect));
+                    ar.Caption(T(collect ? LocKeys.GoalPurposeCollect : LocKeys.GoalPurposeLearn));
                 }
 
-                DrawTeamsOf(ar, goal, mine);
+                if (goal.AlsoTeam.Count > 0)
+                {
+                    ar.Caption(T(LocKeys.GoalAlsoTeam, string.Join(", ", goal.AlsoTeam)));
+                }
 
                 // An exchange item: what it is exchanged for, as the server names it.
                 if (GoalBuysText.Line(goal.Buys, _localizer) is { } buys)
@@ -241,18 +248,7 @@ public sealed class GoalsPage : IMainPage, IDisposable
                     ar.Caption(buys);
                 }
 
-                if (goal.Unused)
-                {
-                    ar.Badge(T(LocKeys.GoalUnused), BadgeState.Ok, compact: true);
-                }
-                else if ((!goal.Learnable || collect) && goal.Qty > 1)
-                {
-                    ar.Paragraph(T(LocKeys.GoalHeldOf, Number(goal.Held), Number(goal.Qty)), ar.Style.Text);
-                }
-                else if (goal.Held > 0)
-                {
-                    ar.Paragraph(T(LocKeys.GoalHeld, Number(goal.Held)), ar.Style.Text);
-                }
+                DrawOpenState(ar, goal, goal.Learnable && !collect);
 
                 foreach (var cost in goal.Progress?.Cost ?? [])
                 {
@@ -261,6 +257,8 @@ public sealed class GoalsPage : IMainPage, IDisposable
 
                 // Nothing to pay: where the item comes from, as the server says it (goals-source).
                 _teamGoals.DrawSource(ar, GoalSourceRules.ForOwn(goal));
+                DrawShareState(ar, goal, mine);
+                DrawActions(ar, goal, mine, cid);
                 ImGui.PopItemWidth();
                 ImGui.EndGroup();
             }
@@ -270,25 +268,64 @@ public sealed class GoalsPage : IMainPage, IDisposable
         }
     }
 
-    /// <summary>The teams an own goal is shown to and the teams that have it as their goal too.</summary>
-    private void DrawTeamsOf(ArFrame ar, Goal goal, MyGoals mine)
+    /// <summary>
+    /// Where an open goal stands, always one line: held but not used, not learned yet, how many of how many,
+    /// how many, or not held yet. A goal never shows nothing at all, whatever its kind.
+    /// </summary>
+    private void DrawOpenState(ArFrame ar, Goal goal, bool toLearn)
     {
-        if (goal.Teams.Count > 0)
+        if (goal.Unused)
         {
-            var names = goal.Teams
-                .Select(id => mine.MyTeams.FirstOrDefault(t => t.Id == id)?.Name)
-                .Where(name => !string.IsNullOrEmpty(name))
-                .ToList();
-            if (names.Count > 0)
-            {
-                ar.Caption(T(LocKeys.GoalInTeams, string.Join(", ", names)));
-            }
+            ar.Badge(T(LocKeys.GoalUnused), BadgeState.Ok, compact: true);
+        }
+        else if (toLearn)
+        {
+            ar.Paragraph(T(LocKeys.GoalNotLearned), ar.Style.Text);
+        }
+        else if (goal.Qty > 1)
+        {
+            ar.Paragraph(T(LocKeys.GoalHeldOf, Number(goal.Held), Number(goal.Qty)), ar.Style.Text);
+        }
+        else if (goal.Held > 0)
+        {
+            ar.Paragraph(T(LocKeys.GoalHeld, Number(goal.Held)), ar.Style.Text);
+        }
+        else
+        {
+            ar.Paragraph(T(LocKeys.GoalNotHeld), ar.Style.Text);
+        }
+    }
+
+    /// <summary>
+    /// Whether and with which teams an own goal is shared, said on the card where the player has teams at all.
+    /// A team the answer names but the list does not know is left unsaid rather than reported as "not shared".
+    /// </summary>
+    private void DrawShareState(ArFrame ar, Goal goal, MyGoals mine)
+    {
+        if (mine.MyTeams.Count == 0)
+        {
+            return;
         }
 
-        if (goal.AlsoTeam.Count > 0)
+        var names = goal.Teams
+            .Select(id => mine.MyTeams.FirstOrDefault(t => t.Id == id)?.Name)
+            .Where(name => !string.IsNullOrEmpty(name))
+            .ToList();
+        if (names.Count > 0)
         {
-            ar.Caption(T(LocKeys.GoalAlsoTeam, string.Join(", ", goal.AlsoTeam)));
+            ar.IconLabel(T(LocKeys.GoalInTeams, string.Join(", ", names)), FontAwesomeIcon.Users);
         }
+        else if (goal.Teams.Count == 0)
+        {
+            ar.IconLabel(T(LocKeys.GoalNotShared), FontAwesomeIcon.EyeSlash, color: ar.Style.TextMuted);
+        }
+    }
+
+    /// <summary>A card's actions as one row of buttons: "Teilen" where offered, then "Ziel entfernen".</summary>
+    private void DrawActions(ArFrame ar, Goal goal, MyGoals? mine, string cid)
+    {
+        var shared = mine is not null && DrawShare(ar, goal, mine, cid);
+        DrawRemove(ar, goal, cid, sameLine: shared);
     }
 
     /// <summary>
@@ -354,34 +391,44 @@ public sealed class GoalsPage : IMainPage, IDisposable
     {
         ar.Ingredient(Icon(cost.Id), Name(cost.Name, cost.Id), Clamp(cost.Have), Clamp(cost.Need));
         _goalActions.DrawContextPopup(cost.Id, string.Create(CultureInfo.InvariantCulture, $"##goalcost{cost.Id}"));
+
+        // Under the row, not beside it: the row spans the item width, so anything beside it ran off the card.
         if (cost.Missing > 0)
         {
-            ImGui.SameLine();
             ar.Badge(T(LocKeys.GoalMissing, Number(cost.Missing)), BadgeState.Wait, compact: true);
         }
     }
 
-    /// <summary>The plan: every item still needed over all open goals, with the goals it is for.</summary>
+    /// <summary>
+    /// The plan: every item still needed over all open goals, one card each like the goals themselves, with
+    /// the goals it is needed for written out in a line of its own.
+    /// </summary>
     private void DrawPlan(ArFrame ar, MyGoals mine)
     {
         foreach (var row in mine.Plan)
         {
             ImGui.PushID($"plan{row.Id}");
-            ar.Ingredient(Icon(row.Id), Name(row.Name, row.Id), Clamp(row.Have), Clamp(row.Need));
-            _goalActions.DrawContextPopup(row.Id, "##planitem");
-            if (row.Missing > 0)
+            using (ar.Card())
             {
-                ImGui.SameLine();
-                ar.Badge(T(LocKeys.GoalMissing, Number(row.Missing)), BadgeState.Wait, compact: true);
+                // Ingredient right-aligns its count on the item width, which inside a card is the card's.
+                ImGui.PushItemWidth(ImGui.GetContentRegionAvail().X);
+                ar.Ingredient(Icon(row.Id), Name(row.Name, row.Id), Clamp(row.Have), Clamp(row.Need));
+                _goalActions.DrawContextPopup(row.Id, "##planitem");
+                if (row.Missing > 0)
+                {
+                    ar.Badge(T(LocKeys.GoalMissing, Number(row.Missing)), BadgeState.Wait, compact: true);
+                }
+
+                if (row.Goals.Count > 0)
+                {
+                    ar.Paragraph(T(LocKeys.GoalForGoals, string.Join(", ", row.Goals)), ar.Style.Text);
+                }
+
+                ImGui.PopItemWidth();
             }
 
-            if (row.Goals.Count > 0)
-            {
-                ar.Caption(T(LocKeys.GoalForGoals, string.Join(", ", row.Goals)));
-            }
-
-            ar.Divider();
             ImGui.PopID();
+            ar.Gap();
         }
     }
 
@@ -394,42 +441,54 @@ public sealed class GoalsPage : IMainPage, IDisposable
             return;
         }
 
-        DrawClearDone(ar, done.Count, cid);
+        // Cards like the open goals: icon, name, how it got done, and the one action.
         foreach (var goal in done)
         {
             ImGui.PushID($"done{goal.Id}");
-            DrawIcon(ar, goal.Item?.Id ?? 0, 28f);
-            ImGui.SameLine();
-            ImGui.BeginGroup();
-            DrawItemLink(ar, goal.Item?.Name, goal.Item?.Id ?? 0);
-            DrawRemove(ar, goal, cid);
-            var why = goal.Done?.By switch
+            using (ar.Card())
             {
-                "hand" => T(LocKeys.GoalDoneHand),
-                "learned" => T(LocKeys.GoalDoneLearned),
-                "held" => T(LocKeys.GoalDoneHeld),
-                _ => string.Empty,
-            };
-            var at = goal.Done?.At is { Length: >= 10 } stamp ? $"  ·  {Day(stamp)}" : string.Empty;
-            ar.Badge(why + at, BadgeState.Ok, compact: true);
-            ImGui.EndGroup();
-            ar.Divider();
+                DrawIcon(ar, goal.Item?.Id ?? 0);
+                ImGui.SameLine();
+                ImGui.BeginGroup();
+                DrawItemLink(ar, goal.Item?.Name, goal.Item?.Id ?? 0);
+                var why = goal.Done?.By switch
+                {
+                    "hand" => T(LocKeys.GoalDoneHand),
+                    "learned" => T(LocKeys.GoalDoneLearned),
+                    "held" => T(LocKeys.GoalDoneHeld),
+                    _ => string.Empty,
+                };
+                var at = goal.Done?.At is { Length: >= 10 } stamp ? Day(stamp) : string.Empty;
+                var line = why.Length > 0 && at.Length > 0 ? $"{why}  ·  {at}" : why + at;
+                if (line.Length > 0)
+                {
+                    ar.Badge(line, BadgeState.Ok, compact: true);
+                }
+
+                DrawActions(ar, goal, mine: null, cid);
+                ImGui.EndGroup();
+            }
+
             ImGui.PopID();
+            ar.Gap();
         }
+
+        DrawClearDone(ar, done.Count, cid);
     }
 
     /// <summary>
     /// "Erledigte entfernen" (<c>goals-clear-done</c>): a question names how many go and that it cannot be undone;
-    /// only "remove" sends. Open goals stay, and "done" is the server's.
+    /// only "remove" sends. Open goals stay, and "done" is the server's. A quiet button under the list, and only
+    /// where it does more than the card's own "Ziel entfernen": for one done goal that button is right there.
     /// </summary>
     private void DrawClearDone(ArFrame ar, int doneCount, string cid)
     {
-        if (!_clearOffered())
+        if (!_clearOffered() || (doneCount < 2 && _writeOffered()))
         {
             return;
         }
 
-        if (ar.Button(T(LocKeys.GoalsClearDone), ButtonKind.Danger, enabled: !_writing))
+        if (ar.Button(T(LocKeys.GoalsClearDone), ButtonKind.Tonal, enabled: !_writing))
         {
             ar.OpenConfirm("##clearDone");
         }
@@ -439,8 +498,6 @@ public sealed class GoalsPage : IMainPage, IDisposable
         {
             ClearDone(cid);
         }
-
-        ar.Gap();
     }
 
     private void ClearDone(string cid)
@@ -501,15 +558,22 @@ public sealed class GoalsPage : IMainPage, IDisposable
         _goalActions.DrawContextPopup(itemId, string.Create(CultureInfo.InvariantCulture, $"##goalitem{itemId}"));
     }
 
-    /// <summary>"Ziel entfernen", which asks with a second click; only where the server takes it from a key.</summary>
-    private void DrawRemove(ArFrame ar, Goal goal, string cid)
+    /// <summary>
+    /// "Ziel entfernen", a button that asks with a second click; only where the server takes it from a key.
+    /// </summary>
+    private void DrawRemove(ArFrame ar, Goal goal, string cid, bool sameLine)
     {
         if (!_writeOffered() || _writing)
         {
             return;
         }
 
-        if (ar.ArmButton(T(LocKeys.GoalMenuRemove), 4f, ButtonKind.Text))
+        if (sameLine)
+        {
+            ImGui.SameLine();
+        }
+
+        if (ar.ArmButton(T(LocKeys.GoalMenuRemove), 4f, ButtonKind.Tonal))
         {
             Remove(goal, cid);
         }
@@ -519,18 +583,18 @@ public sealed class GoalsPage : IMainPage, IDisposable
     /// "Teilen" (<c>goals-share-from-plugin</c>): the player's teams, ticked where the goal is shown; a tick or
     /// untick sends the whole list at once. Nobody is told; the team sees it under what members share.
     /// </summary>
-    private void DrawShare(ArFrame ar, Goal goal, MyGoals mine, string cid)
+    /// <returns>Whether the button was drawn, so the next action goes beside it.</returns>
+    private bool DrawShare(ArFrame ar, Goal goal, MyGoals mine, string cid)
     {
         if (!_shareOffered() || mine.MyTeams.Count == 0)
         {
-            return;
+            return false;
         }
 
-        ImGui.SameLine();
-        ar.Button(T(LocKeys.GoalShare), ButtonKind.Text, enabled: !_writing);
+        ar.Button(T(LocKeys.GoalShare), ButtonKind.Tonal, enabled: !_writing);
         if (!ar.BeginPopover("##goalShare"))
         {
-            return;
+            return true;
         }
 
         ar.Caption(T(LocKeys.GoalShareTitle));
@@ -544,6 +608,7 @@ public sealed class GoalsPage : IMainPage, IDisposable
         }
 
         ar.EndPopover();
+        return true;
     }
 
     private void Share(Goal goal, IReadOnlyList<long> teamIds, MyGoals mine, string cid)

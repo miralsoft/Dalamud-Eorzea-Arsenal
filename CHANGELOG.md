@@ -60,6 +60,18 @@ Built in `release/v2.0.0`: the whole interface on ArsenalUI, a redesign and noth
   one "Aktualisieren" right of the set switch on both pages; the advisor says "Material fehlt" instead of
   "jetzt" while a material is missing, lines up "Dein Set" and offers "Layout speichern" at once; job icons
   in the preview; long explanations behind a "?".
+- **Reconciliation after the review**: confirmations are a dialog that names the action and the set ("put
+  aside" and "ask again" go straight out, red only for a delete); each card says what it is about first,
+  with the job icon and one callout, then the actions with the clear answer filled, then the gear ("show
+  the gear" on set-aside cards too); no repeated facts or zero counts, long text behind a "?", plain
+  words instead of "Zeile", one "decisions" marker in the header.
+- **Goals after the review**: open, still missing and done goals all as cards; "Share" and "Remove goal"
+  as buttons, the card says with which teams a goal is shared; "still missing" names the goals each item
+  is needed for; a goal to learn shows its kind and state; "Remove done" is a quiet button under the list;
+  the note on where the numbers come from is behind a "?".
+- **Relics after the review**: a group's finished jobs fold under one line ("17 jobs done") under its open
+  ones, without the extra "done" badge; "4 of 21 jobs done" is the bar's label in the normal text size;
+  the intro and the click hint are behind a "?".
 
 ### Fixed
 - Folding sections no longer show their id in the title ("##needs10") on BiS, advisor and team contents.

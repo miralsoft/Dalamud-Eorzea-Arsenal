@@ -12,10 +12,10 @@ namespace EorzeaArsenal.Plugin.UI.Pages;
 
 /// <summary>
 /// The relic page (server 1.5), laid out like the website's relic page: per series a section with "x of y
-/// jobs done" and a progress meter, per job its icon and name, its stages as a track (held, ticked by hand,
-/// missing) and either "done" or the next stage by name, which opens the job's row on the website. Combat and
-/// crafting/gathering are two tabs; "only open" hides finished jobs. Everything shown comes from the server
-/// through <see cref="RelicService"/>; a stage is ticked only when the player clicks it.
+/// jobs done" and a progress meter, per open job its icon and name, its stages as a track (held, ticked by hand,
+/// missing) and the next stage by name, which opens the job's row on the website; the finished jobs fold under
+/// one line. Combat and crafting/gathering are two tabs; "only open" hides finished jobs. Everything shown comes
+/// from the server through <see cref="RelicService"/>; a stage is ticked only when the player clicks it.
 /// </summary>
 public sealed class RelicPage : IMainPage, IDisposable
 {
@@ -96,7 +96,6 @@ public sealed class RelicPage : IMainPage, IDisposable
             _ = Task.Run(() => _relics.RefreshAsync(language, characterId, _cts.Token));
         }
 
-        ar.Paragraph(T(LocKeys.RelicReminder));
         var mine = _relics.Mine;
         if (!_inventorySyncOn() || mine is { InventorySynced: false })
         {
@@ -143,16 +142,18 @@ public sealed class RelicPage : IMainPage, IDisposable
         foreach (var series in RelicService.NewestFirst(catalog.Series.Where(s => string.Equals(s.Kind, kind, StringComparison.Ordinal))))
         {
             var progress = mine?.Series.FirstOrDefault(s => s.Key == series.Key);
-            var count = progress is null
-                ? null
-                : _localizer.Get(progress.Of == 1 ? LocKeys.RelicSeriesCountOne : LocKeys.RelicSeriesCountMany, progress.Done, progress.Of);
+
             // The section shows its title as given, so the identity goes on the ID stack, not into the title.
+            // Every group starts folded: the folded header with its bar is the summary (operator decision).
             ImGui.PushID(series.Key);
-            var open = ar.Section(series.Name ?? series.Key, defaultOpen: false, badge: count);
+            var open = ar.Section(series.Name ?? series.Key, defaultOpen: false);
             ImGui.PopID();
             if (progress is not null)
             {
-                ar.ProgressMeter(progress.Of > 0 ? Math.Clamp(progress.Done / (float)progress.Of, 0f, 1f) : 0f);
+                // "4 of 21 jobs done" as the bar's own label, in the body size rather than the small text at
+                // the end of the header row, and on the line the bar already has, so it costs no row.
+                var count = _localizer.Get(progress.Of == 1 ? LocKeys.RelicSeriesCountOne : LocKeys.RelicSeriesCountMany, progress.Done, progress.Of);
+                ar.ProgressMeter(progress.Of > 0 ? Math.Clamp(progress.Done / (float)progress.Of, 0f, 1f) : 0f, count);
             }
 
             if (open)
@@ -164,7 +165,10 @@ public sealed class RelicPage : IMainPage, IDisposable
         }
     }
 
-    /// <summary>The three marks with their names, drawn with the same track as the stages, and the hint.</summary>
+    /// <summary>
+    /// The three marks with their names, drawn with the same track as the stages, and a "?" with what counts
+    /// and what a click does: long text goes behind the "?", not onto the page.
+    /// </summary>
     private void DrawLegend(ArFrame ar)
     {
         LegendItem(ar, "held", StageState.Held, T(LocKeys.RelicLegendHeld));
@@ -172,7 +176,8 @@ public sealed class RelicPage : IMainPage, IDisposable
         LegendItem(ar, "ticked", StageState.Ticked, T(LocKeys.RelicLegendTicked));
         ImGui.SameLine();
         LegendItem(ar, "missing", StageState.Missing, T(LocKeys.RelicLegendMissing));
-        ar.Caption(T(LocKeys.RelicLegendHint));
+        ImGui.SameLine();
+        ar.HelpMarker($"{T(LocKeys.RelicLegendHint)}\n\n{T(LocKeys.RelicReminder)}");
     }
 
     private static void LegendItem(ArFrame ar, string id, StageState state, string label)
@@ -183,18 +188,45 @@ public sealed class RelicPage : IMainPage, IDisposable
         ar.Caption(label);
     }
 
+    /// <summary>
+    /// A group's jobs: the open ones as rows, the finished ones folded under one line ("17 jobs done"), so a
+    /// group with many finished jobs does not push its two open ones out of view. "Only open" leaves the
+    /// folded line out as well.
+    /// </summary>
     private void DrawSeries(ArFrame ar, RelicSeries series, MyRelicSeries? progress, long? characterId)
     {
-        var rows = RelicService.Rows(series, progress).Where(r => !_onlyOpen || !r.Done).ToList();
+        var rows = RelicService.Rows(series, progress).ToList();
         if (rows.Count == 0)
         {
             return;
         }
 
-        // Three columns by position: the job, the stages, what comes next.
+        // One stage column width for both parts, so the tracks line up when the finished ones are unfolded.
+        var mostStages = rows.Max(r => r.Stages.Count);
+        DrawRows(ar, series, [.. rows.Where(r => !r.Done)], mostStages, characterId);
+
+        var finished = rows.Where(r => r.Done).ToList();
+        if (finished.Count == 0 || _onlyOpen)
+        {
+            return;
+        }
+
+        // A fixed label keeps the fold state when the count changes; the count is the node's own number.
+        ImGui.PushID($"{series.Key}.finished");
+        if (ar.TreeNode(T(LocKeys.RelicFinished), FontAwesomeIcon.CheckCircle, finished.Count))
+        {
+            DrawRows(ar, series, finished, mostStages, characterId);
+            ar.TreePop();
+        }
+
+        ImGui.PopID();
+    }
+
+    /// <summary>Job rows in three columns by position: the job, the stages, what comes next.</summary>
+    private void DrawRows(ArFrame ar, RelicSeries series, List<RelicJobRow> rows, int mostStages, long? characterId)
+    {
         var left = ImGui.GetCursorPosX();
         var jobWidth = ar.Px(200f);
-        var mostStages = rows.Max(r => r.Stages.Count);
         var stagesWidth = ar.Px(((StageSize + (ar.Style.SpaceUnit * 3f)) * mostStages) + 12f);
         foreach (var row in rows)
         {
@@ -212,13 +244,11 @@ public sealed class RelicPage : IMainPage, IDisposable
                 Tick(characterId, series.Key, row.Job, stage.Key == row.Ticked ? null : stage.Key);
             }
 
-            ImGui.SameLine(left + jobWidth + stagesWidth);
-            if (row.Done)
+            // A finished job says nothing more here: its filled stages already say it, and it sits under the
+            // folded "done" line.
+            if (!row.Done && row.Next is { } next)
             {
-                ar.Badge(T(LocKeys.RelicDone), BadgeState.Ok, compact: true);
-            }
-            else if (row.Next is { } next)
-            {
+                ImGui.SameLine(left + jobWidth + stagesWidth);
                 DrawNext(ar, series, row, next);
             }
 
