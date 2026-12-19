@@ -146,7 +146,10 @@ public sealed class RelicPage : IMainPage, IDisposable
             var count = progress is null
                 ? null
                 : _localizer.Get(progress.Of == 1 ? LocKeys.RelicSeriesCountOne : LocKeys.RelicSeriesCountMany, progress.Done, progress.Of);
-            var open = ar.Section($"{series.Name ?? series.Key}##series.{series.Key}", defaultOpen: false, badge: count);
+            // The section shows its title as given, so the identity goes on the ID stack, not into the title.
+            ImGui.PushID(series.Key);
+            var open = ar.Section(series.Name ?? series.Key, defaultOpen: false, badge: count);
+            ImGui.PopID();
             if (progress is not null)
             {
                 ar.ProgressMeter(progress.Of > 0 ? Math.Clamp(progress.Done / (float)progress.Of, 0f, 1f) : 0f);

@@ -77,7 +77,8 @@ public sealed class WhatsNewPage : IMainPage
         {
             var note = _notes[i];
             ar.Gap();
-            if (ar.Section($"{note.Version}   ·   {note.Date}##notes.{note.Version}", defaultOpen: false))
+            // The section shows its title as given; the version alone keeps it apart from the others.
+            if (ar.Section($"{note.Version}   ·   {note.Date}", defaultOpen: false))
             {
                 ar.WhatsNew([note], _seenBefore);
             }
