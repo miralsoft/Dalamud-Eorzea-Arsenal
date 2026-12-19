@@ -1,6 +1,96 @@
 {
   "entries": [
     {
+      "id": "one-window-new-design",
+      "version": "2.0.0",
+      "date": "2026-12-19",
+      "kind": "change",
+      "source": "plugin",
+      "de": {
+        "title": "Neues Design in einem Fenster",
+        "body": "<p>Alles liegt jetzt in einem Hauptfenster mit einer Leiste links, von der Übersicht bis zu den Einstellungen.</p>"
+      },
+      "en": {
+        "title": "New design in one window",
+        "body": "<p>Everything is now in one main window with a bar on the left, from the overview to the settings.</p>"
+      }
+    },
+    {
+      "id": "always-at-hand",
+      "version": "2.0.0",
+      "date": "2026-12-19",
+      "kind": "feature",
+      "source": "plugin",
+      "de": {
+        "title": "Immer zur Hand",
+        "body": "<p>Oben stehen auf jeder Seite der Status, Jetzt übertragen und der Hauptschalter, eingeklappt bleibt der Status sichtbar.</p>"
+      },
+      "en": {
+        "title": "Always at hand",
+        "body": "<p>Every page shows the state, Push now and the main switch at the top, and the folded window keeps the state.</p>"
+      }
+    },
+    {
+      "id": "launcher-icon",
+      "version": "2.0.0",
+      "date": "2026-12-19",
+      "kind": "feature",
+      "source": "plugin",
+      "de": {
+        "title": "Starter-Symbol",
+        "body": "<p>Ein kleines Symbol auf dem Bildschirm öffnet das Plugin, ziehen verschiebt es.</p>"
+      },
+      "en": {
+        "title": "Launcher icon",
+        "body": "<p>A small icon on the screen opens the plugin, drag it to move it.</p>"
+      }
+    },
+    {
+      "id": "command-palette",
+      "version": "2.0.0",
+      "date": "2026-12-19",
+      "kind": "feature",
+      "source": "plugin",
+      "de": {
+        "title": "Schnellsuche",
+        "body": "<p>Strg+K im Hauptfenster findet jede Seite und jede Aktion.</p>"
+      },
+      "en": {
+        "title": "Quick search",
+        "body": "<p>Ctrl+K in the main window finds every page and every action.</p>"
+      }
+    },
+    {
+      "id": "settings-search",
+      "version": "2.0.0",
+      "date": "2026-12-19",
+      "kind": "change",
+      "source": "plugin",
+      "de": {
+        "title": "Einstellungen durchsuchen",
+        "body": "<p>Ein Suchfeld zeigt passende Einstellungen aus allen Bereichen auf einmal.</p>"
+      },
+      "en": {
+        "title": "Search the settings",
+        "body": "<p>A search field shows the matching settings of every section at once.</p>"
+      }
+    },
+    {
+      "id": "first-start-in-the-window",
+      "version": "2.0.0",
+      "date": "2026-12-19",
+      "kind": "change",
+      "source": "plugin",
+      "de": {
+        "title": "Erster Start im Hauptfenster",
+        "body": "<p>Verbinden und die Freigaben erledigst du jetzt Schritt für Schritt im Hauptfenster.</p>"
+      },
+      "en": {
+        "title": "First start in the main window",
+        "body": "<p>Connecting and what may be sent are now done step by step in the main window.</p>"
+      }
+    },
+    {
       "id": "relics-in-game",
       "version": "1.3.0",
       "date": "2026-11-29",

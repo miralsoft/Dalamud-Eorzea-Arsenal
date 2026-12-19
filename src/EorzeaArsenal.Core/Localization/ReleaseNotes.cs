@@ -53,6 +53,39 @@ public static class ReleaseNotes
     /// <summary>Every release worth telling the user about, newest first.</summary>
     public static IReadOnlyList<ReleaseNote> All { get; } =
     [
+        new ReleaseNote("2.0.0", "2026-12-19",
+        [
+            new ReleaseNoteItem(
+                ReleaseNoteKind.Improved,
+                "one-window-new-design",
+                "Neues Design in einem Fenster: Alles liegt jetzt in einem Hauptfenster mit einer Leiste links, von der Übersicht bis zu den Einstellungen.",
+                "New design in one window: everything is now in one main window with a bar on the left, from the overview to the settings."),
+            new ReleaseNoteItem(
+                ReleaseNoteKind.Added,
+                "always-at-hand",
+                "Immer zur Hand: Oben stehen auf jeder Seite der Status, Jetzt übertragen und der Hauptschalter, eingeklappt bleibt der Status sichtbar.",
+                "Always at hand: every page shows the state, Push now and the main switch at the top, and the folded window keeps the state."),
+            new ReleaseNoteItem(
+                ReleaseNoteKind.Added,
+                "launcher-icon",
+                "Starter-Symbol: Ein kleines Symbol auf dem Bildschirm öffnet das Plugin, ziehen verschiebt es.",
+                "Launcher icon: a small icon on the screen opens the plugin, drag it to move it."),
+            new ReleaseNoteItem(
+                ReleaseNoteKind.Added,
+                "command-palette",
+                "Schnellsuche: Strg+K im Hauptfenster findet jede Seite und jede Aktion.",
+                "Quick search: Ctrl+K in the main window finds every page and every action."),
+            new ReleaseNoteItem(
+                ReleaseNoteKind.Improved,
+                "settings-search",
+                "Einstellungen durchsuchen: Ein Suchfeld zeigt passende Einstellungen aus allen Bereichen auf einmal.",
+                "Search the settings: a search field shows the matching settings of every section at once."),
+            new ReleaseNoteItem(
+                ReleaseNoteKind.Improved,
+                "first-start-in-the-window",
+                "Erster Start im Hauptfenster: Verbinden und die Freigaben erledigst du jetzt Schritt für Schritt im Hauptfenster.",
+                "First start in the main window: connecting and what may be sent are now done step by step in the main window."),
+        ]),
         new ReleaseNote("1.3.0", "2026-11-29",
         [
             new ReleaseNoteItem(
