@@ -1942,8 +1942,24 @@ public sealed class Localizer : ILocalizer
     public string Language
     {
         get => _language;
-        set => _language = Languages.ContainsKey(value) ? value : English;
+        set
+        {
+            var next = Languages.ContainsKey(value) ? value : English;
+            if (string.Equals(next, _language, StringComparison.Ordinal))
+            {
+                return;
+            }
+
+            _language = next;
+            LanguageChanged?.Invoke();
+        }
     }
+
+    /// <summary>
+    /// Raised after <see cref="Language"/> changed to another catalogue, so a host can pass the choice on
+    /// to what has words of its own, such as the interface library's buttons and dialogs.
+    /// </summary>
+    public event Action? LanguageChanged;
 
     /// <inheritdoc />
     public string Get(string key)

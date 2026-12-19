@@ -37,15 +37,36 @@
     <ProjectReference Include="..\EorzeaArsenal.Core\EorzeaArsenal.Core.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!--
+      The house's interface library (foundation 6.0.0, plugin blueprint section 9), pinned exactly: each
+      plugin ships its own copy, so the look changes when this line changes, not when a restore runs.
+      Only here, never in the core, which stays free of Dalamud (2.0 concept, docs/agents/ui-2-0-redesign.md).
+    -->
+    <PackageReference Include="ArsenalUI" Version="[1.1.0]" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!--
+      ArsenalUI is LGPL-3.0-or-later and embeds fonts under the SIL OFL: their licence texts ship with the
+      plugin, taken from the restored package so they always match the pinned version. They land in a
+      subfolder, which the packager skips; the target below adds it to the archive.
+    -->
+    <Content Include="$(NuGetPackageRoot)arsenalui/1.1.0/LICENSE" Link="licences/ArsenalUI/LICENSE" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="$(NuGetPackageRoot)arsenalui/1.1.0/COPYING" Link="licences/ArsenalUI/COPYING" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="$(NuGetPackageRoot)arsenalui/1.1.0/licences/fonts/*" LinkBase="licences/ArsenalUI/fonts" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
 
   <!--
     The packager enumerates the output folder without descending into it, so a subfolder never reaches
     the archive. It copies images/icon.png next to the archive and leaves it out of it, which is the
     worst of both: the developer build has an icon and every installed copy does not. Appending it here
-    is a line rather than a fork of the packager, and the picture is the same one IconUrl serves.
+    is a line rather than a fork of the packager, and the picture is the same one IconUrl serves. The
+    licence texts of ArsenalUI go in the same way, under licences/.
   -->
   <Target Name="AddIconToPackage" AfterTargets="DefaultDalamudPackagerRelease" Condition="'$(Configuration)' == 'Release'">
     <Exec WorkingDirectory="$(ProjectDir)"
-          Command="powershell -NoProfile -ExecutionPolicy Bypass -File &quot;$(MSBuildThisFileDirectory)..\..\scripts\add-icon-to-package.ps1&quot; -Archive &quot;$(OutputPath)$(AssemblyName)\latest.zip&quot; -Icon &quot;images\icon.png&quot;" />
+          Command="powershell -NoProfile -ExecutionPolicy Bypass -File &quot;$(MSBuildThisFileDirectory)..\..\scripts\add-icon-to-package.ps1&quot; -Archive &quot;$(OutputPath)$(AssemblyName)\latest.zip&quot; -Icon &quot;images\icon.png&quot; -Folder licences -Root &quot;$(OutputPath).&quot;" />
   </Target>
 </Project>

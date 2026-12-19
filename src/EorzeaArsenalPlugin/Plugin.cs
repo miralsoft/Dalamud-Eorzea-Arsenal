@@ -1,4 +1,6 @@
 using System.Numerics;
+using ArsenalUI;
+using ArsenalUI.Core.Themes;
 using Dalamud.Bindings.ImGui;
 using Dalamud.Game;
 using Dalamud.Game.ClientState.Conditions;
@@ -121,6 +123,12 @@ public sealed class Plugin : IDalamudPlugin
     private readonly WorldActions _worldActions;
 
     private readonly WindowSystem _windowSystem = new("EorzeaArsenal");
+
+    /// <summary>
+    /// The interface library's host (2.0): one per plugin, created before every window, disposed after
+    /// everything that draws with it. Theme Arsenal, no choice for the player, no accent of our own.
+    /// </summary>
+    private readonly ArsenalUi _ui;
     private readonly ConfigWindow _configWindow;
     private readonly StatusWindow _statusWindow;
     private readonly TeamsWindow _teamsWindow;
@@ -262,6 +270,17 @@ public sealed class Plugin : IDalamudPlugin
         _httpClient = new HttpClient { Timeout = TimeSpan.FromSeconds(100) };
         _store = new ConfigStore(_config, Save);
         _localizer = new Localizer(LanguageInUse());
+
+        // The interface library: its own words (window buttons, dialogs) follow the plugin's language
+        // setting, "auto" following Dalamud as ours does. Before a login it shows nothing that opened by
+        // itself; game icons come through the texture provider.
+        _ui = new ArsenalUi(pluginInterface, new ThemeOptions(BuiltinThemes.Arsenal))
+        {
+            ClientState = clientState,
+            Textures = textureProvider,
+        };
+        _ui.SetLanguage(_config.Language);
+        _localizer.LanguageChanged += OnPluginLanguageChanged;
 
         // A change in the host reaches the plugin only while the plugin is set to follow it. Subscribed
         // once, checked on every event, so switching to an explicit language does not need the handler
@@ -648,6 +667,10 @@ public sealed class Plugin : IDalamudPlugin
         _configWindow.Dispose();
         _httpClient.Dispose();
         _shutdown.Dispose();
+
+        // Last: everything that draws with the interface library is gone by now.
+        _localizer.LanguageChanged -= OnPluginLanguageChanged;
+        _ui.Dispose();
     }
 
     private void Save() => _pluginInterface.SavePluginConfig(_config);
@@ -753,6 +776,12 @@ public sealed class Plugin : IDalamudPlugin
     /// <summary>Follows a language change in the host, where that is what the configuration asks for.</summary>
     /// <param name="language">The host's new interface language.</param>
     private void OnHostLanguageChanged(string language) => _localizer.Language = LanguageInUse();
+
+    /// <summary>
+    /// The plugin's catalogue changed (the setting, or Dalamud while following it): the interface library
+    /// gets the setting itself, so "auto" keeps following Dalamud there too.
+    /// </summary>
+    private void OnPluginLanguageChanged() => _ui.SetLanguage(_config.Language);
 
     private void OpenLog() => _logWindow.IsOpen = true;
 

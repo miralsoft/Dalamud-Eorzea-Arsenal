@@ -155,6 +155,10 @@ plugin and, via DalamudPackager, the distributable zip + manifest.
 
 Licensed under **[AGPL-3.0-or-later](LICENSE)**. This is a **non-commercial fan project**.
 
+The interface is built on [ArsenalUI](https://github.com/miralsoft/ArsenalUI) 1.1.0, LGPL-3.0-or-later.
+Its licence texts and those of the fonts it embeds ship with the plugin under `licences/ArsenalUI/`;
+`ArsenalUI.dll` and `ArsenalUI.Core.dll` stay separate, replaceable files.
+
 FINAL FANTASY XIV © SQUARE ENIX CO., LTD. All material used under the
 [FFXIV Materials Usage License](https://support.na.square-enix.com/rule.php?id=5382&tag=authc).
 FINAL FANTASY is a registered trademark of Square Enix Holdings Co., Ltd. This project is not

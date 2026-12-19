@@ -4,6 +4,18 @@ All notable changes to this project are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+2.0.0 is being built in `release/v2.0.0`: the whole interface on ArsenalUI, a redesign and nothing else
+(`docs/agents/ui-2-0-redesign.md`). It gets its version heading together with its release notes.
+
+### Added
+- **ArsenalUI 1.1.0 as the interface library** (step 1 of the migration): pinned exactly in the plugin
+  project, one host created before every window and disposed last, theme Arsenal, the library's own
+  words following the plugin's language setting (`Localizer.LanguageChanged`). Nothing looks different
+  yet. Its licence texts and the fonts' OFL ship under `licences/ArsenalUI/`; the packaging script adds
+  that folder to the archive with proper `/` paths and drops the packager's backslash copies.
+
 ## [1.3.0] - 2026-11-29
 
 Requires server 1.5.
