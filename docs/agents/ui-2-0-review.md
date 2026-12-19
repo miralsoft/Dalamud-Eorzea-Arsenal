@@ -763,3 +763,24 @@ sentence. One rule, set in ArsenalUI as a "value" text style, so it is the same 
 - ArsenalUI, not the plugin (in the 1.2.0 prompt): the command palette shows at most ten rows
   (`MaxPaletteRows`), the rest only through typing (B15); settings search cannot hide non-row blocks
   or empty sections (C23).
+
+## Done in feat/2-0-review-pages-gear (2026-12-19)
+
+- Gear vs BiS: one view switch "Slot-Liste / Einkaufsliste / Raster" with a "?" naming the three views,
+  stored as `BisView` (config version 5 migrates the two checkboxes; the old fields are read once and no
+  longer written). Materia of a piece not worn yet moved into the line's hover; a materia difference on
+  the worn piece is one line with sockets (names on hover).
+- One count form on both pages: have/need "1 von 3" (have capped at the need, `GearCounts.Of`), held
+  "3 vorhanden", wanted "3 nötig"; "x3", "1×", "3/1" and "(0/1)" are gone from these pages.
+- "Mit BiS vergleichen" and "Neu berechnen" are both "Aktualisieren", right of the first switch, with a
+  hover saying what is reloaded.
+- Kaufberater: tomestones and weekly cap as key/value rows; a step reads "Material fehlt" instead of
+  "jetzt" while a material it consumes is missing (`AdvisorReadiness` in the core, tested); "Layout
+  speichern" enabled while no layout is saved yet; "Dein Set" grid with four columns per side so names
+  line up; legend text names the symbols instead of theme-dependent colours; set picker numbered from one
+  like the BiS page.
+- Vorschau: job icon per row, numbered from one.
+- Long texts behind a "?": unmatched set, job without BiS list, open slots without cost, no plan, no
+  layout, no step.
+- Waiting for ArsenalUI 1.2.0 (not built here): block filter bar, picker for "Mein Layout", legend
+  component, progress value beside the bar, value text style, centre line and spacing.

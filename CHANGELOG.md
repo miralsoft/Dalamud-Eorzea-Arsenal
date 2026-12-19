@@ -50,6 +50,11 @@ Built in `release/v2.0.0`: the whole interface on ArsenalUI, a redesign and noth
   Übertragung vor 4 Std." in the language of the plugin instead of the server bar's short "4m"; the folded
   bar shows only the title; sharing as a rail page applies every switch at once, the save button stays for
   the first question after connecting.
+- **Gear pages after the in-game review**: one view switch for Gear vs BiS (config version 5 carries the
+  two checkboxes over); materia shown only where the worn piece differs; one count form ("1 von 3") and
+  one "Aktualisieren" right of the set switch on both pages; the advisor says "Material fehlt" instead of
+  "jetzt" while a material is missing, lines up "Dein Set" and offers "Layout speichern" at once; job icons
+  in the preview; long explanations behind a "?".
 
 ### Fixed
 - Folding sections no longer show their id in the title ("##needs10") on BiS, advisor and team contents.

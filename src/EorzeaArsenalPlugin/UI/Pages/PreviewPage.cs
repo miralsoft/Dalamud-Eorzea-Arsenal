@@ -17,7 +17,7 @@ public sealed class PreviewPage : IMainPage
     private readonly Localizer _localizer;
     private readonly ILog _log;
 
-    private volatile string[] _lines = [];
+    private volatile PreviewLine[] _lines = [];
     private volatile bool _ran;
     private volatile bool _running;
     private bool _requested;
@@ -39,6 +39,15 @@ public sealed class PreviewPage : IMainPage
     private string T(string key) => _localizer.Get(key);
 
     private string Items(int count) => count == 1 ? T(LocKeys.PreviewItemsOne) : _localizer.Get(LocKeys.PreviewItemsMany, count);
+
+    /// <summary>The job's game icon for a job code ("PLD"), or null for a code the library does not know.</summary>
+    private static uint? JobIcon(string code) =>
+        ArsenalUI.Core.Game.Jobs.All.FirstOrDefault(j => string.Equals(j.Abbreviation, code, StringComparison.OrdinalIgnoreCase))?.IconId;
+
+    /// <summary>One row of the preview: its text and the job's icon, if known.</summary>
+    /// <param name="Text">The row's text.</param>
+    /// <param name="JobIcon">The job's game icon id, or null.</param>
+    private sealed record PreviewLine(string Text, uint? JobIcon);
 
     /// <summary>Asks the main window to show this page; showing it runs the preview, as opening the window did.</summary>
     public void Open() => _requested = true;
@@ -83,9 +92,17 @@ public sealed class PreviewPage : IMainPage
 
         using (ar.Card(_localizer.Get(lines.Length == 1 ? LocKeys.PreviewHeaderOne : LocKeys.PreviewHeader, lines.Length)))
         {
+            // The job's own icon says which set a row is at a glance; the same shirt on every row said nothing.
             foreach (var line in lines)
             {
-                ar.IconLabel(line, FontAwesomeIcon.Tshirt);
+                if (line.JobIcon is { } icon)
+                {
+                    ar.IconLabel(line.Text, gameIcon: icon);
+                }
+                else
+                {
+                    ar.IconLabel(line.Text, FontAwesomeIcon.Tshirt);
+                }
             }
         }
     }
@@ -109,9 +126,12 @@ public sealed class PreviewPage : IMainPage
                     return;
                 }
 
+                // Numbered from one, as the game's gearset list and the BiS page count; the wire index counts from zero.
                 var clean = GearSanitizer.Sanitize(data);
                 _lines = clean.Gearsets
-                    .Select(g => $"#{g.GearIndex} {g.Job}{(string.IsNullOrEmpty(g.Name) ? string.Empty : $" · {g.Name}")} · {Items(g.Items.Count)}")
+                    .Select(g => new PreviewLine(
+                        $"#{g.GearIndex + 1} {g.Job}{(string.IsNullOrEmpty(g.Name) ? string.Empty : $" · {g.Name}")} · {Items(g.Items.Count)}",
+                        JobIcon(g.Job)))
                     .ToArray();
             }
             catch (Exception ex)

@@ -926,7 +926,7 @@ public static class LocKeys
     /// <summary>Hint for the server-info-bar toggle.</summary>
     public const string ShowDtrBarHint = "config.dtrbar.hint";
 
-    /// <summary>BiS window: "shopping list" toggle.</summary>
+    /// <summary>Gear vs BiS: the "shopping list" view (segment and empty-state title).</summary>
     public const string BisShoppingList = "bis.shopping";
 
     /// <summary>Shopping list: "materia to get" header.</summary>
@@ -935,8 +935,35 @@ public static class LocKeys
     /// <summary>Shopping list: nothing left to get.</summary>
     public const string BisShoppingEmpty = "bis.shopping.empty";
 
-    /// <summary>BiS window: "grid" (character-screen layout) toggle.</summary>
+    /// <summary>Gear vs BiS: the "grid" (character-screen layout) view segment.</summary>
     public const string BisGridView = "bis.grid";
+
+    /// <summary>Gear vs BiS: the "slot list" view segment.</summary>
+    public const string BisViewList = "bis.view.list";
+
+    /// <summary>Gear vs BiS: what the three views show, behind the "?" after the view choice.</summary>
+    public const string BisViewHelp = "bis.view.help";
+
+    /// <summary>Gear vs BiS: what the refresh button does, on hover.</summary>
+    public const string BisRefreshHint = "bis.refresh.hint";
+
+    /// <summary>A have/need count on the Gear pages ("3 of 5"); {0} = have (capped at the need), {1} = need.</summary>
+    public const string BisCountOf = "bis.count.of";
+
+    /// <summary>A have-only count on the Gear pages ("3 owned"); {0} = count.</summary>
+    public const string BisCountOwned = "bis.count.owned";
+
+    /// <summary>A need-only count on the Gear pages ("3 needed"); {0} = count.</summary>
+    public const string BisCountNeeded = "bis.count.needed";
+
+    /// <summary>Gear vs BiS: a live set that cannot be matched with certainty, the short visible line.</summary>
+    public const string BisUnattributedShort = "bis.twin.short";
+
+    /// <summary>Gear vs BiS: a job without BiS lists, why the set is still fine, behind the "?".</summary>
+    public const string BisNoCatalogueHint = "bis.nocatalogue.hint";
+
+    /// <summary>Gear vs BiS needs: why the open slots have no known cost, behind the "?".</summary>
+    public const string BisNeedsUnknownHint = "bis.needs.unknown.hint";
 
     // Owned items / inventory upload (Phase 2)
     /// <summary>Opt-in: also upload owned items (inventory).</summary>
@@ -1737,9 +1764,6 @@ public static class LocKeys
     /// <summary>Advisor: the planned piece is already worn.</summary>
     public const string AdvisorPlanWorn = "advisor.plan.worn";
 
-    /// <summary>Advisor: the planned piece is owned but not worn.</summary>
-    public const string AdvisorPlanOwned = "advisor.plan.owned";
-
     /// <summary>Advisor: the planned piece is still missing.</summary>
     public const string AdvisorPlanMissing = "advisor.plan.missing";
 
@@ -1763,9 +1787,6 @@ public static class LocKeys
 
     /// <summary>Advisor: recompute the advice.</summary>
     public const string AdvisorRefresh = "advisor.refresh";
-
-    /// <summary>Advisor: the tomestone balance the schedule was computed against.</summary>
-    public const string AdvisorBalance = "advisor.balance";
 
     /// <summary>Advisor step: buy it with tomestones.</summary>
     public const string AdvisorStepBuy = "advisor.step.buy";
@@ -1844,6 +1865,27 @@ public static class LocKeys
 
     /// <summary>Advisor: the layout has unsaved edits.</summary>
     public const string AdvisorUnsaved = "advisor.unsaved";
+
+    /// <summary>Advisor: what the refresh button does, on hover.</summary>
+    public const string AdvisorRefreshHint = "advisor.refresh.hint";
+
+    /// <summary>Advisor summary: the tomestone balance row's key.</summary>
+    public const string AdvisorTomes = "advisor.tomes";
+
+    /// <summary>Advisor summary: the weekly cap row's key.</summary>
+    public const string AdvisorWeeklyCap = "advisor.weeklycap";
+
+    /// <summary>Advisor step: the server says "now", but a material it consumes is still missing.</summary>
+    public const string AdvisorWhenMaterial = "advisor.when.material";
+
+    /// <summary>Advisor: why there is no plan for a set without a web identity, behind the "?".</summary>
+    public const string AdvisorNoTargetHint = "advisor.plan.notarget.hint";
+
+    /// <summary>Advisor layout: how to make an own layout, behind the "?".</summary>
+    public const string AdvisorNoPlanHint = "advisor.plan.noplan.hint";
+
+    /// <summary>Advisor: why the open slots have no step, behind the "?".</summary>
+    public const string AdvisorNoStepsHint = "advisor.nosteps.hint";
 
     /// <summary>Menu/command: open the report window.</summary>
     public const string ReportOpen = "report.open";

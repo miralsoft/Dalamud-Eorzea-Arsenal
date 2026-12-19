@@ -26,6 +26,19 @@ public enum BisTooltipPlacement
     Both = 2,
 }
 
+/// <summary>How the Gear vs BiS page shows the sets (2.0: one choice instead of two checkboxes).</summary>
+public enum BisViewMode
+{
+    /// <summary>Every set slot by slot, with the filter (the default).</summary>
+    List = 0,
+
+    /// <summary>One de-duplicated list of what is still to get over the shown sets.</summary>
+    Shopping = 1,
+
+    /// <summary>Every set as the character-screen grid.</summary>
+    Grid = 2,
+}
+
 /// <summary>
 /// Per-character push opt-in. The plugin records each character it sees (keyed by its
 /// privacy-preserving <c>cid_hash</c>, never the raw ContentId) so the user can choose which of
