@@ -20,7 +20,8 @@ and every change in this version can be checked by looking. New features wait fo
 
 1. The page split below as proposed.
 2. Theme **Arsenal** only, no player choice, **no own accent colour**.
-3. No guided first-run introduction; the consent question stays a small dialog of its own.
+3. The first start happens inside the main window, not in windows of its own (revised the same day;
+   the first answer had been no introduction and a separate consent dialog). See "The first start".
 4. 2.0 is the redesign and nothing else.
 
 ## Platform
@@ -46,6 +47,7 @@ One `ArsenalWindow` with a navigation rail:
 | Relics | `RelicWindow` | stages as `StageTrack` |
 | Teams | `TeamsWindow`, `CalendarWindow` | today's tabs as tabs of the page, the calendar as one more tab |
 | History | `ReportWindow`, `LogWindow` | what went up, with the log |
+| Sharing | `ConsentWindow` | what the plugin may send, each with its switch (`ConsentPanel`); the first start's second step |
 | Settings | `ConfigWindow` | the five tabs as sections, with the settings search |
 | What's new | `WhatsNewWindow` | `ar.WhatsNew` from `ReleaseNotes`; a dot on the entry while unread |
 
@@ -55,13 +57,28 @@ text commands and `UiBuilder.OpenMainUi` / `OpenConfigUi` open the window on the
 the same actions (blueprint section 8). A launcher icon at the minimap is new; the server info bar entry
 moves onto `ui.AddServerInfoEntry`.
 
+## The first start
+
+Inside the main window, never in windows of its own (operator, 2026-12-19):
+
+1. **Not connected:** the main window opens by itself once a character is logged in, and its rail shows
+   only what can be used without a key: the connection (`AccountConnect`, the device flow), the language,
+   What's new. Pages that need a key are not shown yet, rather than shown and empty.
+2. **Just connected:** the window moves on to the Sharing page, which asks once what the plugin may send
+   (today's consent question). Confirming it unlocks the full rail.
+3. **Afterwards:** Sharing stays an entry of the rail, so every switch of it can be turned on and off
+   again later, as the settings allow today.
+
+The automatic opening follows the same comparison that decides it today (not connected, or the consent
+question not yet answered), and is held back before a login, as ArsenalUI does for windows that open by
+themselves (`ui.ClientState`).
+
 ## What stays a window of its own, and why
 
 | Today | 2.0 | Why |
 |---|---|---|
 | `DevWindow` | small `ArsenalWindow` | developer build only, never part of a player's window |
 | `BisTooltip` / `GameTooltipBis` | `ArsenalOverlay` with `AddonAnchor` beside `ItemDetail` | sits beside a game window |
-| `ConsentWindow` | small `ArsenalWindow` | operator decision 3 |
 | `GoalQuantityWindow` | dialog in the main window | a single question |
 | `ImageWindow` | image view inside the Teams page | belongs to the logs tab |
 | `GoalContextMenu` | unchanged | game logic, not interface |
@@ -90,6 +107,17 @@ after each:
 What ArsenalUI lacks is not rebuilt in the plugin: it becomes a prompt for the ArsenalUI repository,
 and any stopgap here is recorded with a pointer to that open item (blueprint section 9).
 
-## Open
+## Frame cost
 
-- The frame cost before the first change (step 0).
+Before the first change, 2026-12-19, plugin 1.3.0 (dev build), Dalamud's plugin statistics, draw times
+of Eorzea Arsenal in milliseconds:
+
+| View | Last | Average |
+|---|---|---|
+| No window open | 0.0102 | 0.0136 |
+| Menu (status window) open | 0.1415 | 0.1502 |
+| Teams window open | 0.3146 | 0.2773 |
+| Gear vs BiS open | 0.4355 | 0.5021 |
+
+"Longest" read 122.3422 ms in all four, one spike from before the measurement (most likely loading); it
+is not a per-view figure. After 2.0 the same four views are read again: no window, Overview, Teams, Gear.
