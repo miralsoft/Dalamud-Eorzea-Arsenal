@@ -7,12 +7,6 @@ namespace EorzeaArsenal.Localization;
 /// </summary>
 public static class LocKeys
 {
-    /// <summary>Plugin display name.</summary>
-    public const string PluginName = "plugin.name";
-
-    /// <summary>Config window title.</summary>
-    public const string ConfigWindowTitle = "window.config.title";
-
     /// <summary>Help text for the /xivarsenal command.</summary>
     public const string CommandHelp = "command.help";
 
@@ -21,12 +15,6 @@ public static class LocKeys
 
     /// <summary>The first language entry: follow the host, naming what that currently is (arg: its name).</summary>
     public const string LanguageFollowHost = "language.followhost";
-
-    /// <summary>"Save" button.</summary>
-    public const string Save = "common.save";
-
-    /// <summary>"Close" button.</summary>
-    public const string Close = "common.close";
 
     /// <summary>ToS notice header (R36).</summary>
     public const string TosHeader = "tos.header";
@@ -61,29 +49,11 @@ public static class LocKeys
     /// <summary>"Connect" section header.</summary>
     public const string ConnectHeader = "connect.header";
 
-    /// <summary>Device-flow connect button.</summary>
-    public const string ConnectDeviceFlow = "connect.deviceflow.button";
-
-    /// <summary>Prompt to open the verification page.</summary>
-    public const string ConnectOpenBrowser = "connect.openbrowser";
-
-    /// <summary>User-code display (arg: code).</summary>
-    public const string ConnectUserCode = "connect.usercode";
-
-    /// <summary>"Waiting for approval" status.</summary>
-    public const string ConnectWaiting = "connect.waiting";
-
     /// <summary>Connect success message.</summary>
     public const string ConnectSuccess = "connect.success";
 
     /// <summary>Connect failure message (arg: reason).</summary>
     public const string ConnectFailed = "connect.failed";
-
-    /// <summary>"Cancel" connect button.</summary>
-    public const string ConnectCancel = "connect.cancel";
-
-    /// <summary>"Open browser again" button.</summary>
-    public const string ConnectOpenBrowserAgain = "connect.openbrowseragain";
 
     /// <summary>Pasted-key field label.</summary>
     public const string PasteKeyLabel = "connect.pastekey.label";
@@ -93,9 +63,6 @@ public static class LocKeys
 
     /// <summary>"Use pasted key" button.</summary>
     public const string PasteKeyButton = "connect.pastekey.button";
-
-    /// <summary>"Disconnect" button (R42).</summary>
-    public const string Disconnect = "connect.disconnect";
 
     /// <summary>Auto-push toggle.</summary>
     public const string AutoPush = "config.autopush";
@@ -142,9 +109,6 @@ public static class LocKeys
     /// <summary>"Not logged in" push message.</summary>
     public const string PushNotLoggedIn = "push.notloggedin";
 
-    /// <summary>"Already in progress" push message.</summary>
-    public const string PushInProgress = "push.inprogress";
-
     /// <summary>"Failed local validation" push message.</summary>
     public const string PushInvalid = "push.invalid";
 
@@ -176,9 +140,6 @@ public static class LocKeys
     public const string ErrorUnexpected = "error.unexpected";
 
     // Status window
-    /// <summary>Status window title.</summary>
-    public const string StatusWindowTitle = "window.status.title";
-
     /// <summary>"Last push" label.</summary>
     public const string StatusLastPush = "status.lastpush";
 
@@ -245,9 +206,6 @@ public static class LocKeys
     /// <summary>"Open settings" button.</summary>
     public const string OpenSettings = "status.opensettings";
 
-    /// <summary>"Open status" button.</summary>
-    public const string OpenStatus = "config.openstatus";
-
     /// <summary>"Open web app" button.</summary>
     public const string OpenWebApp = "common.openwebapp";
 
@@ -302,15 +260,6 @@ public static class LocKeys
     /// <summary>What it does, under the button.</summary>
     public const string SettingsRestoreHint = "config.restore.hint";
 
-    /// <summary>The question before it.</summary>
-    public const string SettingsRestoreAsk = "config.restore.ask";
-
-    /// <summary>The button that resets after the question.</summary>
-    public const string SettingsRestoreYes = "config.restore.yes";
-
-    /// <summary>The button that keeps everything.</summary>
-    public const string SettingsRestoreNo = "config.restore.no";
-
     /// <summary>Shown after the reset.</summary>
     public const string SettingsRestored = "config.restore.done";
 
@@ -328,9 +277,6 @@ public static class LocKeys
     public const string CharacterDisabled = "push.characterdisabled";
 
     // BiS comparison (Feature A)
-    /// <summary>BiS window title.</summary>
-    public const string BisWindowTitle = "window.bis.title";
-
     /// <summary>"Compare with BiS" / refresh button.</summary>
     public const string BisRefresh = "bis.refresh";
 
@@ -351,15 +297,6 @@ public static class LocKeys
 
     /// <summary>Per-gearset match summary (args: matched, total).</summary>
     public const string BisSummary = "bis.summary";
-
-    /// <summary>Slot line: have X, BiS Y (args: current id, target id).</summary>
-    public const string BisHave = "bis.have";
-
-    /// <summary>Slot line: empty, BiS Y (arg: target id).</summary>
-    public const string BisMissing = "bis.missing";
-
-    /// <summary>Materia-differs note.</summary>
-    public const string BisMateriaDiff = "bis.materiadiff";
 
     /// <summary>BiS hover-overlay header.</summary>
     public const string BisTooltipHeader = "bis.tooltip.header";
@@ -595,9 +532,6 @@ public static class LocKeys
 
     /// <summary>The same where several do (args: the teams, the set).</summary>
     public const string ReviewKeepsShareMany = "review.keepsshare.many";
-
-    /// <summary>Why a higher-scoring candidate is not the proposed one.</summary>
-    public const string ReviewBlocked = "review.blocked";
 
     /// <summary>Heading over the written-out mapping.</summary>
     public const string ReviewBulkHeader = "review.bulk.header";
@@ -989,9 +923,6 @@ public static class LocKeys
     /// <summary>BiS window: "shopping list" toggle.</summary>
     public const string BisShoppingList = "bis.shopping";
 
-    /// <summary>Shopping list: "items to get" header.</summary>
-    public const string BisShoppingItems = "bis.shopping.items";
-
     /// <summary>Shopping list: "materia to get" header.</summary>
     public const string BisShoppingMateria = "bis.shopping.materia";
 
@@ -1026,9 +957,6 @@ public static class LocKeys
     /// <summary>"Sync inventory" button (status window).</summary>
     public const string InventorySyncButton = "inventory.sync.button";
 
-    /// <summary>Hint to visit retainers to refresh their stock.</summary>
-    public const string InventorySyncHint = "inventory.sync.hint";
-
     /// <summary>"Syncing inventory…" status.</summary>
     public const string InventoryStarted = "inventory.started";
 
@@ -1037,9 +965,6 @@ public static class LocKeys
 
     /// <summary>The singular of <see cref="InventorySuccess"/>.</summary>
     public const string InventorySuccessOne = "inventory.success.one";
-
-    /// <summary>"Last inventory sync" label.</summary>
-    public const string StatusLastInventory = "status.lastinventory";
 
     /// <summary>403 error message specific to the inventory:write scope.</summary>
     public const string Error403Inventory = "error.403.inventory";
@@ -1063,24 +988,12 @@ public static class LocKeys
     /// <summary>The singular of <see cref="WeeklySuccess"/>.</summary>
     public const string WeeklySuccessOne = "weekly.success.one";
 
-    /// <summary>"Last weekly sync" label.</summary>
-    public const string StatusLastWeekly = "status.lastweekly";
-
     /// <summary>403 error message specific to the characters:write scope.</summary>
     public const string Error403Weekly = "error.403.weekly";
 
     // Window layout: hub sections + config tabs
     /// <summary>Hub section header: sync actions.</summary>
     public const string SectionActions = "status.section.actions";
-
-    /// <summary>Hub section header: view/open things.</summary>
-    public const string SectionView = "status.section.view";
-
-    /// <summary>Hub section header: management.</summary>
-    public const string SectionManage = "status.section.manage";
-
-    /// <summary>Hub hint shown when not connected.</summary>
-    public const string StatusConnectHint = "status.connecthint";
 
     /// <summary>
     /// Heading over the switches that decide <b>when</b> something is sent, as opposed to what.
@@ -1123,9 +1036,6 @@ public static class LocKeys
     public const string TabConnection = "config.tab.connection";
 
     // Log / diagnostics window
-    /// <summary>Log window title.</summary>
-    public const string LogWindowTitle = "window.log.title";
-
     /// <summary>"Open log" button.</summary>
     public const string OpenLog = "status.openlog";
 
@@ -1153,9 +1063,6 @@ public static class LocKeys
 
     /// <summary>Config: Teams companion hint.</summary>
     public const string SyncTeamsHint = "config.syncteams.hint";
-
-    /// <summary>Tab: calendar.</summary>
-    public const string TeamsTabCalendar = "teams.tab.calendar";
 
     /// <summary>Tab: mit cheat sheet.</summary>
     public const string TeamsTabMit = "teams.tab.mit";
@@ -1372,9 +1279,6 @@ public static class LocKeys
     /// <summary>Button: close the invitation panel.</summary>
     public const string TeamsInviteClose = "teams.invite.close";
 
-    /// <summary>Button: copy the link.</summary>
-    public const string TeamsInviteCopy = "teams.invite.copy";
-
     /// <summary>Above a new link: shown once and stored nowhere.</summary>
     public const string TeamsInviteCreated = "teams.invite.created";
 
@@ -1414,9 +1318,6 @@ public static class LocKeys
     /// <summary>No events placeholder.</summary>
     public const string TeamsNoEvents = "teams.noevents";
 
-    /// <summary>Linked-content label.</summary>
-    public const string TeamsContentsLabel = "teams.contentslabel";
-
     /// <summary>Attendance counts format: yes {0}, maybe {1}, no {2}, total {3}.</summary>
     public const string TeamsAttendCounts = "teams.attendcounts";
 
@@ -1440,12 +1341,6 @@ public static class LocKeys
 
     /// <summary>No plan placeholder.</summary>
     public const string TeamsNoPlan = "teams.noplan";
-
-    /// <summary>Mechanics header.</summary>
-    public const string TeamsMechanics = "teams.mechanics";
-
-    /// <summary>Cooldowns header.</summary>
-    public const string TeamsCooldowns = "teams.cooldowns";
 
     /// <summary>No placements placeholder.</summary>
     public const string TeamsNoPlacements = "teams.noplacements";
@@ -1546,17 +1441,8 @@ public static class LocKeys
     /// <summary>Tag: other.</summary>
     public const string TeamsTagOther = "teams.tag.other";
 
-    /// <summary>Timeline column: time.</summary>
-    public const string TeamsColTime = "teams.col.time";
-
-    /// <summary>Timeline column: mechanic.</summary>
-    public const string TeamsColMechanic = "teams.col.mechanic";
-
     /// <summary>Cooldown tooltip: recast.</summary>
     public const string TeamsRecast = "teams.recast";
-
-    /// <summary>Cooldown tooltip: duration.</summary>
-    public const string TeamsDuration = "teams.duration";
 
     /// <summary>Resource type: link.</summary>
     public const string TeamsResLink = "teams.res.link";
@@ -1593,12 +1479,6 @@ public static class LocKeys
 
     /// <summary>Display mode: text only.</summary>
     public const string TeamsDispText = "teams.disp.text";
-
-    /// <summary>Config: mit cooldown display.</summary>
-    public const string TeamsMitDisplayLabel = "teams.mitdisplay";
-
-    /// <summary>Config: mit cooldown display hint.</summary>
-    public const string TeamsMitDisplayHint = "teams.mitdisplay.hint";
 
     /// <summary>Config: resource label display.</summary>
     public const string TeamsResourceDisplayLabel = "teams.resdisplay";
@@ -1759,9 +1639,6 @@ public static class LocKeys
     /// <summary>Farm route: market board.</summary>
     public const string TeamsFarmMarket = "teams.farm.market";
 
-    /// <summary>Farm route: craft.</summary>
-    public const string TeamsFarmCraft = "teams.farm.craft";
-
     /// <summary>Farm: coffer label (the chest a drop arrives as).</summary>
     public const string TeamsFarmCoffer = "teams.farm.coffer";
 
@@ -1792,9 +1669,6 @@ public static class LocKeys
     /// <summary>Sourcing: no info available.</summary>
     public const string SourceNoInfo = "source.noinfo";
 
-    /// <summary>Sourcing: you own enough of this cost.</summary>
-    public const string SourceHave = "source.have";
-
     /// <summary>Sourcing: the base piece is already owned (equipped), so only the upgrade remains.</summary>
     public const string SourceBaseOwned = "source.baseowned";
 
@@ -1813,21 +1687,6 @@ public static class LocKeys
     /// <summary>What's new: window intro line.</summary>
     public const string WhatsNewIntro = "whatsnew.intro";
 
-    /// <summary>What's new: badge for the installed version.</summary>
-    public const string WhatsNewInstalled = "whatsnew.installed";
-
-    /// <summary>What's new: "new" badge.</summary>
-    public const string WhatsNewKindAdded = "whatsnew.kind.added";
-
-    /// <summary>What's new: "improved" badge.</summary>
-    public const string WhatsNewKindImproved = "whatsnew.kind.improved";
-
-    /// <summary>What's new: "fixed" badge.</summary>
-    public const string WhatsNewKindFixed = "whatsnew.kind.fixed";
-
-    /// <summary>Badge for a removed capability, the fourth marking the framework profile names.</summary>
-    public const string WhatsNewKindRemoved = "whatsnew.kind.removed";
-
     /// <summary>What's new: link to the full changelog.</summary>
     public const string WhatsNewFullChangelog = "whatsnew.fullchangelog";
 
@@ -1842,17 +1701,11 @@ public static class LocKeys
     /// <summary>Menu/command: open the purchase-advisor window.</summary>
     public const string AdvisorOpen = "advisor.open";
 
-    /// <summary>Advisor: window title.</summary>
-    public const string AdvisorWindowTitle = "advisor.title";
-
     /// <summary>Advisor: what this window is for.</summary>
     public const string AdvisorIntro = "advisor.intro";
 
     /// <summary>Advisor: the gearset picker label.</summary>
     public const string AdvisorSetLabel = "advisor.setlabel";
-
-    /// <summary>Advisor: heading of the saved-plan section.</summary>
-    public const string AdvisorPlanHeading = "advisor.plan.heading";
 
     /// <summary>Advisor: this set carries no web identity, so no plan can be addressed.</summary>
     public const string AdvisorNoTarget = "advisor.plan.notarget";
@@ -1874,9 +1727,6 @@ public static class LocKeys
 
     /// <summary>Advisor: the planned piece is still missing.</summary>
     public const string AdvisorPlanMissing = "advisor.plan.missing";
-
-    /// <summary>Advisor: progress summary of the plan.</summary>
-    public const string AdvisorPlanSummary = "advisor.plan.summary";
 
     /// <summary>Advisor: view toggle — the server's recommendation.</summary>
     public const string AdvisorViewRecommendation = "advisor.view.recommendation";
@@ -2138,9 +1988,6 @@ public static class LocKeys
 
     /// <summary>Advisor: what the tile colours mean.</summary>
     public const string AdvisorLegend = "advisor.legend";
-
-    /// <summary>Advisor: this slot is already best possible without luck.</summary>
-    public const string AdvisorSlotCapped = "advisor.slot.capped";
 
     /// <summary>Holdings: heading of the "where it sits" breakdown.</summary>
     public const string HoldingWhere = "holding.where";
@@ -2622,9 +2469,6 @@ public static class LocKeys
 
     /// <summary>The button that removes them after the question.</summary>
     public const string GoalsClearDoneYes = "goals.cleardone.yes";
-
-    /// <summary>The button that keeps them.</summary>
-    public const string GoalsClearDoneNo = "goals.cleardone.no";
 
     /// <summary>One done goal went.</summary>
     public const string GoalsClearedOne = "goals.cleared.one";

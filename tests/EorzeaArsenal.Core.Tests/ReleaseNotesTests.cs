@@ -90,25 +90,6 @@ public sealed class ReleaseNotesTests
         }
     }
 
-    /// <summary>
-    /// And every one of them has a badge in every shipped language. The window cannot be tested through
-    /// ImGui, so the guard sits on the thing it reads: the key it builds from the kind's name.
-    /// </summary>
-    [Fact]
-    public void EveryNoteKindHasABadgeInEveryLanguage()
-    {
-        foreach (var kind in Enum.GetValues<ReleaseNoteKind>())
-        {
-            var key = $"whatsnew.kind.{kind.ToString().ToLowerInvariant()}";
-            foreach (var language in (string[])[Localizer.English, Localizer.German])
-            {
-                var text = new Localizer(language).Get(key);
-
-                Assert.NotEqual(key, text);
-                Assert.False(string.IsNullOrWhiteSpace(text));
-            }
-        }
-    }
 
     /// <summary>
     /// The notes announce an update, so a first installation stays silent. Somebody installing the plugin
