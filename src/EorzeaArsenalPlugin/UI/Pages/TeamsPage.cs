@@ -566,6 +566,11 @@ public sealed partial class TeamsPage : IMainPage, IDisposable
             ? d.ToDateTime(TimeOnly.MinValue).ToString(German ? "dd.MM.yyyy" : "MM/dd/yyyy", CultureInfo.InvariantCulture)
             : iso ?? string.Empty;
 
+    /// <summary>"1 Kill · 3 Wipes": each count as its own singular/plural pair.</summary>
+    private string KillsWipes(int kills, int wipes) =>
+        $"{(kills == 1 ? T(LocKeys.TeamsKillsOne) : _localizer.Get(LocKeys.TeamsKillsMany, kills))} · " +
+        (wipes == 1 ? T(LocKeys.TeamsWipesOne) : _localizer.Get(LocKeys.TeamsWipesMany, wipes));
+
     private string UnixDate(long unixSeconds)
     {
         if (unixSeconds <= 0)

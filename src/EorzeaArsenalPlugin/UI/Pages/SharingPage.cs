@@ -10,8 +10,10 @@ namespace EorzeaArsenal.Plugin.UI.Pages;
 /// and afterwards an entry of the rail where every switch can be changed again.
 /// </summary>
 /// <remarks>
-/// Leaving the page without saving leaves everything as it was and counts as answered, as closing the 1.3.0
-/// dialog did; saving applies the choices and sends the window back to the overview.
+/// The first time (the question after connecting) it shows the introduction and a save button: leaving without
+/// saving leaves everything as it was and counts as answered, saving applies the choices and sends the window
+/// back to the overview. Afterwards, as a rail page, every switch applies at once, like the settings do (owner
+/// decision, 2.0 review).
 /// </remarks>
 public sealed class SharingPage : IMainPage
 {
@@ -23,6 +25,7 @@ public sealed class SharingPage : IMainPage
     private readonly List<(string Key, ConsentItem Item)> _items = [];
     private bool _requested;
     private bool _finished;
+    private bool _firstAsk;
 
     /// <summary>Creates the page.</summary>
     /// <param name="config">Live config.</param>
@@ -68,6 +71,7 @@ public sealed class SharingPage : IMainPage
         IsShown = true;
         _requested = false;
         _finished = false;
+        _firstAsk = !_config.ReportConsentAsked;
 
         // The choices as they are now, read each time the page comes into view.
         _items.Clear();
@@ -99,6 +103,17 @@ public sealed class SharingPage : IMainPage
     /// <inheritdoc />
     public void Draw(ArFrame ar)
     {
+        if (!_firstAsk)
+        {
+            // A rail page: a switch applies the moment it is flipped.
+            if (ar.ConsentPanel("##sharing", [.. _items.Select(i => i.Item)]))
+            {
+                Apply();
+            }
+
+            return;
+        }
+
         ar.Display(T(LocKeys.ConsentHeading));
         ar.Paragraph(T(LocKeys.ConsentIntro));
         ar.Gap();
@@ -106,27 +121,32 @@ public sealed class SharingPage : IMainPage
         ar.Gap();
         if (ar.Button(T(LocKeys.ConsentApply)))
         {
-            foreach (var (key, item) in _items)
-            {
-                switch (key)
-                {
-                    case nameof(PluginConfig.SyncInventory):
-                        _config.SyncInventory = item.Enabled;
-                        break;
-                    case nameof(PluginConfig.ReportCollection):
-                        _config.ReportCollection = item.Enabled && _collectionOffered();
-                        break;
-                    case nameof(PluginConfig.ShareReports):
-                        _config.ShareReports = item.Enabled && _reportsOffered();
-                        break;
-                }
-            }
-
-            _config.ReportConsentAsked = true;
-            _save();
+            Apply();
+            _firstAsk = false;
             _finished = true;
         }
+    }
 
-        ar.Caption(T(LocKeys.ConsentCloseHint));
+    /// <summary>Writes the switches into the config, marks the question as answered and saves.</summary>
+    private void Apply()
+    {
+        foreach (var (key, item) in _items)
+        {
+            switch (key)
+            {
+                case nameof(PluginConfig.SyncInventory):
+                    _config.SyncInventory = item.Enabled;
+                    break;
+                case nameof(PluginConfig.ReportCollection):
+                    _config.ReportCollection = item.Enabled && _collectionOffered();
+                    break;
+                case nameof(PluginConfig.ShareReports):
+                    _config.ShareReports = item.Enabled && _reportsOffered();
+                    break;
+            }
+        }
+
+        _config.ReportConsentAsked = true;
+        _save();
     }
 }

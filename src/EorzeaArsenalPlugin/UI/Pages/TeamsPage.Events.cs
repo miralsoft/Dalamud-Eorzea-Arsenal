@@ -264,11 +264,11 @@ public sealed partial class TeamsPage
         }
     }
 
-    /// <summary>One RSVP button: the player's own answer filled and marked with a dot; greyed for a past date.</summary>
+    /// <summary>One RSVP button: the player's own answer filled (a dot glyph is not in the font); greyed for a past date.</summary>
     private void Rsvp(ArFrame ar, CalendarOccurrence occ, string status, string labelKey, bool past)
     {
         var isOwn = string.Equals(occ.OwnStatus, status, StringComparison.OrdinalIgnoreCase);
-        var label = (isOwn ? "● " : string.Empty) + T(labelKey);
+        var label = T(labelKey);
         if (ar.Button($"{label}##rsvp_{status}", isOwn ? ButtonKind.Fill : ButtonKind.Tonal, enabled: !past) && occ.Date is { } date)
         {
             SetRsvp(occ.TeamId, occ.EventId, date, status);

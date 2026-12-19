@@ -746,3 +746,20 @@ Agent recommendation for 8: monospace digits all have the same width, so numbers
 up and a changing value does not jitter. Use it for numbers that stand as a value (progress
 percent, "6/11", counts in tables and rows, log times); use the body font for numbers inside a
 sentence. One rule, set in ArsenalUI as a "value" text style, so it is the same everywhere.
+
+## Step A done (2026-12-19, branch fix/2-0-review-bugs)
+
+- Fixed: "##" in section titles (BiS needs, advisor stock, team contents); "= Ja" (the "●" glyph is
+  not in the font, removed from the RSVP and poll buttons and the sourcing bullet); the goal cost
+  clipped at the card edge (it was 0/20000 all along, cut to "0/200"; the group beside the icon now
+  sets its item width); "(11 items)", "1 Kills / 1 Wipes", "Hat er schon"; "Nach meinen Zeiten
+  antworten" explains why it is greyed; background syncs log their outcome in English; saddlebag and
+  armoire notes once per state change.
+- Done with it (operator decisions): toolbar shows the localized "Letzte Übertragung vor ..."; folded
+  bar empty; Sharing applies at once after the first question, "Speichern" only on the first start,
+  the "close without saving" sentence removed.
+- Not a bug: "Habe ich schon / Kein Interesse" on other members' rows is shown to whoever may manage
+  team goals (`TeamGoalRules.MayAnswer`); the operator leads the team.
+- ArsenalUI, not the plugin (in the 1.2.0 prompt): the command palette shows at most ten rows
+  (`MaxPaletteRows`), the rest only through typing (B15); settings search cannot hide non-row blocks
+  or empty sections (C23).

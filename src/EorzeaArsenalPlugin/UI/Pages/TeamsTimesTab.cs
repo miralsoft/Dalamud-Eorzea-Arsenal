@@ -368,8 +368,25 @@ public sealed class TeamsTimesTab
             ImGui.PopID();
         }
 
+        // A greyed button says why (on hover and in a line below): the player could not tell what it waits for.
         var fromTimes = AvailabilityRules.AnswersFromTimes(poll);
-        if (ar.Button(T(LocKeys.TimesAnswerFromTimes), ButtonKind.Tonal, enabled: !_busy && fromTimes.Count > 0 && openWeeks.Count == 0))
+        string? blocked = null;
+        if (openWeeks.Count > 0)
+        {
+            blocked = T(LocKeys.TimesFromTimesWeekFirst);
+        }
+        else if (fromTimes.Count == 0)
+        {
+            blocked = poll.Options.Any(o => o.Mine is null && AvailabilityRules.TakesAnswers(o))
+                ? T(LocKeys.TimesFromTimesNoTimes)
+                : T(LocKeys.TimesFromTimesNoneOpen);
+        }
+
+        if (_busy)
+        {
+            ar.Button(T(LocKeys.TimesAnswerFromTimes), ButtonKind.Tonal, enabled: false);
+        }
+        else if (ar.Button(T(LocKeys.TimesAnswerFromTimes), blocked, ButtonKind.Tonal))
         {
             AnswerMany(poll.TeamId, poll.Id, [.. fromTimes.Select(a => (a.OptionId, (string?)a.Answer))]);
         }
@@ -378,6 +395,12 @@ public sealed class TeamsTimesTab
         if (ar.Button(T(LocKeys.TimesWebsite), ButtonKind.Text))
         {
             _openApp($"/teams/{poll.TeamId}/zeiten?poll={poll.Id}");
+        }
+
+        // The reason under both buttons, so the website link stays beside the button it belongs to.
+        if (!_busy && blocked is not null)
+        {
+            ar.Caption(blocked);
         }
     }
 
@@ -440,14 +463,14 @@ public sealed class TeamsTimesTab
     }
 
     /// <summary>
-    /// One of the three answers. The player's own answer is filled and marked with a dot; the answer the times
+    /// One of the three answers. The player's own answer is filled; the answer the times
     /// suggest has a quiet fill while it is not chosen, the others none. A click on the chosen answer takes it back.
     /// </summary>
     private void AnswerButton(ArFrame ar, Poll poll, PollOption option, string answer, string labelKey, string? suggested)
     {
         var mine = string.Equals(option.Mine, answer, StringComparison.Ordinal);
         var kind = mine ? ButtonKind.Fill : suggested == answer ? ButtonKind.Tonal : ButtonKind.Text;
-        var label = (mine ? "● " : string.Empty) + T(labelKey);
+        var label = T(labelKey);
         if (ar.Button($"{label}##{answer}", kind, enabled: !_busy))
         {
             AnswerMany(poll.TeamId, poll.Id, [(option.Id, mine ? null : answer)]);

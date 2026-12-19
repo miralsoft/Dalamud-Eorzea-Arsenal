@@ -46,6 +46,21 @@ Built in `release/v2.0.0`: the whole interface on ArsenalUI, a redesign and noth
   decision at a time with the two sets side by side; the teams with ten library tabs, the mitigation
   timeline, the calendar and the line-up table; sharing on the library's consent panel. The BiS overlay
   beside the game's tooltip draws in the theme. No 1.x window is left in the main window.
+- **First fixes from the in-game review** (`docs/agents/ui-2-0-review.md`): the toolbar says "Letzte
+  Übertragung vor 4 Std." in the language of the plugin instead of the server bar's short "4m"; the folded
+  bar shows only the title; sharing as a rail page applies every switch at once, the save button stays for
+  the first question after connecting.
+
+### Fixed
+- Folding sections no longer show their id in the title ("##needs10") on BiS, advisor and team contents.
+- The own answer to a date or a poll was marked with a dot the font does not have and read "= Ja"; the
+  filled button alone marks it now.
+- A goal's cost beside its icon ran past the card's edge and was cut ("0/200" for 0/20000).
+- English and wrong forms in the German interface: "(11 items)" in the preview is "11 Teile", FFLogs counts
+  kills and wipes in singular and plural, the farm plan no longer says "Hat er schon".
+- "Nach meinen Zeiten antworten" says why it is greyed (times say nothing, all answered, open week first).
+- The log stays English: background syncs log their outcome, not the chat message; the saddlebag and
+  armoire notes come once until they are declared again, not every five minutes.
 
 ### Removed
 - The "mit display" setting: the mitigation timeline always shows icons, with the name on hover.

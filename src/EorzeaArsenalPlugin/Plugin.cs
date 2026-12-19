@@ -558,7 +558,7 @@ public sealed class Plugin : IDalamudPlugin
                 _config.Enabled = _config.TosAccepted && on;
                 Save();
             },
-            StatusLine = StatusLine,
+            LastPush = () => _sync.LastSuccessfulPushUtc,
             Commands =
             [
                 (LocKeys.PushNow, RequestManualPush, FontAwesomeIcon.CloudUploadAlt),
@@ -742,18 +742,6 @@ public sealed class Plugin : IDalamudPlugin
     private void OpenStatus() => _mainWindow.OpenOn(MainPage.Overview);
 
     private void OpenPage(MainPage page) => _mainWindow.OpenOn(page);
-
-    /// <summary>The state in one line, for the main window's toolbar and folded bar: off, or the last push.</summary>
-    private string StatusLine()
-    {
-        if (!_config.Enabled || !_config.TosAccepted || !_store.HasKey)
-        {
-            return _localizer.Get(LocKeys.StatusDisconnected);
-        }
-
-        var when = _sync.LastSuccessfulPushUtc is { } t ? RelativeTime(t) : _localizer.Get(LocKeys.StatusNever);
-        return $"{_localizer.Get(LocKeys.StatusLastPush)}: {when}";
-    }
 
     private void OpenBis() => _bisPage.Open();
 
@@ -2595,7 +2583,8 @@ public sealed class Plugin : IDalamudPlugin
         _announcePush = false;
         if (!announce)
         {
-            _log.Info($"Gear push (background): {message}");
+            // The log stays English (R5): the localized message is only for the chat; the details are logged by the sync.
+            _log.Info($"Gear push (background): {report.Outcome}.");
             return;
         }
 
@@ -2637,7 +2626,7 @@ public sealed class Plugin : IDalamudPlugin
         _announceInventory = false;
         if (!announce)
         {
-            _log.Info($"Inventory sync (background): {message}");
+            _log.Info($"Inventory sync (background): {report.Outcome}.");
             return;
         }
 
@@ -2768,7 +2757,7 @@ public sealed class Plugin : IDalamudPlugin
         _announceWeekly = false;
         if (!announce)
         {
-            _log.Info($"Weekly sync (background): {message}");
+            _log.Info($"Weekly sync (background): {report.Outcome}.");
             return;
         }
 

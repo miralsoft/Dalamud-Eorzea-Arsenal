@@ -45,7 +45,7 @@ public sealed partial class TeamsPage
         foreach (var content in contents)
         {
             ImGui.PushID($"content_{content.Id}");
-            if (ar.Section($"{content.Name}##c{content.Id}", defaultOpen: false))
+            if (ar.Section(content.Name ?? string.Empty, defaultOpen: false))
             {
                 _activeQuery = $"?content={content.Id}";
                 if (ar.Button($"{T(LocKeys.TeamsOpenWeb)}##web{content.Id}", ButtonKind.Text))
@@ -228,7 +228,7 @@ public sealed partial class TeamsPage
             ar.Caption(UnixDate(report.StartTime));
 
             ImGui.AlignTextToFramePadding();
-            ImGui.TextUnformatted(_localizer.Get(LocKeys.TeamsKillsWipes, report.Kills, report.Wipes));
+            ImGui.TextUnformatted(KillsWipes(report.Kills, report.Wipes));
             ImGui.SameLine();
             if (ar.Button($"{T(LocKeys.TeamsFflogsReport)}##r{report.Code}", ButtonKind.Text) && !string.IsNullOrEmpty(report.Code))
             {
@@ -240,7 +240,7 @@ public sealed partial class TeamsPage
                 using var indent = ImRaii.PushIndent();
                 foreach (var boss in report.Bosses)
                 {
-                    ar.Caption($"{boss.Name}  ·  {_localizer.Get(LocKeys.TeamsKillsWipes, boss.Kills, boss.Wipes)}");
+                    ar.Caption($"{boss.Name}  ·  {KillsWipes(boss.Kills, boss.Wipes)}");
                 }
             }
 

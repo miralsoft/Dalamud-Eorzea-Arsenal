@@ -219,6 +219,12 @@ public static class LocKeys
     /// <summary>The singular of <see cref="PreviewHeader"/>.</summary>
     public const string PreviewHeaderOne = "preview.header.one";
 
+    /// <summary>One item in a previewed gearset.</summary>
+    public const string PreviewItemsOne = "preview.items.one";
+
+    /// <summary>{0} items in a previewed gearset.</summary>
+    public const string PreviewItemsMany = "preview.items.many";
+
     /// <summary>Preview empty/none message.</summary>
     public const string PreviewEmpty = "preview.empty";
 
@@ -1378,8 +1384,17 @@ public static class LocKeys
     /// <summary>No reports placeholder.</summary>
     public const string TeamsNoReports = "teams.noreports";
 
-    /// <summary>Kills/wipes format: {0} kills, {1} wipes.</summary>
-    public const string TeamsKillsWipes = "teams.killswipes";
+    /// <summary>One kill (FFLogs).</summary>
+    public const string TeamsKillsOne = "teams.kills.one";
+
+    /// <summary>{0} kills (FFLogs).</summary>
+    public const string TeamsKillsMany = "teams.kills.many";
+
+    /// <summary>One wipe (FFLogs).</summary>
+    public const string TeamsWipesOne = "teams.wipes.one";
+
+    /// <summary>{0} wipes (FFLogs).</summary>
+    public const string TeamsWipesMany = "teams.wipes.many";
 
     /// <summary>Absence: from date.</summary>
     public const string TeamsAbsenceFrom = "teams.absence.from";
@@ -2170,6 +2185,15 @@ public static class LocKeys
     /// <summary>Times: answer the rest from the own times.</summary>
     public const string TimesAnswerFromTimes = "times.answerfromtimes";
 
+    /// <summary>Why "answer from my times" waits: every open date is answered already.</summary>
+    public const string TimesFromTimesNoneOpen = "times.fromtimes.noneopen";
+
+    /// <summary>Why "answer from my times" waits: the times say nothing about the open dates.</summary>
+    public const string TimesFromTimesNoTimes = "times.fromtimes.notimes";
+
+    /// <summary>Why "answer from my times" waits: an open week needs its plan first.</summary>
+    public const string TimesFromTimesWeekFirst = "times.fromtimes.weekfirst";
+
     /// <summary>Times: which plan holds for an open week ({0}).</summary>
     public const string TimesOpenWeek = "times.openweek";
 
@@ -2571,9 +2595,6 @@ public static class LocKeys
 
     /// <summary>Consent dialog: save the choice.</summary>
     public const string ConsentApply = "consent.apply";
-
-    /// <summary>Consent dialog: closing leaves everything as it is.</summary>
-    public const string ConsentCloseHint = "consent.closehint";
 
     /// <summary>Main window rail (2.0): the overview page.</summary>
     public const string NavOverview = "nav.overview";

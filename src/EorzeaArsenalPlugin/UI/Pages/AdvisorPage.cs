@@ -934,7 +934,11 @@ public sealed class AdvisorPage : IMainPage
             return;
         }
 
-        if (!ar.Section($"{T(LocKeys.AdvisorStockHeading)}##advisorStock", defaultOpen: false))
+        // Section shows its title verbatim, "##" included: the identity goes on the ID stack.
+        ImGui.PushID("advisorStock");
+        var stockOpen = ar.Section(T(LocKeys.AdvisorStockHeading), defaultOpen: false);
+        ImGui.PopID();
+        if (!stockOpen)
         {
             return;
         }

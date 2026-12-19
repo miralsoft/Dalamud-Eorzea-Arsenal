@@ -38,6 +38,8 @@ public sealed class PreviewPage : IMainPage
 
     private string T(string key) => _localizer.Get(key);
 
+    private string Items(int count) => count == 1 ? T(LocKeys.PreviewItemsOne) : _localizer.Get(LocKeys.PreviewItemsMany, count);
+
     /// <summary>Asks the main window to show this page; showing it runs the preview, as opening the window did.</summary>
     public void Open() => _requested = true;
 
@@ -109,7 +111,7 @@ public sealed class PreviewPage : IMainPage
 
                 var clean = GearSanitizer.Sanitize(data);
                 _lines = clean.Gearsets
-                    .Select(g => $"#{g.GearIndex} {g.Job}{(string.IsNullOrEmpty(g.Name) ? string.Empty : $" · {g.Name}")} ({g.Items.Count} items)")
+                    .Select(g => $"#{g.GearIndex} {g.Job}{(string.IsNullOrEmpty(g.Name) ? string.Empty : $" · {g.Name}")} · {Items(g.Items.Count)}")
                     .ToArray();
             }
             catch (Exception ex)

@@ -543,7 +543,11 @@ public sealed class BisPage : IMainPage
             return;
         }
 
-        if (!ar.Section($"{T(LocKeys.BisNeedsHeading)}##needs{comparison.GearIndex}", defaultOpen: false))
+        // Section shows its title verbatim, "##" included: the identity per set goes on the ID stack.
+        ImGui.PushID($"needs{comparison.GearIndex}");
+        var needsOpen = ar.Section(T(LocKeys.BisNeedsHeading), defaultOpen: false);
+        ImGui.PopID();
+        if (!needsOpen)
         {
             return;
         }

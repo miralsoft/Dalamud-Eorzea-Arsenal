@@ -75,6 +75,10 @@ public sealed class GameInventorySource : IInventorySource
     private volatile bool _dresserOpened;
     private volatile bool _armoireOpened;
 
+    // The "not declared" notes come once until the scope is declared again, not on every five-minute sync.
+    private bool _saddlebagNoted;
+    private bool _armoireNoted;
+
     /// <summary>Creates the game inventory source.</summary>
     /// <param name="clientState">Login state.</param>
     /// <param name="playerState">Local character identity (name, world, ContentId).</param>
@@ -192,9 +196,11 @@ public sealed class GameInventorySource : IInventorySource
             {
                 items.AddRange(saddlebag);
                 scopes.Add(InventoryProtocol.ScopeSaddlebag);
+                _saddlebagNoted = false;
             }
-            else
+            else if (!_saddlebagNoted)
             {
+                _saddlebagNoted = true;
                 _log.Info("Saddlebag not declared: nothing readable in it (open it once to sync its contents).");
             }
 
@@ -453,10 +459,16 @@ public sealed class GameInventorySource : IInventorySource
         var ui = FFXIVClientStructs.FFXIV.Client.Game.UI.UIState.Instance();
         if (ui == null || !ui->Cabinet.IsCabinetLoaded())
         {
-            _log.Info("Armoire not declared: not loaded (open it once at an inn to sync its contents).");
+            if (!_armoireNoted)
+            {
+                _armoireNoted = true;
+                _log.Info("Armoire not declared: not loaded (open it once at an inn to sync its contents).");
+            }
+
             return null;
         }
 
+        _armoireNoted = false;
         var sheet = _data.GetExcelSheet<Lumina.Excel.Sheets.Cabinet>();
         if (sheet is null)
         {

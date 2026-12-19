@@ -219,6 +219,8 @@ public sealed class GoalsPage : IMainPage, IDisposable
                 DrawIcon(ar, goal.Item?.Id ?? 0);
                 ImGui.SameLine();
                 ImGui.BeginGroup();
+                // Ingredient right-aligns its count on the item width; beside the icon that is narrower than the card.
+                ImGui.PushItemWidth(ImGui.GetContentRegionAvail().X);
                 DrawItemLink(ar, goal.Item?.Name, goal.Item?.Id ?? 0);
                 DrawRemove(ar, goal, cid);
                 DrawShare(ar, goal, mine, cid);
@@ -259,6 +261,7 @@ public sealed class GoalsPage : IMainPage, IDisposable
 
                 // Nothing to pay: where the item comes from, as the server says it (goals-source).
                 _teamGoals.DrawSource(ar, GoalSourceRules.ForOwn(goal));
+                ImGui.PopItemWidth();
                 ImGui.EndGroup();
             }
 
@@ -304,6 +307,8 @@ public sealed class GoalsPage : IMainPage, IDisposable
                 DrawIcon(ar, itemId);
                 ImGui.SameLine();
                 ImGui.BeginGroup();
+                // Ingredient right-aligns its count on the item width; beside the icon that is narrower than the card.
+                ImGui.PushItemWidth(ImGui.GetContentRegionAvail().X);
                 DrawItemLink(ar, goal.Item?.Name, itemId);
                 ar.Caption(T(LocKeys.GoalTeamOf, goal.Team?.Name ?? string.Empty));
                 if (goal.ToCollect)
@@ -332,6 +337,7 @@ public sealed class GoalsPage : IMainPage, IDisposable
                     }
                 }
 
+                ImGui.PopItemWidth();
                 ImGui.EndGroup();
             }
 

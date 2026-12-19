@@ -5,7 +5,7 @@
 
 _Last updated: 2026-12-19._
 
-## Status: 2.0 built in `release/v2.0.0` (local), the whole interface on ArsenalUI; in-game check open. 1.3.0 is the release players have (tag `v1.3.0`, 2026-11-29).
+## Status: 2.0 built in `release/v2.0.0` (local), the whole interface on ArsenalUI; reviewed in game, rework under way. 1.3.0 is the release players have (tag `v1.3.0`, 2026-11-29).
 
 2.0 is a redesign only; the concept, the operator's decisions of 2026-12-19 and the state of every page are in
 `docs/agents/ui-2-0-redesign.md`. Done: ArsenalUI 1.1.0 with its host and licences; one main window with a
@@ -15,9 +15,14 @@ view and developer window as small `ArsenalWindow`s; the BiS overlay in the them
 server info bar entry on the library's; version 2.0.0 with its release notes (date set when it ships); a test
 that every text key is used, after removing fifty-two unused ones. The ArsenalUI gaps are collected in the
 concept and handed over in `docs/agents/prompts/arsenalui-gaps-2-0.md`.
-Open: the operator's look through every page in game, the frame cost after (same four views), new help
-screenshots for the website, the minimap anchor for the launcher (optional `ArsenalUI.GameUi`, later). The
-foundation alignment to 6.2.0 runs on its own branch and joins `release/v2.0.0` later.
+**In-game review of 2026-12-19:** the operator went through every page; findings, evaluation, decisions and
+the order of work are in `docs/agents/ui-2-0-review.md`. 2.0 ships only when the whole interface is finished
+and right (no interim version, no new features). Step A, the real bugs, is done (`fix/2-0-review-bugs`).
+Step B: ArsenalUI 1.2.0, prompt in `docs/agents/prompts/arsenalui-1-2-0.md` (replaces the gaps prompt); the
+plugin builds no workaround for what ArsenalUI gets wrong. Step C: page by page on ArsenalUI 1.2.0, each
+checked in game. Then the frame cost (same four views), new help screenshots, the release.
+Later: the minimap anchor for the launcher (optional `ArsenalUI.GameUi`). The foundation alignment to 6.2.0
+runs on its own branch and joins `release/v2.0.0` later.
 
 ## Previous: 1.3.0, the release of 2026-11-29, for server 1.5.
 

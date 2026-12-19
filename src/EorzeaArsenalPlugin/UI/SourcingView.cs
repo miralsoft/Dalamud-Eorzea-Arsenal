@@ -640,7 +640,7 @@ internal sealed class SourcingView
         var (ready, _) = StepStatus(step);
 
         // Line 1: a step number when the method has several, else a plain bullet, then the verb.
-        ImGui.TextColored(Dim, number > 0 ? $"{number}." : "●");
+        ImGui.TextColored(Dim, number > 0 ? $"{number}." : "·");
         ImGui.SameLine(0f, 6f);
         ImGui.TextColored(StepColor(step, ready), StepVerb(step));
         if (step.HandInSlot is { } handIn)

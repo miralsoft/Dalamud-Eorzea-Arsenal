@@ -75,8 +75,8 @@ public sealed class MainWindowRules
     /// <summary>Sets the main switch.</summary>
     public Action<bool>? SetMainSwitch { get; init; }
 
-    /// <summary>The state in one line: in the toolbar and in the folded bar.</summary>
-    public Func<string>? StatusLine { get; init; }
+    /// <summary>When the last push went through, or <see langword="null"/> before the first; shown in the toolbar.</summary>
+    public Func<DateTimeOffset?>? LastPush { get; init; }
 
     /// <summary>Actions for the command palette (Ctrl+K) besides the pages: text key, action, icon.</summary>
     public IReadOnlyList<(string LabelKey, Action Run, FontAwesomeIcon Icon)> Commands { get; init; } = [];
@@ -220,9 +220,7 @@ public sealed class MainWindow : ArsenalWindow
         Sync();
     }
 
-    /// <inheritdoc />
-    protected override void DrawCompactStatus(ArFrame ar) =>
-        ar.Caption(_rules.StatusLine?.Invoke() ?? _localizer.Get(_pages[_current].LabelKey));
+    // The folded bar shows nothing but the title (operator, 2.0 review): no DrawCompactStatus override.
 
     /// <inheritdoc />
     protected override bool HasToolbar => _rules.Connected() && _rules.PushNow is not null;
@@ -234,7 +232,18 @@ public sealed class MainWindow : ArsenalWindow
     protected override void DrawToolbar(ArFrame ar)
     {
         var on = _rules.MainSwitch?.Invoke() ?? true;
-        ar.StatusDot(on ? StatusKind.Online : StatusKind.Offline, _rules.StatusLine?.Invoke());
+        ar.StatusDot(on ? StatusKind.Online : StatusKind.Offline);
+        ImGui.SameLine();
+        if (_rules.LastPush?.Invoke() is { } last)
+        {
+            // The same localized "... vor 4 Std." as on the overview, not the server-info bar's short "4h".
+            ar.TimeAgo(last, _localizer.Get(LocKeys.StatusLastPush));
+        }
+        else
+        {
+            ar.Caption($"{_localizer.Get(LocKeys.StatusLastPush)}: {_localizer.Get(LocKeys.StatusNever)}");
+        }
+
         ImGui.SameLine();
         if (_rules.PushNow is { } push && ar.Button(_localizer.Get(LocKeys.PushNow), ButtonKind.Fill, enabled: on))
         {
