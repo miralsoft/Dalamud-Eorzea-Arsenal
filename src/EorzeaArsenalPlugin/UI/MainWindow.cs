@@ -85,7 +85,7 @@ public sealed class MainWindowRules
 /// <summary>
 /// The one main window of 2.0 (blueprint section 8, <c>docs/agents/ui-2-0-redesign.md</c>): a navigation rail
 /// decides what it shows. Each page, or each tab of a page, is an <see cref="IMainPage"/>: drawn with
-/// ArsenalUI, or, while the migration runs, a window of 1.x hosted unchanged (<see cref="HostedWindowPage"/>).
+/// ArsenalUI (the 1.x windows were hosted unchanged while the migration ran; all are pages now).
 /// </summary>
 /// <remarks>
 /// The page shown is told when it comes and goes (<see cref="IMainPage.OnShow"/>, <see cref="IMainPage.OnHide"/>),

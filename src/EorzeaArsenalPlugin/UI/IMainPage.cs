@@ -1,5 +1,4 @@
 using ArsenalUI;
-using Dalamud.Interface.Windowing;
 
 namespace EorzeaArsenal.Plugin.UI;
 
@@ -30,41 +29,4 @@ public interface IMainPage
     void ClearRequest()
     {
     }
-}
-
-/// <summary>
-/// A window of 1.x shown as a page while the migration runs (step 2): no longer registered with the window
-/// system, opened, drawn and closed by the main window. Its own <c>IsOpen</c> carries the two signals the
-/// window already gives: set while hidden, it asks to be shown; cleared while shown, it has finished.
-/// </summary>
-/// <param name="window">The window.</param>
-/// <param name="onShow">Run before the window opens, for example to read current values.</param>
-public sealed class HostedWindowPage(Window window, Action? onShow = null) : IMainPage
-{
-    /// <inheritdoc />
-    public bool Finished => !window.IsOpen;
-
-    /// <inheritdoc />
-    public bool Requested => window.IsOpen;
-
-    /// <inheritdoc />
-    public void Draw(ArFrame ar) => window.Draw();
-
-    /// <inheritdoc />
-    public void OnShow()
-    {
-        onShow?.Invoke();
-        window.IsOpen = true;
-        window.OnOpen();
-    }
-
-    /// <inheritdoc />
-    public void OnHide()
-    {
-        window.IsOpen = false;
-        window.OnClose();
-    }
-
-    /// <inheritdoc />
-    public void ClearRequest() => window.IsOpen = false;
 }

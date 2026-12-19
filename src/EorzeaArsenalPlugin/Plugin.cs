@@ -79,7 +79,7 @@ public sealed class Plugin : IDalamudPlugin
     private readonly WorldWantedCache _worldWanted;
     private readonly ReportUploader<WorldReport> _worldUploader;
     private readonly GameWorldWatcher _worldWatcher;
-    private readonly ConsentWindow _consentWindow;
+    private readonly SharingPage _sharingPage;
     private long _nextCurrencyTicks;
     private long _nextStorageCheckTicks;
     private volatile string? _trackedKey;
@@ -537,7 +537,7 @@ public sealed class Plugin : IDalamudPlugin
         _bisTooltip = new BisTooltip(_ui, _config, _localizer, gameGui, _bisService, _gearSource, _obtainService, _worldActions, _holdingsService, _log,
             itemId => GoalsOffered() ? GoalHints.For(_goalsService.Mine, itemId, _localizer) : [], _goalActions.MarkFor);
         _gameTooltipBis = new GameTooltipBis(addonLifecycle, _config, _bisTooltip, _log);
-        _consentWindow = new ConsentWindow(_config, _localizer, Save,
+        _sharingPage = new SharingPage(_config, _localizer, Save,
             ReportsOffered, CollectionOffered);
 
         // 2.0: one main window whose pages host the windows of 1.x (docs/agents/ui-2-0-redesign.md). Those
@@ -578,8 +578,7 @@ public sealed class Plugin : IDalamudPlugin
             Calendar = (_teamsPage.CalendarRequest, _teamsPage.SelectCalendarTab),
             Log = new LogPage(_logBuffer, _localizer),
 
-            // Entering the sharing page reads the switches as they are now, like the question did.
-            Sharing = new HostedWindowPage(_consentWindow, _consentWindow.Ask),
+            Sharing = _sharingPage,
             Settings = _settingsPage,
             WhatsNew = new WhatsNewPage(_config, _localizer, Save),
         });
@@ -1616,14 +1615,14 @@ public sealed class Plugin : IDalamudPlugin
     {
         // Only in a quiet moment: a window that pops up in a duty or a cutscene is closed unseen, and the
         // question would be spent without the player having read it.
-        if (_config.ReportConsentAsked || _consentWindow.IsOpen || !CanInterrupt() ||
+        if (_config.ReportConsentAsked || _sharingPage.IsShown || _sharingPage.Requested || !CanInterrupt() ||
             _config is not { Enabled: true, TosAccepted: true } || !_store.HasKey ||
             !(_features.Has(FeatureNames.DropReports) || _features.Has(FeatureNames.WorldReports)))
         {
             return;
         }
 
-        _consentWindow.Ask();
+        _sharingPage.Request();
     }
 
     /// <summary>The game version as the report contracts take it: at most 32 characters.</summary>

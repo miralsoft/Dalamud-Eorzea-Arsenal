@@ -506,7 +506,6 @@ public sealed class SettingsPage : IMainPage, IDisposable
 
         ar.Heading(T(LocKeys.SectionTeamsDisplay));
         string[] displays = [T(LocKeys.TeamsDispIconText), T(LocKeys.TeamsDispIcon), T(LocKeys.TeamsDispText)];
-        ComboRow(ar, T(LocKeys.TeamsMitDisplayLabel), T(LocKeys.TeamsMitDisplayHint), _config.TeamsMitDisplay, displays, i => _config.TeamsMitDisplay = i);
         ComboRow(ar, T(LocKeys.TeamsResourceDisplayLabel), T(LocKeys.TeamsResourceDisplayHint), _config.TeamsResourceDisplay, displays, i => _config.TeamsResourceDisplay = i);
         SwitchRow(ar, T(LocKeys.TeamsShowNotes), T(LocKeys.TeamsShowNotesHint), _config.TeamsShowNotes, v => _config.TeamsShowNotes = v);
 
