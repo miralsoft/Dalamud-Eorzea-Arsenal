@@ -70,39 +70,25 @@ public sealed class TeamsCalendarTab
         }
     }
 
+    /// <summary>
+    /// What the page header's website link adds for this tab: the day picked here (today while none is), so the
+    /// website's calendar opens at it.
+    /// </summary>
+    public string WebQuery =>
+        $"?date={(_selected ?? DateOnly.FromDateTime(DateTime.Now)).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)}";
+
     /// <summary>Draws the tab.</summary>
     /// <param name="ar">The frame scope.</param>
+    /// <remarks>
+    /// No refresh and no website link of its own: the page header right above has both, and the two pairs
+    /// stood one under the other (2.0 review).
+    /// </remarks>
     public void Draw(ArFrame ar)
     {
-        DrawHeader(ar);
-        ar.Gap();
         DrawMonth(ar);
         DrawLegends(ar);
         ar.Divider();
         DrawSelectedDay(ar);
-    }
-
-    private void DrawHeader(ArFrame ar)
-    {
-        if (ar.Button(T(LocKeys.TeamsRefresh), ButtonKind.Tonal))
-        {
-            _teams.RequestPoll(force: true);
-        }
-
-        ImGui.SameLine();
-        var webTeam = WebTeamId();
-        if (ar.Button(T(LocKeys.TeamsCalendarOpenWeb), ButtonKind.Text, enabled: webTeam is not null) && webTeam is { } teamId)
-        {
-            var date = (_selected ?? DateOnly.FromDateTime(DateTime.Now)).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
-            _openApp($"/teams/{teamId}/kalender?date={date}");
-        }
-
-        if (_actionMessage is { } msg)
-        {
-            ImGui.SameLine();
-            ImGui.AlignTextToFramePadding();
-            ar.Caption(msg);
-        }
     }
 
     private void DrawMonth(ArFrame ar)
@@ -188,6 +174,12 @@ public sealed class TeamsCalendarTab
         var key = date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
         ar.Heading(date.ToDateTime(TimeOnly.MinValue).ToString("D", Culture));
 
+        // The outcome of an answer, beside the answers it is about.
+        if (_actionMessage is { } msg)
+        {
+            ar.Caption(msg);
+        }
+
         var events = _teams.Calendar.Where(o => o.Date == key).OrderBy(o => o.Time).ToList();
         if (events.Count == 0)
         {
@@ -221,37 +213,27 @@ public sealed class TeamsCalendarTab
         ar.Tooltip(T(statusKey));
         ImGui.SameLine();
 
-        var time = $"{occ.Time}" + (string.IsNullOrEmpty(occ.EndTime) ? string.Empty : $"–{occ.EndTime}");
         var signedOff = string.Equals(occ.OwnStatus, "no", StringComparison.OrdinalIgnoreCase);
-        TeamsPage.EventText(ar, $"{time}  {occ.Title}", muted: past || signedOff, struck: signedOff);
+        TeamsPage.EventText(ar, $"{TeamsPage.EventHours(occ)}  {occ.Title}", muted: past || signedOff, struck: signedOff);
 
         ImGui.SameLine();
         var kind = string.Equals(occ.Kind, "recurring", StringComparison.OrdinalIgnoreCase) ? LocKeys.TeamsRecurring : LocKeys.TeamsSingle;
-        ar.Caption($"({T(kind)})");
-
-        ar.Caption(_localizer.Get(LocKeys.TeamsAttendCounts, occ.Yes, occ.Maybe, occ.No, occ.Total));
-
-        Rsvp(ar, occ, "yes", LocKeys.TeamsRsvpYes, past);
+        ImGui.AlignTextToFramePadding();
+        ar.Caption(T(kind));
         ImGui.SameLine();
-        Rsvp(ar, occ, "maybe", LocKeys.TeamsRsvpMaybe, past);
-        ImGui.SameLine();
-        Rsvp(ar, occ, "no", LocKeys.TeamsRsvpNo, past);
-
-        ImGui.SameLine();
-        if (ar.Button(T(LocKeys.TeamsCalendarOpenWeb), ButtonKind.Text))
+        if (ar.Button(T(LocKeys.TeamsOpenWeb), ButtonKind.Text))
         {
             _openApp($"/teams/{occ.TeamId}/termine?event={occ.EventId}&date={key}");
         }
-    }
 
-    private void Rsvp(ArFrame ar, CalendarOccurrence occ, string status, string labelKey, bool past)
-    {
-        var isOwn = string.Equals(occ.OwnStatus, status, StringComparison.OrdinalIgnoreCase);
-        var label = T(labelKey);
-        if (ar.Button($"{label}##rsvp_{status}", isOwn ? ButtonKind.Fill : ButtonKind.Tonal, enabled: !past) && occ.Date is { } date)
+        // The answer as on the events tab: one choice of three, the counts that are not zero beside it.
+        if (TeamsPage.RsvpChoice(ar, _localizer, occ, past) is { } answer && occ.Date is { } date)
         {
-            SetRsvp(occ.TeamId, occ.EventId, date, status);
+            SetRsvp(occ.TeamId, occ.EventId, date, answer);
         }
+
+        ImGui.SameLine();
+        TeamsPage.AttendCounts(ar, _localizer, occ);
     }
 
     private void SetRsvp(long teamId, long eventId, string date, string status)
@@ -275,24 +257,5 @@ public sealed class TeamsCalendarTab
                 _actionMessage = T(LocKeys.TeamsErrorGeneric);
             }
         });
-    }
-
-    /// <summary>
-    /// This calendar spans every team, but the web calendar is per team, so the header link uses the team of
-    /// the selected day, falling back to any team that has an occurrence at all.
-    /// </summary>
-    private long? WebTeamId()
-    {
-        if (_selected is { } day)
-        {
-            var key = day.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
-            var hit = _teams.Calendar.FirstOrDefault(o => o.Date == key);
-            if (hit is not null)
-            {
-                return hit.TeamId;
-            }
-        }
-
-        return _teams.Calendar.Select(o => (long?)o.TeamId).FirstOrDefault();
     }
 }

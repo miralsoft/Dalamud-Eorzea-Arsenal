@@ -50,6 +50,29 @@ Built in `release/v2.0.0`: the whole interface on ArsenalUI, a redesign and noth
   Übertragung vor 4 Std." in the language of the plugin instead of the server bar's short "4m"; the folded
   bar shows only the title; sharing as a rail page applies every switch at once, the save button stays for
   the first question after connecting.
+- **Teams header, events and calendar** (review, section 8): what a team still needs is said once, in its
+  picker entry; the calendar tab drops its second refresh and website link (the header's open the calendar
+  at the picked day). A date is one line: the answer as one choice of three (read-only when past), only the
+  counts that are not zero (all on hover), one website link per event. Every link reads "Auf der Webseite
+  öffnen".
+- **Teams times**: poll answers are buttons, counts written like the events' and without zeros; "Heute
+  nicht" under a heading with its help; the core at the start without zero parts, "without times" counted
+  over the members and saying so; deleting an own absence asks first.
+- **Teams line-up**: the next date with an open position as a card (no cross badge) with its open
+  positions inside; role icons on the role rows, jobs as icons, "3 im Stamm · Ziel 2"; the position column
+  only where somebody has one; the invitation link below the table.
+- **Teams contents**: no "[Plan]" tags or "[1]" floor numbers; notes are buttons like the other resources
+  and unfold their text; upgrade materials show their item icon. The mit plan names a mechanic's kind in
+  the player's words ("· Raidwide") instead of "[raidwide]".
+- **Teams goals**: each goal's characters as a table with one column of equal answer buttons; an item that
+  is already a team goal is not repeated under what members share, which is a table too.
+- **Teams farm**: one folded line per member and set with what is left ("5 fehlen · 6 nur anlegen"); unfolded
+  only the missing pieces with the Gear page's marks, the source as small text and every way on hover, the
+  pieces to put on and those on BiS folded into a line each. A second view lists the drops by fight. The
+  job is no longer said twice, fights take the link colour, the colour legend in words is gone.
+- **Teams FFLogs and absences**: one row per report (date, kills in green, wipes in red, a marker per fight);
+  absences as a table with "Bearbeiten" and "Löschen" as buttons (deleting asks first), the note beside the
+  dates in the form, "Gespeichert." beside the button, and whether an absence holds for this team or all.
 
 ### Fixed
 - Folding sections no longer show their id in the title ("##needs10") on BiS, advisor and team contents.

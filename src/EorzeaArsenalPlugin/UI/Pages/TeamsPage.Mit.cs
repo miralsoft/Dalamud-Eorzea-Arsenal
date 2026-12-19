@@ -232,8 +232,21 @@ public sealed partial class TeamsPage
         return visible;
     }
 
-    private static string MechanicLabel(MitRow m) =>
-        string.IsNullOrEmpty(m.Tag) ? m.Label ?? string.Empty : $"{m.Label} [{m.Tag}]";
+    /// <summary>
+    /// A mechanic's name and its kind in the player's words ("Mana Burst · Raidwide"), as the filter chips name
+    /// it; an unknown kind as the server sent it. Not in English brackets ("[raidwide]", 2.0 review).
+    /// </summary>
+    private string MechanicLabel(MitRow m)
+    {
+        if (string.IsNullOrEmpty(m.Tag))
+        {
+            return m.Label ?? string.Empty;
+        }
+
+        var t = m.Tag.ToLowerInvariant();
+        var kind = t.Contains("raid") ? T(LocKeys.TeamsTagRaidwide) : t.Contains("tank") ? T(LocKeys.TeamsTagTankbuster) : m.Tag;
+        return $"{m.Label} · {kind}";
+    }
 
     /// <summary>A raidwide or a tank buster is drawn as a heavy mechanic.</summary>
     private static bool Heavy(string? tag)

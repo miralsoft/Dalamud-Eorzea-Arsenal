@@ -12,6 +12,13 @@ namespace EorzeaArsenal.Plugin.UI.Pages;
 /// <summary>The events tab: each event's dates with the attendance, the RSVP and who is in on a date.</summary>
 public sealed partial class TeamsPage
 {
+    /// <summary>The answers to a date in the order of the choice: yes, maybe, no.</summary>
+    private static readonly string[] RsvpStatuses = ["yes", "maybe", "no"];
+
+    // The width of the answer choice as last drawn, so a past date (which shows its answer as text) keeps the
+    // columns after it in line with the dates still to come. Measured, not computed, after the first one.
+    private float _rsvpWidth;
+
     private void DrawEvents(ArFrame ar)
     {
         var team = CurrentTeam();
@@ -38,6 +45,18 @@ public sealed partial class TeamsPage
                 _config.TeamsShowPastEvents = showPast;
                 _save();
             }
+        }
+
+        // The outcome of an answer, here beside the list it answered rather than under the team header.
+        if (_actionMessage is { } message)
+        {
+            if (pastCount > 0)
+            {
+                ImGui.SameLine();
+            }
+
+            ImGui.AlignTextToFramePadding();
+            ar.Caption(message);
         }
 
         ar.Divider();
@@ -76,11 +95,19 @@ public sealed partial class TeamsPage
         var kind = string.Equals(first.Kind, "recurring", StringComparison.OrdinalIgnoreCase) ? T(LocKeys.TeamsRecurring) : T(LocKeys.TeamsSingle);
         var content = first.Contents is { Count: > 0 } ? string.Join(", ", first.Contents.Select(c => c.Name)) : first.ContentName;
         ar.Heading(first.Title ?? string.Empty);
+        ImGui.AlignTextToFramePadding();
         ar.Caption(kind + (string.IsNullOrEmpty(content) ? string.Empty : $" · {content}"));
 
-        // Three columns by position before the buttons: the state, the date and time, the counts. An unfolded
-        // date's coverage sits directly under its row with the whole width to itself.
-        var columns = OccurrenceColumns();
+        // One link per event rather than one per date: a link on every row ran past the window's edge.
+        ImGui.SameLine();
+        if (ar.Button($"{T(LocKeys.TeamsOpenWeb)}##web", ButtonKind.Text))
+        {
+            OpenApp($"/teams/{first.TeamId}/termine?event={first.EventId}");
+        }
+
+        // Columns by position: the state, the date and time, then the answer; the coverage switch and the
+        // counts follow it. An unfolded date's coverage sits directly under its row with the whole width.
+        var columns = OccurrenceColumns(ar);
         foreach (var occ in occs)
         {
             ImGui.PushID($"occ_{occ.Date}");
@@ -97,8 +124,8 @@ public sealed partial class TeamsPage
         ar.Gap();
     }
 
-    /// <summary>Where the date, the counts and the buttons start, measured in the list's text scale.</summary>
-    private (float Left, float When, float Counts, float Buttons) OccurrenceColumns()
+    /// <summary>Where the date, the answer and what follows it start, measured in the list's text scale.</summary>
+    private (float When, float Answer, float After) OccurrenceColumns(ArFrame ar)
     {
         var left = ImGui.GetCursorPosX();
         var spacing = ImGui.GetStyle().ItemSpacing.X;
@@ -106,9 +133,17 @@ public sealed partial class TeamsPage
 
         // Room for "Away" beside the time too: without it the marker was cut short.
         var awayWidth = ImGui.CalcTextSize(T(LocKeys.TeamsAwayHere)).X + (spacing * 4f);
-        var counts = when + ImGui.CalcTextSize("Mo., 00.00.0000    00:00-00:00").X + awayWidth;
-        var buttons = counts + ImGui.CalcTextSize(_localizer.Get(LocKeys.TeamsAttendCounts, 88, 88, 88, 88)).X + spacing;
-        return (left, when, counts, buttons);
+        var answer = when + ImGui.CalcTextSize("00.00.0000  00:00-00:00").X + awayWidth;
+        if (_rsvpWidth <= 0f)
+        {
+            // Until one choice was drawn: the library's segment width (text plus padding on both sides, three
+            // segments and a small inset).
+            var pad = ar.Px(ar.Style.SpaceUnit * 4f);
+            var segment = RsvpLabels().Max(l => ImGui.CalcTextSize(l).X) + (pad * 2f);
+            _rsvpWidth = (segment * RsvpStatuses.Length) + ar.Px(6f);
+        }
+
+        return (when, answer, answer + _rsvpWidth + spacing);
     }
 
     private static string CoverageKey(CalendarOccurrence occ) => $"{occ.TeamId}|{occ.EventId}|{occ.Date}";
@@ -204,7 +239,11 @@ public sealed partial class TeamsPage
         }
     }
 
-    private void DrawOccurrenceRow(ArFrame ar, CalendarOccurrence occ, bool past, (float Left, float When, float Counts, float Buttons) columns)
+    /// <summary>
+    /// One date on one line: its state, date and time, the player's answer as one choice of three, the coverage
+    /// switch and the counts that are not zero (all of them on hover). Rather trimmed than wrapped (operator).
+    /// </summary>
+    private void DrawOccurrenceRow(ArFrame ar, CalendarOccurrence occ, bool past, (float When, float Answer, float After) columns)
     {
         var (status, statusKey) = EventStatus(occ);
         ImGui.AlignTextToFramePadding();
@@ -212,9 +251,8 @@ public sealed partial class TeamsPage
         ar.Tooltip(T(statusKey));
 
         ImGui.SameLine(columns.When);
-        var time = $"{occ.Time}" + (string.IsNullOrEmpty(occ.EndTime) ? string.Empty : $"–{occ.EndTime}");
         var signedOff = string.Equals(occ.OwnStatus, "no", StringComparison.OrdinalIgnoreCase);
-        EventText(ar, $"{LocalDate(occ.Date)}    {time}", muted: past || signedOff, struck: signedOff);
+        EventText(ar, $"{LocalDate(occ.Date)}  {EventHours(occ)}", muted: past || signedOff, struck: signedOff);
 
         // Where the player's own absence is why the status reads "no", say so. Only on a "no": since the
         // server's rule of 2026-11-22 what the player said last counts, so an answer given after the absence
@@ -228,30 +266,23 @@ public sealed partial class TeamsPage
             ar.Tooltip(T(LocKeys.TeamsAwayHereHint));
         }
 
-        ImGui.SameLine(columns.Counts);
-        ImGui.AlignTextToFramePadding();
-        ar.Caption(_localizer.Get(LocKeys.TeamsAttendCounts, occ.Yes, occ.Maybe, occ.No, occ.Total));
-
-        ImGui.SameLine(columns.Buttons);
-        Rsvp(ar, occ, "yes", LocKeys.TeamsRsvpYes, past);
-        ImGui.SameLine();
-        Rsvp(ar, occ, "maybe", LocKeys.TeamsRsvpMaybe, past);
-        ImGui.SameLine();
-        Rsvp(ar, occ, "no", LocKeys.TeamsRsvpNo, past);
-
-        // Past occurrences stay linkable: the web page reveals them for a direct link.
-        ImGui.SameLine();
-        if (ar.Button($"{T(LocKeys.TeamsOpenWeb)}##web", ButtonKind.Text) && occ.Date is { } date)
+        ImGui.SameLine(columns.Answer);
+        if (RsvpChoice(ar, _localizer, occ, past) is { } answer && occ.Date is { } date)
         {
-            OpenApp($"/teams/{occ.TeamId}/termine?event={occ.EventId}&date={date}");
+            SetRsvp(occ.TeamId, occ.EventId, date, answer);
+        }
+
+        if (!past)
+        {
+            _rsvpWidth = ImGui.GetItemRectSize().X;
         }
 
         // Who is in and who is missing, for dates still to come. A second press folds it again; pressing it
         // on another date moves the one unfolded panel there. Only where the server serves the line-up, for
         // the same reason as the tab: before 1.4 the coverage read answers 404.
+        ImGui.SameLine(columns.After);
         if (!past && ServesLineup(CurrentTeam()))
         {
-            ImGui.SameLine();
             var key = CoverageKey(occ);
             var unfolded = _coverageOpen == key;
 
@@ -261,19 +292,54 @@ public sealed partial class TeamsPage
             {
                 _coverageOpen = unfolded ? null : key;
             }
+
+            ImGui.SameLine();
         }
+
+        AttendCounts(ar, _localizer, occ);
     }
 
-    /// <summary>One RSVP button: the player's own answer filled (a dot glyph is not in the font); greyed for a past date.</summary>
-    private void Rsvp(ArFrame ar, CalendarOccurrence occ, string status, string labelKey, bool past)
+    /// <summary>The texts of the three answers, in the order of <see cref="RsvpStatuses"/>.</summary>
+    private string[] RsvpLabels() => [T(LocKeys.TeamsRsvpYes), T(LocKeys.TeamsRsvpMaybe), T(LocKeys.TeamsRsvpNo)];
+
+    /// <summary>
+    /// The player's answer to a date as one choice of three (operator decision 7), none chosen while there is no
+    /// answer yet. A past date shows its answer as text and takes none.
+    /// </summary>
+    /// <returns>The answer picked this frame, or <see langword="null"/>.</returns>
+    internal static string? RsvpChoice(ArFrame ar, Localizer loc, CalendarOccurrence occ, bool past)
     {
-        var isOwn = string.Equals(occ.OwnStatus, status, StringComparison.OrdinalIgnoreCase);
-        var label = T(labelKey);
-        if (ar.Button($"{label}##rsvp_{status}", isOwn ? ButtonKind.Fill : ButtonKind.Tonal, enabled: !past) && occ.Date is { } date)
+        string[] labels = [loc.Get(LocKeys.TeamsRsvpYes), loc.Get(LocKeys.TeamsRsvpMaybe), loc.Get(LocKeys.TeamsRsvpNo)];
+        var index = Array.FindIndex(RsvpStatuses, s => string.Equals(s, occ.OwnStatus, StringComparison.OrdinalIgnoreCase));
+        if (past)
         {
-            SetRsvp(occ.TeamId, occ.EventId, date, status);
+            ImGui.AlignTextToFramePadding();
+            ar.Caption(index >= 0 ? labels[index] : string.Empty);
+            return null;
         }
+
+        var chosen = index;
+        return ar.SegmentedControl("##rsvp", ref chosen, labels) && chosen >= 0 ? RsvpStatuses[chosen] : null;
     }
+
+    /// <summary>The counts of a date that are not zero, the whole breakdown on hover; nothing while nobody is asked.</summary>
+    internal static void AttendCounts(ArFrame ar, Localizer loc, CalendarOccurrence occ)
+    {
+        var open = Math.Max(0, occ.Total - occ.Yes - occ.Maybe - occ.No);
+        if (CountsText.Answers(occ.Yes, occ.Maybe, occ.No, open, loc) is not { } counts)
+        {
+            ImGui.NewLine();
+            return;
+        }
+
+        ImGui.AlignTextToFramePadding();
+        ar.Caption(counts);
+        ar.Tooltip(loc.Get(LocKeys.TeamsAttendCounts, occ.Yes, occ.Maybe, occ.No, occ.Total));
+    }
+
+    /// <summary>An event's hours, "20:00-23:00", or the start alone.</summary>
+    internal static string EventHours(CalendarOccurrence occ) =>
+        string.IsNullOrEmpty(occ.EndTime) ? occ.Time ?? string.Empty : $"{occ.Time}-{occ.EndTime}";
 
     private void SetRsvp(long teamId, long eventId, string date, string status)
     {

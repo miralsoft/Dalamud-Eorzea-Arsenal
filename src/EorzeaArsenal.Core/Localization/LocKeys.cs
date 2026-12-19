@@ -1126,15 +1126,6 @@ public static class LocKeys
     /// <summary>Team picker entry with what is missing (args: team name, list).</summary>
     public const string TeamsLineupTeamMissing = "teams.lineup.teammissing";
 
-    /// <summary>One missing in a role (args: role, missing, target).</summary>
-    public const string TeamsLineupRoleMissingOne = "teams.lineup.rolemissing.one";
-
-    /// <summary>Several missing in a role (args: role, missing, target).</summary>
-    public const string TeamsLineupRoleMissingMany = "teams.lineup.rolemissing.many";
-
-    /// <summary>A role that has what it needs (arg: role).</summary>
-    public const string TeamsLineupRoleFull = "teams.lineup.rolefull";
-
     /// <summary>The line-up tab.</summary>
     public const string TeamsTabLineup = "teams.tab.lineup";
 
@@ -1152,6 +1143,12 @@ public static class LocKeys
 
     /// <summary>The jobs present in a role (arg: list).</summary>
     public const string TeamsLineupJobs = "teams.lineup.jobs";
+
+    /// <summary>Label in front of a role's job icons.</summary>
+    public const string TeamsLineupJobsLabel = "teams.lineup.jobs.label";
+
+    /// <summary>Label in front of the icons of the jobs no core character plays.</summary>
+    public const string TeamsLineupNotPresentLabel = "teams.lineup.notpresent.label";
 
     /// <summary>One member (arg: 1).</summary>
     public const string TeamsLineupMembersOne = "teams.lineup.members.one";
@@ -1228,8 +1225,11 @@ public static class LocKeys
     /// <summary>No characters in the team yet.</summary>
     public const string TeamsLineupNoCharacters = "teams.lineup.nocharacters";
 
+    /// <summary>Title of the card with the next date that leaves a position open.</summary>
+    public const string TeamsLineupNextOpenTitle = "teams.lineup.nextopen.title";
+
     /// <summary>The next date that leaves a position open (args: title, date, time).</summary>
-    public const string TeamsLineupNextOpen = "teams.lineup.nextopen";
+    public const string TeamsLineupNextOpenWhen = "teams.lineup.nextopen.when";
 
     /// <summary>No date in the next 60 days leaves a position open.</summary>
     public const string TeamsLineupNoOpen = "teams.lineup.noopen";
@@ -1327,6 +1327,18 @@ public static class LocKeys
     /// <summary>Attendance counts format: yes {0}, maybe {1}, no {2}, total {3}.</summary>
     public const string TeamsAttendCounts = "teams.attendcounts";
 
+    /// <summary>Compact answer count: yes (arg: count).</summary>
+    public const string TeamsCountYes = "teams.count.yes";
+
+    /// <summary>Compact answer count: maybe (arg: count).</summary>
+    public const string TeamsCountMaybe = "teams.count.maybe";
+
+    /// <summary>Compact answer count: no (arg: count).</summary>
+    public const string TeamsCountNo = "teams.count.no";
+
+    /// <summary>Compact answer count: not answered yet (arg: count).</summary>
+    public const string TeamsCountOpen = "teams.count.open";
+
     /// <summary>RSVP yes.</summary>
     public const string TeamsRsvpYes = "teams.rsvp.yes";
 
@@ -1363,9 +1375,6 @@ public static class LocKeys
     /// <summary>No farm data placeholder.</summary>
     public const string TeamsNoFarm = "teams.nofarm";
 
-    /// <summary>Core (Stamm) tag.</summary>
-    public const string TeamsCore = "teams.core";
-
     /// <summary>Substitute (Ersatz) tag.</summary>
     public const string TeamsSubstitute = "teams.substitute";
 
@@ -1375,8 +1384,29 @@ public static class LocKeys
     /// <summary>All BiS complete.</summary>
     public const string TeamsComplete = "teams.complete";
 
-    /// <summary>Still-missing label.</summary>
-    public const string TeamsMissing = "teams.missing";
+    /// <summary>Farm summary: one piece missing (arg: 1).</summary>
+    public const string TeamsFarmMissingOne = "teams.farm.missing.one";
+
+    /// <summary>Farm summary: several pieces missing (arg: count).</summary>
+    public const string TeamsFarmMissingMany = "teams.farm.missing.many";
+
+    /// <summary>Farm summary: one piece only to put on (arg: 1).</summary>
+    public const string TeamsFarmEquipOne = "teams.farm.equip.one";
+
+    /// <summary>Farm summary: several pieces only to put on (arg: count).</summary>
+    public const string TeamsFarmEquipMany = "teams.farm.equip.many";
+
+    /// <summary>Farm: the slots already on BiS, folded into one line (arg: slot list).</summary>
+    public const string TeamsFarmOnBis = "teams.farm.onbis";
+
+    /// <summary>Farm view switch: by member.</summary>
+    public const string TeamsFarmByMember = "teams.farm.bymember";
+
+    /// <summary>Farm view switch: by boss.</summary>
+    public const string TeamsFarmByBoss = "teams.farm.byboss";
+
+    /// <summary>Farm by boss: nobody needs a drop.</summary>
+    public const string TeamsFarmNoDrops = "teams.farm.nodrops";
 
     /// <summary>FFLogs not connected placeholder.</summary>
     public const string TeamsLogsNotConnected = "teams.logs.notconnected";
@@ -1432,9 +1462,6 @@ public static class LocKeys
     /// <summary>Calendar hub entry / window.</summary>
     public const string TeamsCalendarOpen = "teams.calendar.open";
 
-    /// <summary>Calendar: open in web.</summary>
-    public const string TeamsCalendarOpenWeb = "teams.calendar.openweb";
-
     /// <summary>Calendar: pick a day hint.</summary>
     public const string TeamsCalendarPickDay = "teams.calendar.pickday";
 
@@ -1482,6 +1509,18 @@ public static class LocKeys
 
     /// <summary>FFLogs: open this report.</summary>
     public const string TeamsFflogsReport = "teams.fflogs.report";
+
+    /// <summary>FFLogs report table column: the date.</summary>
+    public const string TeamsLogsColDate = "teams.fflogs.col.date";
+
+    /// <summary>FFLogs report table column: the kills.</summary>
+    public const string TeamsLogsColKills = "teams.fflogs.col.kills";
+
+    /// <summary>FFLogs report table column: the wipes.</summary>
+    public const string TeamsLogsColWipes = "teams.fflogs.col.wipes";
+
+    /// <summary>FFLogs report table column: the fights.</summary>
+    public const string TeamsLogsColFights = "teams.fflogs.col.fights";
 
     /// <summary>Config tab: teams.</summary>
     public const string TabTeams = "config.tab.teams";
@@ -1606,6 +1645,30 @@ public static class LocKeys
     /// <summary>Absence list: an absence that holds for every team.</summary>
     public const string TeamsAbsenceAllTeams = "teams.absence.allteams";
 
+    /// <summary>Absence list: an absence that holds for this team only.</summary>
+    public const string TeamsAbsenceThisTeam = "teams.absence.thisteam";
+
+    /// <summary>Absence form: what a new absence applies to (arg: team name).</summary>
+    public const string TeamsAbsenceThisTeamOnly = "teams.absence.thisteamonly";
+
+    /// <summary>Absence: help on absences for every team, which belong to the own times.</summary>
+    public const string TeamsAbsenceScopeHint = "teams.absence.scopehint";
+
+    /// <summary>Absence: asks before one is deleted (arg: the dates).</summary>
+    public const string TeamsAbsenceDeleteAsk = "teams.absence.deleteask";
+
+    /// <summary>Absence list column: the dates.</summary>
+    public const string TeamsAbsenceColDates = "teams.absence.col.dates";
+
+    /// <summary>Absence list column: the hours.</summary>
+    public const string TeamsAbsenceColHours = "teams.absence.col.hours";
+
+    /// <summary>Absence list column: the level.</summary>
+    public const string TeamsAbsenceColLevel = "teams.absence.col.level";
+
+    /// <summary>Absence list column: which teams it applies to.</summary>
+    public const string TeamsAbsenceColFor = "teams.absence.col.for";
+
     /// <summary>Absence list: the end of the hours lies on the next day.</summary>
     public const string TeamsAbsenceNextDay = "teams.absence.nextday";
 
@@ -1635,15 +1698,6 @@ public static class LocKeys
 
     /// <summary>Config: Termine text size hint.</summary>
     public const string TeamsEventScaleHint = "teams.eventscale.hint";
-
-    /// <summary>Farm column: slot.</summary>
-    public const string TeamsFarmColSlot = "teams.farm.col.slot";
-
-    /// <summary>Farm column: source.</summary>
-    public const string TeamsFarmColSource = "teams.farm.col.source";
-
-    /// <summary>Farm column: how to get it (primary route).</summary>
-    public const string TeamsFarmColHow = "teams.farm.col.how";
 
     /// <summary>Farm: unknown source placeholder.</summary>
     public const string TeamsFarmUnknownSource = "teams.farm.unknownsource";
@@ -1938,12 +1992,6 @@ public static class LocKeys
     /// <summary>Farm: a member already has the piece — neutral wording, since it is not the player.</summary>
     public const string TeamsFarmAlreadyHas = "teams.farm.alreadyhas";
 
-    /// <summary>Farm: how many pieces are only waiting to be put on.</summary>
-    public const string TeamsFarmJustEquipCount = "teams.farm.justequip.count";
-
-    /// <summary>Farm: what the step colours mean.</summary>
-    public const string TeamsFarmLegend = "teams.farm.legend";
-
     /// <summary>Farm: the set's own requirement, for a member whose stock the plugin cannot see.</summary>
     public const string TeamsNeedsRequires = "teams.farm.requires";
 
@@ -2155,9 +2203,6 @@ public static class LocKeys
     /// <summary>Times: answer no.</summary>
     public const string TimesNo = "times.no";
 
-    /// <summary>Times: a candidate's counts ({0} yes, {1} maybe, {2} no).</summary>
-    public const string TimesCounts = "times.counts";
-
     /// <summary>Times: the best candidate.</summary>
     public const string TimesBest = "times.best";
 
@@ -2196,9 +2241,6 @@ public static class LocKeys
 
     /// <summary>Times: which plan holds for an open week ({0}).</summary>
     public const string TimesOpenWeek = "times.openweek";
-
-    /// <summary>Times: open on the website.</summary>
-    public const string TimesWebsite = "times.website";
 
     /// <summary>Times: a weekly candidate.</summary>
     public const string TimesWeekly = "times.weekly";
@@ -2239,6 +2281,12 @@ public static class LocKeys
     /// <summary>Times: not tonight, this team only.</summary>
     public const string TimesNotTonightTeam = "times.nottonight.team";
 
+    /// <summary>Times: heading over the "not tonight" buttons.</summary>
+    public const string TimesTonight = "times.tonight";
+
+    /// <summary>Times: help on what "not tonight" does.</summary>
+    public const string TimesTonightHint = "times.tonight.hint";
+
     /// <summary>Times: asks before "not tonight" goes out.</summary>
     public const string TimesNotTonightConfirm = "times.nottonight.confirm";
 
@@ -2251,11 +2299,35 @@ public static class LocKeys
     /// <summary>Times: no event this week or next.</summary>
     public const string TimesEveningNone = "times.evening.none";
 
-    /// <summary>Times: the core at the start ({0} can, {1} if needed, {2} open, {3} cannot, {4} size).</summary>
-    public const string TimesEveningCounts = "times.evening.counts";
+    /// <summary>Times: the core at the start of the next event (arg: the non-zero counts).</summary>
+    public const string TimesEveningCore = "times.evening.core";
 
-    /// <summary>Times: participants without times ({0} of {1}).</summary>
+    /// <summary>Times: one can at the start (arg: 1).</summary>
+    public const string TimesCanOne = "times.can.one";
+
+    /// <summary>Times: several can at the start (arg: count).</summary>
+    public const string TimesCanMany = "times.can.many";
+
+    /// <summary>Times: one or more can if needed (arg: count).</summary>
+    public const string TimesIfNeeded = "times.ifneeded";
+
+    /// <summary>Times: one or more whose week is still open (arg: count).</summary>
+    public const string TimesUnclear = "times.unclear";
+
+    /// <summary>Times: one cannot at the start (arg: 1).</summary>
+    public const string TimesCannotOne = "times.cannot.one";
+
+    /// <summary>Times: several cannot at the start (arg: count).</summary>
+    public const string TimesCannotMany = "times.cannot.many";
+
+    /// <summary>Times: one or more said nothing for the start (arg: count).</summary>
+    public const string TimesNoEntry = "times.noentry";
+
+    /// <summary>Times: members without times ({0} of {1}).</summary>
     public const string TimesMissing = "times.missing";
+
+    /// <summary>Times: no member has entered times yet.</summary>
+    public const string TimesMissingAll = "times.missing.all";
 
     /// <summary>Status menu: one item waits in the teams.</summary>
     public const string StatusOpenItemsOne = "status.openitems.one";
@@ -2454,6 +2526,12 @@ public static class LocKeys
 
     /// <summary>Hover text of "have" on a goal to learn.</summary>
     public const string TeamGoalHaveHint = "teams.teamgoals.answer.havehint";
+
+    /// <summary>Team goal table column: the progress of a character.</summary>
+    public const string TeamGoalColProgress = "teams.teamgoals.col.progress";
+
+    /// <summary>Team goal table column: the answers the reader may give.</summary>
+    public const string TeamGoalColActions = "teams.teamgoals.col.actions";
 
     /// <summary>The tab of the goals of the character's teams.</summary>
     public const string GoalsFromTeamsSection = "goals.fromteams";

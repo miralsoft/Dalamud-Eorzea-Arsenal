@@ -4,12 +4,28 @@ using Dalamud.Bindings.ImGui;
 using Dalamud.Interface;
 using EorzeaArsenal.Core;
 using EorzeaArsenal.Localization;
+using EorzeaArsenal.Model;
 
 namespace EorzeaArsenal.Plugin.UI.Pages;
 
-/// <summary>The absence tab: the form to add or change one, and the player's absences in this team.</summary>
+/// <summary>
+/// The absence tab: the form to add or change one, and the player's absences in this team. An absence made here
+/// holds for this team (<c>POST /teams/{id}/absences</c>); one for every team (<c>team_id</c> 0) belongs to the
+/// player's own times, is listed here as such and is changed there.
+/// </summary>
 public sealed partial class TeamsPage
 {
+    private const string AbsenceDeleteConfirm = "##deleteAbsence";
+
+    private int _absenceSort = -1;
+    private bool _absenceAscending = true;
+
+    // The absence whose deletion waits for its confirmation, its dates for the question, and the outcome of the
+    // last write, shown at the form rather than under the team header.
+    private long _absenceDeleteId;
+    private string _absenceDeleteText = string.Empty;
+    private volatile string? _absenceMessage;
+
     private void DrawAbsence(ArFrame ar)
     {
         var team = CurrentTeam();
@@ -21,9 +37,13 @@ public sealed partial class TeamsPage
 
         Ensure(_absenceSlot, team.Id.ToString(), ct => _teams.GetAbsencesAsync(team.Id, ct));
 
-        // Add / edit form.
+        // Add / edit form, and for which teams it holds.
         using (ar.Card(_editingAbsenceId != 0 ? T(LocKeys.TeamsAbsenceEditing) : T(LocKeys.TeamsAbsenceNew)))
         {
+            ImGui.AlignTextToFramePadding();
+            ar.Caption(_localizer.Get(LocKeys.TeamsAbsenceThisTeamOnly, team.Name ?? $"#{team.Id}"));
+            ImGui.SameLine();
+            ar.HelpMarker(T(LocKeys.TeamsAbsenceScopeHint));
             DrawAbsenceForm(ar, team.Id);
         }
 
@@ -49,79 +69,125 @@ public sealed partial class TeamsPage
         }
 
         ar.Heading(T(LocKeys.TeamsAbsenceCurrent));
+        DrawAbsenceTable(ar, team.Id, absences);
+    }
 
-        // The main window's content scrolls; the list draws no scroll region of its own.
-        foreach (var absence in absences.OrderBy(a => a.FromDate, StringComparer.Ordinal))
+    /// <summary>
+    /// The player's absences as a table: the dates, the hours, the level, which teams it holds for, the note
+    /// beside the dates, and "Bearbeiten" / "Löschen" as buttons (deleting asks first). One for every team has no
+    /// buttons here: changing it here would turn it into one for this team alone.
+    /// </summary>
+    private void DrawAbsenceTable(ArFrame ar, long teamId, List<Absence> absences)
+    {
+        TableColumn[] columns =
+        [
+            new(T(LocKeys.TeamsAbsenceColDates), 1.5f) { Sortable = false },
+            new(T(LocKeys.TeamsAbsenceColHours), 1f) { Sortable = false },
+            new(T(LocKeys.TeamsAbsenceColLevel), 0.8f) { Sortable = false },
+            new(T(LocKeys.TeamsAbsenceColFor), 0.9f) { Sortable = false },
+            new(T(LocKeys.TeamsAbsenceNote), 1.4f) { Sortable = false },
+            new(string.Empty, 0.8f) { Sortable = false },
+            new(string.Empty, 0.7f) { Sortable = false },
+        ];
+
+        Absence? edit = null;
+        Absence? delete = null;
+        using (var table = ar.Table("##absences", columns, ref _absenceSort, ref _absenceAscending))
         {
-            ImGui.PushID($"abs_{absence.Id}");
-            ImGui.AlignTextToFramePadding();
-            ImGui.TextUnformatted(absence.FromDate == absence.ToDate
-                ? LocalDate(absence.FromDate)
-                : $"{LocalDate(absence.FromDate)}  →  {LocalDate(absence.ToDate)}");
-            if (!string.IsNullOrEmpty(absence.FromTime) && !string.IsNullOrEmpty(absence.ToTime))
+            // The main window's content scrolls; the list draws no scroll region of its own.
+            foreach (var absence in absences.OrderBy(a => a.FromDate, StringComparer.Ordinal))
             {
-                ImGui.SameLine();
-                ImGui.TextUnformatted(AbsenceRules.RunsPastMidnight(absence.FromTime, absence.ToTime)
-                    ? $"{absence.FromTime}-{absence.ToTime} ({T(LocKeys.TeamsAbsenceNextDay)})"
-                    : $"{absence.FromTime}-{absence.ToTime}");
-            }
+                table.Row();
+                table.Cell(AbsenceDates(absence));
+                table.Cell(AbsenceHours(absence));
 
-            // An older server sends no level, and every absence there is "not there", which needs no label.
-            if (absence.Level is { } level && !AbsenceRules.CountsAsAway(level))
-            {
-                ImGui.SameLine();
-                ar.Badge(LevelLabel(level), BadgeState.Neutral, compact: true);
-            }
-
-            if (absence.TeamId == 0)
-            {
-                ImGui.SameLine();
-                ar.Badge(T(LocKeys.TeamsAbsenceAllTeams), BadgeState.Neutral, compact: true);
-            }
-
-            if (!string.IsNullOrEmpty(absence.Note))
-            {
-                ImGui.SameLine();
-                ar.Caption($"({absence.Note})");
-            }
-
-            // One for every team belongs to the player's own times, not to this team: editing it here
-            // would turn it into an absence for this team alone. It is managed under the times instead.
-            if (absence.TeamId != 0)
-            {
-                ImGui.SameLine();
-                if (ar.Button(T(LocKeys.TeamsAbsenceEdit), ButtonKind.Text))
+                // An older server sends no level, and every absence there is "not there".
+                table.Cell(LevelLabel(absence.Level ?? AbsenceRules.LevelAway));
+                var forAll = absence.TeamId == 0;
+                table.Cell(T(forAll ? LocKeys.TeamsAbsenceAllTeams : LocKeys.TeamsAbsenceThisTeam), forAll ? ar.Style.TextMuted : null);
+                table.CellMuted(absence.Note ?? string.Empty);
+                if (forAll)
                 {
-                    _editingAbsenceId = absence.Id;
-                    _absFrom = absence.FromDate ?? _absFrom;
-                    _absTo = absence.ToDate ?? _absTo;
-                    _absNote = absence.Note ?? string.Empty;
-                    _absWholeDay = string.IsNullOrEmpty(absence.FromTime) || string.IsNullOrEmpty(absence.ToTime);
-                    _absFromTime = absence.FromTime ?? _absFromTime;
-                    _absToTime = absence.ToTime ?? _absToTime;
-                    _absLevel = absence.Level ?? AbsenceRules.LevelAway;
-                    _absenceError = null;
+                    table.Cell(string.Empty);
+                    table.Cell(string.Empty);
+                    continue;
                 }
 
-                ImGui.SameLine();
-                if (ar.Button(T(LocKeys.TeamsAbsenceDelete), ButtonKind.Text))
+                if (table.CellButton(T(LocKeys.TeamsAbsenceEdit)))
                 {
-                    DeleteAbsence(team.Id, absence.Id);
+                    edit = absence;
+                }
+
+                if (table.CellButton(T(LocKeys.TeamsAbsenceDelete)))
+                {
+                    delete = absence;
                 }
             }
-
-            ImGui.PopID();
         }
+
+        if (edit is not null)
+        {
+            StartEditing(edit);
+        }
+
+        if (delete is not null)
+        {
+            _absenceDeleteId = delete.Id;
+            _absenceDeleteText = AbsenceDates(delete);
+            ar.OpenConfirm(AbsenceDeleteConfirm);
+        }
+
+        if (ar.ConfirmDialog(AbsenceDeleteConfirm, T(LocKeys.TeamsAbsenceDelete), _localizer.Get(LocKeys.TeamsAbsenceDeleteAsk, _absenceDeleteText), T(LocKeys.TeamsAbsenceDelete), destructive: true) == ConfirmResult.Confirmed
+            && _absenceDeleteId != 0)
+        {
+            DeleteAbsence(teamId, _absenceDeleteId);
+            _absenceDeleteId = 0;
+        }
+    }
+
+    /// <summary>An absence's dates, "30.12.2026 - 02.01.2027" or the one day.</summary>
+    private string AbsenceDates(Absence absence) =>
+        absence.FromDate == absence.ToDate ? LocalDate(absence.FromDate) : $"{LocalDate(absence.FromDate)} - {LocalDate(absence.ToDate)}";
+
+    /// <summary>An absence's hours, "Ganzer Tag" without any; an end on the next day says so.</summary>
+    private string AbsenceHours(Absence absence)
+    {
+        if (string.IsNullOrEmpty(absence.FromTime) || string.IsNullOrEmpty(absence.ToTime))
+        {
+            return T(LocKeys.TeamsAbsenceWholeDay);
+        }
+
+        return AbsenceRules.RunsPastMidnight(absence.FromTime, absence.ToTime)
+            ? $"{absence.FromTime}-{absence.ToTime} ({T(LocKeys.TeamsAbsenceNextDay)})"
+            : $"{absence.FromTime}-{absence.ToTime}";
+    }
+
+    /// <summary>Puts an absence of this team into the form to be changed.</summary>
+    private void StartEditing(Absence absence)
+    {
+        _editingAbsenceId = absence.Id;
+        _absFrom = absence.FromDate ?? _absFrom;
+        _absTo = absence.ToDate ?? _absTo;
+        _absNote = absence.Note ?? string.Empty;
+        _absWholeDay = string.IsNullOrEmpty(absence.FromTime) || string.IsNullOrEmpty(absence.ToTime);
+        _absFromTime = absence.FromTime ?? _absFromTime;
+        _absToTime = absence.ToTime ?? _absToTime;
+        _absLevel = absence.Level ?? AbsenceRules.LevelAway;
+        _absenceError = null;
+        _absenceMessage = null;
     }
 
     private void DrawAbsenceForm(ArFrame ar, long teamId)
     {
+        // The note beside the dates, as wide as a date field or wider, rather than a narrow field of its own below.
         using (var grid = ar.Grid("##absDates", 200f))
         {
             grid.Cell();
             DateField(ar, T(LocKeys.TeamsAbsenceFrom) + "##absFrom", ref _absFrom);
             grid.Cell();
             DateField(ar, T(LocKeys.TeamsAbsenceTo) + "##absTo", ref _absTo);
+            grid.Cell();
+            ar.TextField(T(LocKeys.TeamsAbsenceNote), ref _absNote, AbsenceRules.MaxNote);
         }
 
         // Hours and levels arrived with server 1.5; before it the form is the one of Phase D.
@@ -137,21 +203,17 @@ public sealed partial class TeamsPage
                 HalfHourCombo(ar, T(LocKeys.TeamsAbsenceTo) + "##hhto", ref _absToTime, asEnd: true);
             }
 
+            ImGui.AlignTextToFramePadding();
             ar.Caption(T(LocKeys.TeamsAbsenceLevel));
+            ImGui.SameLine();
+            ar.HelpMarker(T(LocKeys.TeamsAbsenceLevelHint));
             var levels = AbsenceRules.Levels;
             var levelIndex = Math.Max(0, IndexOf(levels, _absLevel));
             if (ar.RadioGroup("##absLevel", ref levelIndex, [.. levels.Select(LevelLabel)], horizontal: true))
             {
                 _absLevel = levels[levelIndex];
             }
-
-            ar.Caption(T(LocKeys.TeamsAbsenceLevelHint));
         }
-
-        // Pushed rather than set for the next item: the label above the field is an item of its own.
-        ImGui.PushItemWidth(ar.Px(280f));
-        ar.TextField(T(LocKeys.TeamsAbsenceNote), ref _absNote, AbsenceRules.MaxNote);
-        ImGui.PopItemWidth();
 
         if (ar.Button(_editingAbsenceId != 0 ? T(LocKeys.TeamsAbsenceUpdate) : T(LocKeys.TeamsAbsenceAdd)))
         {
@@ -165,6 +227,14 @@ public sealed partial class TeamsPage
             {
                 ResetAbsenceForm();
             }
+        }
+
+        // What the last write answered, beside the button that sent it.
+        if (_absenceMessage is { } message)
+        {
+            ImGui.SameLine();
+            ImGui.AlignTextToFramePadding();
+            ar.Caption(message);
         }
 
         if (_absenceError is { } inputError)
@@ -249,7 +319,7 @@ public sealed partial class TeamsPage
         }
 
         _absenceError = null;
-        _actionMessage = T(LocKeys.TeamsWorking);
+        _absenceMessage = T(LocKeys.TeamsWorking);
         var oldId = _editingAbsenceId;
         var req = AbsenceRules.BuildRequest(_absFrom, _absTo, fromTime, toTime, level, _absNote, AbsenceTimesOffered);
         _ = Task.Run(async () =>
@@ -259,7 +329,7 @@ public sealed partial class TeamsPage
                 var res = await _teams.CreateAbsenceAsync(teamId, req, CancellationToken.None).ConfigureAwait(false);
                 if (!res.IsSuccess)
                 {
-                    _actionMessage = Describe(res.Error);
+                    _absenceMessage = Describe(res.Error);
                     return;
                 }
 
@@ -269,27 +339,27 @@ public sealed partial class TeamsPage
                     await _teams.DeleteAbsenceAsync(teamId, oldId, CancellationToken.None).ConfigureAwait(false);
                 }
 
-                _actionMessage = T(LocKeys.TeamsSaved);
+                _absenceMessage = T(LocKeys.TeamsSaved);
                 ResetAbsenceForm();
                 _absenceSlot.Reset();
             }
             catch (Exception ex)
             {
                 _log.Error($"Absence submit failed: {ex.GetType().Name}.");
-                _actionMessage = T(LocKeys.TeamsErrorGeneric);
+                _absenceMessage = T(LocKeys.TeamsErrorGeneric);
             }
         });
     }
 
     private void DeleteAbsence(long teamId, long absenceId)
     {
-        _actionMessage = T(LocKeys.TeamsWorking);
+        _absenceMessage = T(LocKeys.TeamsWorking);
         _ = Task.Run(async () =>
         {
             try
             {
                 var res = await _teams.DeleteAbsenceAsync(teamId, absenceId, CancellationToken.None).ConfigureAwait(false);
-                _actionMessage = res.IsSuccess ? T(LocKeys.TeamsSaved) : Describe(res.Error);
+                _absenceMessage = res.IsSuccess ? T(LocKeys.TeamsSaved) : Describe(res.Error);
                 if (res.IsSuccess)
                 {
                     _absenceSlot.Reset();
@@ -298,7 +368,7 @@ public sealed partial class TeamsPage
             catch (Exception ex)
             {
                 _log.Error($"Absence delete failed: {ex.GetType().Name}.");
-                _actionMessage = T(LocKeys.TeamsErrorGeneric);
+                _absenceMessage = T(LocKeys.TeamsErrorGeneric);
             }
         });
     }

@@ -45,7 +45,6 @@ public sealed partial class TeamsPage
             return;
         }
 
-        DrawInvite(ar, team);
         DrawNextOpen(ar, team, lineup.NextOpen);
         ar.Gap();
         DrawRoles(ar, lineup.Roles);
@@ -53,6 +52,10 @@ public sealed partial class TeamsPage
         DrawAllows(ar, lineup.Allow);
         ar.Divider();
         DrawLineupCharacters(ar, lineup.Characters);
+
+        // Rarely needed, so below the table and quiet, not the big first button of the tab (2.0 review).
+        ar.Gap();
+        DrawInvite(ar, team);
     }
 
     /// <summary>
@@ -86,7 +89,6 @@ public sealed partial class TeamsPage
                 _inviteError = null;
             }
 
-            ar.Gap();
             return;
         }
 
@@ -142,8 +144,6 @@ public sealed partial class TeamsPage
                 Error(ar, error);
             }
         }
-
-        ar.Gap();
     }
 
     private void CreateInvite(long teamId)
@@ -189,7 +189,11 @@ public sealed partial class TeamsPage
         _inviteDays = InviteRequest.DefaultDays;
     }
 
-    /// <summary>The first date in the next 60 days that leaves a position open, with what it leaves open.</summary>
+    /// <summary>
+    /// The first date in the next 60 days that leaves a position open, as a card that holds the date and what it
+    /// leaves open together: as a badge with a cross the date looked like something to close, and the open
+    /// positions below it had no visible relation to it (2.0 review).
+    /// </summary>
     private void DrawNextOpen(ArFrame ar, TeamSummary team, OpenDate? next)
     {
         if (next is null)
@@ -198,17 +202,21 @@ public sealed partial class TeamsPage
             return;
         }
 
-        ar.Badge(_localizer.Get(LocKeys.TeamsLineupNextOpen, next.Title ?? string.Empty, LocalDate(next.Date), next.Time ?? string.Empty), BadgeState.Miss);
-        ImGui.SameLine();
-        if (ar.Button($"{T(LocKeys.TeamsOpenWeb)}##nextopen", ButtonKind.Text) && next.Date is { } date)
+        using (ar.Card(T(LocKeys.TeamsLineupNextOpenTitle)))
         {
-            OpenApp($"/teams/{team.Id}/termine?event={next.EventId}&date={date}");
-        }
+            ImGui.AlignTextToFramePadding();
+            ar.IconLabel(_localizer.Get(LocKeys.TeamsLineupNextOpenWhen, next.Title ?? string.Empty, LocalDate(next.Date), next.Time ?? string.Empty), FontAwesomeIcon.CalendarDay, color: ar.Style.Wait.Text);
+            ImGui.SameLine();
+            if (ar.Button($"{T(LocKeys.TeamsOpenWeb)}##nextopen", ButtonKind.Text) && next.Date is { } date)
+            {
+                OpenApp($"/teams/{team.Id}/termine?event={next.EventId}&date={date}");
+            }
 
-        using var indent = ImRaii.PushIndent();
-        foreach (var entry in next.Open ?? [])
-        {
-            DrawCoverageEntry(ar, entry);
+            using var indent = ImRaii.PushIndent();
+            foreach (var entry in next.Open ?? [])
+            {
+                DrawCoverageEntry(ar, entry);
+            }
         }
     }
 
@@ -228,16 +236,22 @@ public sealed partial class TeamsPage
                 roles.Dps?.Count ?? 0, Math.Max(0, roles.Dps?.Target ?? 0));
         }
 
-        // Three columns by position: the role, the core, the detail.
+        // Three columns by position: the role with its icon, the core, the detail.
         var left = ImGui.GetCursorPosX();
-        var roleWidth = new[] { LocKeys.TeamsRoleTank, LocKeys.TeamsRoleHealer, LocKeys.TeamsRoleDps }.Max(k => ImGui.CalcTextSize(T(k)).X) + ar.Px(ar.Style.SpaceUnit * 4f);
+        var roleWidth = new[] { LocKeys.TeamsRoleTank, LocKeys.TeamsRoleHealer, LocKeys.TeamsRoleDps }.Max(k => ImGui.CalcTextSize(T(k)).X)
+            + ImGui.GetTextLineHeight() + ar.Px(ar.Style.SpaceUnit * 6f);
         var coreWidth = ImGui.CalcTextSize(_localizer.Get(LocKeys.TeamsLineupCoreOfTarget, 88, 88)).X + ar.Px(ar.Style.SpaceUnit * 12f);
-        DrawRoleRow(ar, LocKeys.TeamsRoleTank, roles.Tank, left, roleWidth, coreWidth);
-        DrawRoleRow(ar, LocKeys.TeamsRoleHealer, roles.Healer, left, roleWidth, coreWidth);
-        DrawRoleRow(ar, LocKeys.TeamsRoleDps, roles.Dps, left, roleWidth, coreWidth);
+        DrawRoleRow(ar, LocKeys.TeamsRoleTank, FontAwesomeIcon.ShieldAlt, TankColor, roles.Tank, left, roleWidth, coreWidth);
+        DrawRoleRow(ar, LocKeys.TeamsRoleHealer, FontAwesomeIcon.Plus, HealerColor, roles.Healer, left, roleWidth, coreWidth);
+        DrawRoleRow(ar, LocKeys.TeamsRoleDps, FontAwesomeIcon.Khanda, DpsColor, roles.Dps, left, roleWidth, coreWidth);
     }
 
-    private void DrawRoleRow(ArFrame ar, string roleKey, LineupRole? role, float left, float roleWidth, float coreWidth)
+    // The role colours and symbols of the library's role slots right above, so a row and its slots match.
+    private const uint TankColor = 0xFFC9783Bu;
+    private const uint HealerColor = 0xFF3B9A4Au;
+    private const uint DpsColor = 0xFF3C3CB5u;
+
+    private void DrawRoleRow(ArFrame ar, string roleKey, FontAwesomeIcon icon, uint color, LineupRole? role, float left, float roleWidth, float coreWidth)
     {
         if (role is null)
         {
@@ -248,6 +262,8 @@ public sealed partial class TeamsPage
         // no target and there is nothing to measure against.
         var state = role.Target <= 0 ? BadgeState.Neutral : role.Missing > 0 ? BadgeState.Wait : BadgeState.Ok;
 
+        ar.IconLabel(string.Empty, icon, color: color);
+        ImGui.SameLine(0f, 0f);
         ImGui.AlignTextToFramePadding();
         ImGui.TextUnformatted(T(roleKey));
 
@@ -256,29 +272,52 @@ public sealed partial class TeamsPage
             ? _localizer.Get(LocKeys.TeamsLineupCoreOfTarget, role.Count, role.Target)
             : _localizer.Get(LocKeys.TeamsLineupCoreNoTarget, role.Count), state, compact: true);
 
-        var parts = new List<string>(3);
+        var detail = false;
+        void Next()
+        {
+            ImGui.SameLine(detail ? 0f : left + roleWidth + coreWidth, detail ? ar.Px(ar.Style.SpaceUnit * 4f) : -1f);
+            detail = true;
+        }
+
         if (role.Jobs is { Count: > 0 } jobs)
         {
-            parts.Add(_localizer.Get(LocKeys.TeamsLineupJobs, string.Join(", ", jobs)));
+            Next();
+            JobList(ar, jobs, LocKeys.TeamsLineupJobsLabel, LocKeys.TeamsLineupJobs);
         }
 
         if (role.Positions is { Count: > 0 } positions)
         {
-            parts.Add(_localizer.Get(LocKeys.TeamsLineupPositions, string.Join(", ", positions.Select(p => $"{p.Position} {p.Job}"))));
+            Next();
+            ImGui.AlignTextToFramePadding();
+            ImGui.TextUnformatted(_localizer.Get(LocKeys.TeamsLineupPositions, string.Join(", ", positions.Select(p => $"{p.Position} {p.Job}"))));
         }
 
         // "Missing from the core", never just "missing": a substitute may play the very job named here,
         // and the same job listed as missing directly above a character who plays it reads as a fault.
         if (role.NotPresent is { Count: > 0 } absent)
         {
-            parts.Add(_localizer.Get(LocKeys.TeamsLineupNotPresent, string.Join(", ", absent)));
+            Next();
+            JobList(ar, absent, LocKeys.TeamsLineupNotPresentLabel, LocKeys.TeamsLineupNotPresent);
+        }
+    }
+
+    /// <summary>
+    /// A list of jobs after its label: as icons where the library knows every code (their names on hover), as
+    /// the codes in words otherwise. Long lists of abbreviations were hard to read (2.0 review).
+    /// </summary>
+    private void JobList(ArFrame ar, List<string> codes, string labelKey, string textKey)
+    {
+        var ids = codes.Select(JobId).ToList();
+        ImGui.AlignTextToFramePadding();
+        if (ids.Exists(id => id is null))
+        {
+            ImGui.TextUnformatted(_localizer.Get(textKey, string.Join(", ", codes)));
+            return;
         }
 
-        if (parts.Count > 0)
-        {
-            ImGui.SameLine(left + roleWidth + coreWidth);
-            ar.Paragraph(string.Join(" · ", parts));
-        }
+        ar.Caption(T(labelKey));
+        ImGui.SameLine();
+        ar.JobIcons([.. ids.Select(id => id!.Value)], 20f);
     }
 
     /// <summary>Head counts on one line; the ones that are zero and say nothing are left out.</summary>
@@ -342,15 +381,21 @@ public sealed partial class TeamsPage
             return;
         }
 
-        // In the server's order: no header sorts.
-        TableColumn[] columns =
-        [
+        // In the server's order: no header sorts. The position column only where somebody holds one: empty
+        // for everyone it was a column of nothing (2.0 review).
+        var positions = characters.Exists(c => !string.IsNullOrWhiteSpace(c.Position));
+        var columns = new List<TableColumn>(5)
+        {
             new(T(LocKeys.TeamsLineupColName), 1.4f) { Sortable = false },
             new(T(LocKeys.TeamsLineupColMember), 1.2f) { Sortable = false },
-            new(T(LocKeys.TeamsLineupColPosition), 0.8f) { Sortable = false },
-            new(T(LocKeys.TeamsLineupColJobs), 1.4f) { Sortable = false },
-            new(T(LocKeys.TeamsLineupColStatus), 1.4f) { Sortable = false },
-        ];
+        };
+        if (positions)
+        {
+            columns.Add(new(T(LocKeys.TeamsLineupColPosition), 0.8f) { Sortable = false });
+        }
+
+        columns.Add(new(T(LocKeys.TeamsLineupColJobs), 1.4f) { Sortable = false });
+        columns.Add(new(T(LocKeys.TeamsLineupColStatus), 1.4f) { Sortable = false });
         using var table = ar.Table("##lineupchars", columns, ref _lineupSort, ref _lineupAscending);
         foreach (var c in characters)
         {
@@ -361,7 +406,11 @@ public sealed partial class TeamsPage
                 ? $"{c.Name} ({T(LocKeys.TeamsLineupPlaceholder)})"
                 : c.Name ?? string.Empty);
             table.Cell(c.Member ?? string.Empty);
-            table.Cell(c.Position ?? string.Empty);
+            if (positions)
+            {
+                table.Cell(c.Position ?? string.Empty);
+            }
+
             DrawJobsCell(ar, table, c.Jobs);
             table.Cell(CharacterStatus(c));
         }

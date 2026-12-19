@@ -229,22 +229,6 @@ public sealed class LineupTextTests
         Assert.Equal("2 Tanks", LineupText.MissingList(new RoleCounts { Tank = 2 }, De));
     }
 
-    [Fact]
-    public void TheWrittenOutFormNamesEveryRoleWithATarget()
-    {
-        var detail = LineupText.MissingDetail(Summary((1, 2, 3), (1, 0, 2)), De);
-
-        Assert.Equal("Tank: 1 von 1 fehlt · Heiler: besetzt · DPS: 2 von 3 fehlen", detail);
-    }
-
-    [Fact]
-    public void ARoleWithoutATargetIsNotMentioned()
-    {
-        var detail = LineupText.MissingDetail(Summary((0, 2, 4), (0, 1, 0)), De);
-
-        Assert.Equal("Heiler: 1 von 2 fehlt · DPS: besetzt", detail);
-    }
-
     /// <summary>The contract: show nothing when every missing count is 0.</summary>
     [Fact]
     public void ATeamThatLacksNothingSaysNothing()
@@ -252,7 +236,7 @@ public sealed class LineupTextTests
         var full = Summary((2, 2, 4), (0, 0, 0));
 
         Assert.Equal("Full Team", LineupText.TeamLabel("Full Team", full, De));
-        Assert.Null(LineupText.MissingDetail(full, De));
+        Assert.Null(LineupText.MissingList(full.Missing, De));
     }
 
     /// <summary>
@@ -263,7 +247,6 @@ public sealed class LineupTextTests
     public void NoSummaryIsNotAFullTeam()
     {
         Assert.Equal("Old Server", LineupText.TeamLabel("Old Server", null, De));
-        Assert.Null(LineupText.MissingDetail(null, De));
         Assert.Null(LineupText.MissingList(null, De));
     }
 }

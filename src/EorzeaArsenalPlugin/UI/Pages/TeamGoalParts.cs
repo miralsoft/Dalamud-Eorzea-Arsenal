@@ -54,13 +54,23 @@ internal sealed class TeamGoalParts : IDisposable
     /// <param name="participant">The character or placeholder.</param>
     public void DrawState(ArFrame ar, TeamGoalParticipant participant)
     {
-        var (text, tone) = TeamGoalText.State(participant, _localizer);
-        ar.Badge(text, tone switch { GoalHintTone.Good => BadgeState.Ok, GoalHintTone.Missing => BadgeState.Wait, _ => BadgeState.Neutral }, compact: true);
-        if (TeamGoalText.MarkedBy(participant, _localizer) is { } by)
+        var (text, state, by) = StateOf(participant);
+        ar.Badge(text, state, compact: true);
+        if (by is not null)
         {
             ImGui.SameLine();
             ar.Caption($"({by})");
         }
+    }
+
+    /// <summary>The state of a character as the marker shows it, and who gave the answer, for a table cell.</summary>
+    /// <param name="participant">The character or placeholder.</param>
+    /// <returns>The marker's text and state, and "gesetzt von ..." or <see langword="null"/>.</returns>
+    public (string Text, BadgeState State, string? By) StateOf(TeamGoalParticipant participant)
+    {
+        var (text, tone) = TeamGoalText.State(participant, _localizer);
+        var state = tone switch { GoalHintTone.Good => BadgeState.Ok, GoalHintTone.Missing => BadgeState.Wait, _ => BadgeState.Neutral };
+        return (text, state, TeamGoalText.MarkedBy(participant, _localizer));
     }
 
     /// <summary>A lock for numbers the player keeps to themselves, with the reason on hover: never a 0.</summary>
@@ -125,7 +135,7 @@ internal sealed class TeamGoalParts : IDisposable
         }
     }
 
-    /// <summary>The answer buttons on the same line, as <see cref="TeamGoalRules.Answers"/> allows them.</summary>
+    /// <summary>The answer buttons on one line, as <see cref="TeamGoalRules.Answers"/> allows them.</summary>
     /// <param name="ar">The frame scope.</param>
     /// <param name="teamId">The team.</param>
     /// <param name="goal">The goal of the team.</param>
@@ -133,7 +143,15 @@ internal sealed class TeamGoalParts : IDisposable
     /// <param name="mayAnswer">Whether the reader may answer for them.</param>
     /// <param name="itemName">The item's name, for a message.</param>
     /// <param name="answered">Called with the team's goals after an answer went through, or with <see langword="null"/> when they are to be read again (409, 403).</param>
-    public void DrawAnswers(ArFrame ar, long teamId, TeamGoal goal, TeamGoalParticipant participant, bool mayAnswer, string itemName, Action<TeamGoalBoard?> answered)
+    /// <param name="sameLine">
+    /// Whether the first button continues the line before it (the goals page) or starts where the cursor is (a
+    /// table cell of its own).
+    /// </param>
+    /// <remarks>
+    /// Every answer is the same kind of button, so a column of them reads as one column (2.0 review: "Habe ich
+    /// schon" filled and "Kein Interesse" as a bare link did not line up).
+    /// </remarks>
+    public void DrawAnswers(ArFrame ar, long teamId, TeamGoal goal, TeamGoalParticipant participant, bool mayAnswer, string itemName, Action<TeamGoalBoard?> answered, bool sameLine = true)
     {
         var answers = TeamGoalRules.Answers(goal, participant, mayAnswer);
         if (answers.Count == 0)
@@ -142,14 +160,21 @@ internal sealed class TeamGoalParts : IDisposable
         }
 
         ImGui.PushID(string.Create(CultureInfo.InvariantCulture, $"{teamId}|{goal.Id}|{participant.CharacterId}|{participant.RosterEntryId}"));
+        var first = true;
         foreach (var answer in answers)
         {
-            ImGui.SameLine();
-            var (key, kind) = answer switch
+            if (sameLine || !first)
             {
-                TeamGoalAnswer.Have => (LocKeys.TeamGoalAnswerHave, ButtonKind.Tonal),
-                TeamGoalAnswer.NoInterest => (LocKeys.TeamGoalAnswerNoInterest, ButtonKind.Text),
-                _ => (LocKeys.TeamGoalAnswerTakeBack, ButtonKind.Text),
+                ImGui.SameLine();
+            }
+
+            first = false;
+            const ButtonKind kind = ButtonKind.Tonal;
+            var key = answer switch
+            {
+                TeamGoalAnswer.Have => LocKeys.TeamGoalAnswerHave,
+                TeamGoalAnswer.NoInterest => LocKeys.TeamGoalAnswerNoInterest,
+                _ => LocKeys.TeamGoalAnswerTakeBack,
             };
             var label = $"{_localizer.Get(key)}##{answer}";
             var asksTwice = TeamGoalRules.AsksTwice(goal, answer);
