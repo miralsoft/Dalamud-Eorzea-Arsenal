@@ -114,27 +114,6 @@ public sealed class BisTooltip
         _goalMark = goalMark;
     }
 
-    /// <summary>
-    /// The 1.x signature, without the host, kept only so the plugin builds until its wiring passes the host
-    /// (step 3 of the 2.0 migration). Without a host the overlay draws nothing; the lines for the game's own
-    /// tooltip work as before. Remove it with that wiring.
-    /// </summary>
-    /// <param name="config">Live config (holds the on/off toggle).</param>
-    /// <param name="localizer">UI string resolver.</param>
-    /// <param name="gameGui">Provides the hovered item id and addon bounds.</param>
-    /// <param name="bis">The shared BiS cache/lookup.</param>
-    /// <param name="gearSource">Provides the current gearset index, item names and ownership.</param>
-    /// <param name="obtain">Chain-complete "how to get it" sourcing for a not-owned target.</param>
-    /// <param name="world">Game actions (owned counts, map) for the sourcing renderer.</param>
-    /// <param name="holdings">Server-side owned counts (retainers included) for the sourcing renderer.</param>
-    /// <param name="log">Diagnostics sink.</param>
-    /// <param name="goalHints">The goal lines for an item (server 1.5).</param>
-    /// <param name="goalMark">Whether a BiS target is a goal, and of which teams.</param>
-    public BisTooltip(PluginConfig config, Localizer localizer, IGameGui gameGui, BisService bis, GameGearSource gearSource, ObtainService obtain, IWorldActions world, HoldingsService holdings, ILog log, Func<long, IReadOnlyList<GoalHintLine>> goalHints, Func<long, string?> goalMark)
-        : this(null!, config, localizer, gameGui, bis, gearSource, obtain, world, holdings, log, goalHints, goalMark)
-    {
-    }
-
     /// <summary>The heading of the goals block, the same in the window and in the game's tooltip.</summary>
     public string GoalsHeader => T(LocKeys.GoalTooltipHeader);
 
@@ -236,7 +215,6 @@ public sealed class BisTooltip
 
     private void DrawInternal()
     {
-        // No host yet (the 1.x signature): nothing to draw the theme with.
         if (_ui is not { } ui || !_config.Enabled || _config.BisPlacement == BisTooltipPlacement.Tooltip)
         {
             return;

@@ -138,8 +138,8 @@ public sealed class Plugin : IDalamudPlugin
     private readonly TeamsWindow _teamsWindow;
     private readonly CalendarWindow _calendarWindow;
     private readonly ImageWindow _imageWindow;
-    private readonly BisWindow _bisWindow;
-    private readonly AdvisorWindow _advisorWindow;
+    private readonly BisPage _bisPage;
+    private readonly AdvisorPage _advisorPage;
     private readonly RelicService _relicService;
     private readonly RelicPage _relicPage;
     private readonly GoalsService _goalsService;
@@ -157,7 +157,7 @@ public sealed class Plugin : IDalamudPlugin
     /// <summary>The developer window. Only exists in a build that defined the symbol.</summary>
     private readonly DevWindow _devWindow;
 #endif
-    private readonly PreviewWindow _previewWindow;
+    private readonly PreviewPage _previewPage;
     private readonly ReviewPage _reviewPage;
     private readonly ReviewService _review;
     private readonly KeyScopeService _keyScopes;
@@ -473,8 +473,8 @@ public sealed class Plugin : IDalamudPlugin
             () => _currentCidHash, _gearSource.GetItemName, Chat, _goalQuantityWindow, OnGoalsChanged, () => _features.Has(FeatureNames.UnlockKinds),
             () => _features.Has(FeatureNames.TeamGoals), IsCurrency, _log);
 
-        _bisWindow = new BisWindow(_config, _store, _localizer, _bisService, _gearSource, textureProvider, _obtainService, _worldActions, _holdingsService, _advisorService, ServerCharacterId, Save, LinkItemInChat, () => _jobTable.Current, OpenExternalLink, _goalActions);
-        _advisorWindow = new AdvisorWindow(_config, _store, _localizer, _bisService, _advisorService, _trackedItems, _holdingsService, _obtainService, _gearSource, _worldActions, textureProvider, ServerCharacterId, LinkItemInChat, _goalActions);
+        _bisPage = new BisPage(_config, _store, _localizer, _bisService, _gearSource, _obtainService, _worldActions, _holdingsService, _advisorService, ServerCharacterId, Save, LinkItemInChat, () => _jobTable.Current, OpenExternalLink, _goalActions);
+        _advisorPage = new AdvisorPage(_config, _store, _localizer, _bisService, _advisorService, _trackedItems, _holdingsService, _obtainService, _gearSource, _worldActions, ServerCharacterId, LinkItemInChat, _goalActions);
 #if EORZEA_ARSENAL_DEVTOOLS
         // Named once, used twice: each probe is a button, and "Everything" is all of them in order. A
         // second list of the same reports for the copy is how the two drift apart.
@@ -502,7 +502,7 @@ public sealed class Plugin : IDalamudPlugin
                 ProtocolConstants.PluginVersion,
                 [.. probes.Select(p => p.Run())]));
 #endif
-        _previewWindow = new PreviewWindow(_gearSource, _localizer, _log);
+        _previewPage = new PreviewPage(_gearSource, _localizer, _log);
         _imageWindow = new ImageWindow(_ui, _teamsService, textureProvider, _localizer, _log);
         _reportWindow = new ReportWindow(_ui, _store, _localizer, api, _log, DescribeClient);
         _overviewPage = new OverviewPage(_config, _store, _localizer, _sync, _gearsetMapping, _inventorySync, _weeklySync, new OverviewActions
@@ -536,7 +536,7 @@ public sealed class Plugin : IDalamudPlugin
             () => _collectionSync.FullSyncedWithin(CollectionFullPause),
             AchievementsNeedWindow,
             () => _features.RefreshAsync(_shutdown.Token));
-        _bisTooltip = new BisTooltip(_config, _localizer, gameGui, _bisService, _gearSource, _obtainService, _worldActions, _holdingsService, _log,
+        _bisTooltip = new BisTooltip(_ui, _config, _localizer, gameGui, _bisService, _gearSource, _obtainService, _worldActions, _holdingsService, _log,
             itemId => GoalsOffered() ? GoalHints.For(_goalsService.Mine, itemId, _localizer) : [], _goalActions.MarkFor);
         _gameTooltipBis = new GameTooltipBis(addonLifecycle, _config, _bisTooltip, _log);
         _consentWindow = new ConsentWindow(_config, _localizer, Save,
@@ -571,9 +571,9 @@ public sealed class Plugin : IDalamudPlugin
         }, new MainPages
         {
             Overview = _overviewPage,
-            Bis = new HostedWindowPage(_bisWindow),
-            Advisor = new HostedWindowPage(_advisorWindow),
-            Preview = new HostedWindowPage(_previewWindow),
+            Bis = _bisPage,
+            Advisor = _advisorPage,
+            Preview = _previewPage,
             Review = _reviewPage,
             Goals = _goalsPage,
             Relics = _relicPage,
@@ -759,9 +759,9 @@ public sealed class Plugin : IDalamudPlugin
         return $"{_localizer.Get(LocKeys.StatusLastPush)}: {when}";
     }
 
-    private void OpenBis() => _bisWindow.IsOpen = true;
+    private void OpenBis() => _bisPage.Open();
 
-    private void OpenAdvisor() => _advisorWindow.IsOpen = true;
+    private void OpenAdvisor() => _advisorPage.Open();
 
     private void OpenRelics() => _mainWindow.OpenOn(MainPage.Relics);
 
@@ -852,7 +852,7 @@ public sealed class Plugin : IDalamudPlugin
 
     private void OpenLog() => _mainWindow.OpenOn(MainPage.Log);
 
-    private void OpenPreview() => _previewWindow.Open();
+    private void OpenPreview() => _previewPage.Open();
 
     /// <summary>
     /// Which number a gearset carries in the player's list right now, by identity.
@@ -2174,7 +2174,7 @@ public sealed class Plugin : IDalamudPlugin
 
         // Keep the BiS cache warm (reads are cheap: 120/min) for the hover overlay, the open window,
         // or a pending login auto-load.
-        var wantBis = _config.ShowBisTooltip || _bisWindow.IsOpen || _bisLoadPending;
+        var wantBis = _config.ShowBisTooltip || _bisPage.IsShown || _bisLoadPending;
         if (wantBis && now >= _nextBisRefreshTicks && _bisService.IsStale(TimeSpan.FromMinutes(5)))
         {
             _nextBisRefreshTicks = now + 60_000;
