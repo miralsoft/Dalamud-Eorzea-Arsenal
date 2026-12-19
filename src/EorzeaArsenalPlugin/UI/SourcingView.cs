@@ -1,10 +1,13 @@
 using System.Globalization;
 using System.Numerics;
+using ArsenalUI;
 using Dalamud.Bindings.ImGui;
+using Dalamud.Interface;
 using EorzeaArsenal.Core;
 using EorzeaArsenal.Localization;
 using EorzeaArsenal.Model;
 using EorzeaArsenal.Plugin.Services;
+using ArStep = ArsenalUI.SourceStep;
 
 namespace EorzeaArsenal.Plugin.UI;
 
@@ -16,6 +19,11 @@ namespace EorzeaArsenal.Plugin.UI;
 /// assuming the base is already in hand. Purely presentational (R11); ownership + the map come through
 /// <see cref="IWorldActions"/>. The primary route follows the web's <c>FarmPlanner::primaryRoute</c>.
 /// </summary>
+/// <remarks>
+/// 2.0 draws it with ArsenalUI (<see cref="Draw"/> and the frame overload of <c>DrawMapMenuItem</c>): each
+/// way as the library's sourcing steps. The stock ImGui drawing stays for the windows of 1.x that still use
+/// it (the Teams farm table) and goes with them.
+/// </remarks>
 internal sealed class SourcingView
 {
     private const float TooltipFontScale = 1.15f;
@@ -32,18 +40,21 @@ internal sealed class SourcingView
     private readonly IWorldActions _world;
     private readonly ObtainService _obtain;
     private readonly HoldingsService _holdings;
+    private readonly Func<long, uint>? _iconOf;
 
     /// <summary>Creates the renderer.</summary>
     /// <param name="localizer">UI string resolver.</param>
     /// <param name="world">Game actions: how many of an item is owned (live), and pin a vendor on the map.</param>
     /// <param name="obtain">Sourcing lookup — used to recognise an equipped item as a tome base.</param>
     /// <param name="holdings">Server-side owned counts (retainers included); preferred over the live count.</param>
-    public SourcingView(Localizer localizer, IWorldActions world, ObtainService obtain, HoldingsService holdings)
+    /// <param name="iconOf">The game's icon of an item, for the steps drawn with ArsenalUI; no icons without it.</param>
+    public SourcingView(Localizer localizer, IWorldActions world, ObtainService obtain, HoldingsService holdings, Func<long, uint>? iconOf = null)
     {
         _localizer = localizer;
         _world = world;
         _obtain = obtain;
         _holdings = holdings;
+        _iconOf = iconOf;
     }
 
     private enum StepKind
@@ -295,6 +306,126 @@ internal sealed class SourcingView
                 DrawStepRow(steps.Count > 1 ? i + 1 : 0, steps[i], inline);
             }
         }
+    }
+
+    // --- ArsenalUI rendering (2.0) ----------------------------------------------------------------
+
+    /// <summary>
+    /// Every way to get a piece, drawn with ArsenalUI: each way as the library's sourcing steps (a number that
+    /// becomes a tick once the step is covered, the item's icon, what to do and "have / need"), the ways kept
+    /// apart by an "or" divider. Used in the Gear page's hovers, the advisor and the hover overlay.
+    /// </summary>
+    /// <param name="ar">The frame scope.</param>
+    /// <param name="source">The piece's source, which picks the primary way.</param>
+    /// <param name="routes">The server's routes.</param>
+    /// <param name="equippedItemId">The piece worn in the slot, to recognise a tome base.</param>
+    /// <param name="ownershipKnown">Whether the counts may be read as the player's own.</param>
+    /// <param name="heading">Whether "Ways to get it" heads the steps.</param>
+    /// <param name="full">
+    /// Every cost and the coffer of a fight on each step; otherwise the headline cost and where only, for tight
+    /// places like the hover overlay, where the full block is too tall but the "where" still matters.
+    /// </param>
+    public void Draw(ArFrame ar, string? source, List<FarmRoute>? routes, long equippedItemId = 0, bool ownershipKnown = true, bool heading = true, bool full = true)
+    {
+        _ownershipKnown = ownershipKnown;
+        EnsureHoldings(routes);
+        var methods = BuildMethods(source, routes, equippedItemId);
+        if (heading)
+        {
+            ar.Heading(T(LocKeys.TeamsFarmWaysHeading));
+        }
+
+        if (methods.Count == 0)
+        {
+            ar.Caption(T(LocKeys.SourceNoInfo));
+            return;
+        }
+
+        // Each method is an alternative ("drop OR trade"); the steps inside one are sequential and numbered.
+        for (var m = 0; m < methods.Count; m++)
+        {
+            if (m > 0)
+            {
+                ar.Divider(T(LocKeys.SourceOr));
+            }
+
+            ar.SourcingSteps([.. methods[m].Select(step => ToLibraryStep(step, full))]);
+        }
+    }
+
+    /// <summary>
+    /// A "show NPC on map" entry when a mappable vendor exists. Call inside an open
+    /// <see cref="ArFrame.BeginContextMenu"/>. Returns <see langword="true"/> when the entry was drawn.
+    /// </summary>
+    public bool DrawMapMenuItem(ArFrame ar, List<FarmRoute>? routes)
+    {
+        if (MappableVendor(routes) is not { } hit)
+        {
+            return false;
+        }
+
+        if (ar.MenuItem($"{T(LocKeys.TeamsFarmShowOnMap)}: {NpcName(hit.Npc)}", FontAwesomeIcon.MapMarkerAlt))
+        {
+            _world.OpenMap(hit.Pin);
+        }
+
+        return true;
+    }
+
+    /// <summary>
+    /// One step as the library's: what to do and where in its text, and "have / need" with the item's icon
+    /// where the step has one counted cost. A step with several counted costs writes each "have / need" into
+    /// its text instead, so the tick never claims a step whose second cost is still short.
+    /// </summary>
+    private ArStep ToLibraryStep(SourceStep step, bool full)
+    {
+        var parts = new List<string> { StepVerb(step) };
+        if (step.HandInSlot is { } handIn)
+        {
+            parts.Add($"{T(LocKeys.TeamsFarmHandIn)}: {SlotName(handIn)}");
+        }
+
+        var costs = full ? step.Costs : [.. step.Costs.Take(1)];
+        var counted = _ownershipKnown ? costs.Count(c => c.Id is > 0) : 0;
+        foreach (var cost in costs)
+        {
+            var text = $"{cost.Count}× {ItemName(cost.Id, cost.Name)}";
+            if (counted > 1 && cost.Id is { } id && id > 0)
+            {
+                text += $" {Owned(id)}/{cost.Count}";
+            }
+
+            parts.Add(text);
+        }
+
+        var where = StepWhere(step);
+        if (!string.IsNullOrEmpty(where))
+        {
+            parts.Add(where);
+        }
+
+        // The coffer as its own part only when the "where" is the fight; otherwise the where already is the coffer.
+        if (full && step.Coffer is { Length: > 0 } coffer && step.Duties is { Count: > 0 })
+        {
+            parts.Add($"{T(LocKeys.TeamsFarmCoffer)}: {coffer}");
+        }
+
+        var headline = costs.FirstOrDefault();
+        uint? icon = headline?.Id is { } itemId && itemId > 0 && _iconOf?.Invoke(itemId) is { } found && found > 0 ? found : null;
+        var result = new ArStep(string.Join(" · ", parts), icon);
+
+        // Holding the coffer or the base is the step done, and the tick says so.
+        if (step.Kind is StepKind.BaseOwned or StepKind.CofferOwned)
+        {
+            return result with { Have = 1, Need = 1 };
+        }
+
+        if (counted == 1 && headline?.Id is { } headId && headId > 0)
+        {
+            return result with { Have = Owned(headId), Need = headline.Count };
+        }
+
+        return result;
     }
 
     // --- Step model -------------------------------------------------------------------------------
