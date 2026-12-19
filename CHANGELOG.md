@@ -50,6 +50,11 @@ Built in `release/v2.0.0`: the whole interface on ArsenalUI, a redesign and noth
   Übertragung vor 4 Std." in the language of the plugin instead of the server bar's short "4m"; the folded
   bar shows only the title; sharing as a rail page applies every switch at once, the save button stays for
   the first question after connecting.
+- **Shell after the review**: settings and the log in the title bar (the log no longer in the rail), the
+  problem report also in the rail, the developer wrench only on the main window; toolbar order switch, push,
+  state; the overview without what the toolbar shows; plainer settings labels; the report form says what is
+  still missing before sending and lists what is sent in its "?"; the image window opens fitted to the
+  picture.
 
 ### Fixed
 - Folding sections no longer show their id in the title ("##needs10") on BiS, advisor and team contents.

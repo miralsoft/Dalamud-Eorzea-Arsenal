@@ -1699,9 +1699,6 @@ public static class LocKeys
     /// <summary>Menu/command: open the what's-new window.</summary>
     public const string WhatsNewOpen = "whatsnew.open";
 
-    /// <summary>What's new: window intro line.</summary>
-    public const string WhatsNewIntro = "whatsnew.intro";
-
     /// <summary>What's new: link to the full changelog.</summary>
     public const string WhatsNewFullChangelog = "whatsnew.fullchangelog";
 
@@ -1860,6 +1857,15 @@ public static class LocKeys
     /// <summary>Report: the message body label.</summary>
     public const string ReportMessage = "report.message";
 
+    /// <summary>Report form: the text field for a suggestion.</summary>
+    public const string ReportMessageFeature = "report.message.feature";
+
+    /// <summary>Report form: the text field for feedback.</summary>
+    public const string ReportMessageFeedback = "report.message.feedback";
+
+    /// <summary>Report form: the text field for anything else.</summary>
+    public const string ReportMessageOther = "report.message.other";
+
     /// <summary>Report: send it.</summary>
     public const string ReportSend = "report.send";
 
@@ -1869,11 +1875,35 @@ public static class LocKeys
     /// <summary>Report: it arrived.</summary>
     public const string ReportSent = "report.sent";
 
-    /// <summary>Report: what gets sent along with the text.</summary>
-    public const string ReportContext = "report.context";
+    /// <summary>Report form: one more character needed.</summary>
+    public const string ReportCharsLeftOne = "report.charsleft.one";
 
-    /// <summary>Report: the message is still too short to send.</summary>
-    public const string ReportTooShort = "report.tooshort";
+    /// <summary>Report form: {0} more characters needed.</summary>
+    public const string ReportCharsLeftMany = "report.charsleft.many";
+
+    /// <summary>Report form: the subject is still empty.</summary>
+    public const string ReportNeedSubject = "report.needsubject";
+
+    /// <summary>Report form: what travels along, in short; the "?" lists it.</summary>
+    public const string ReportContextShort = "report.context.short";
+
+    /// <summary>Report form, sent-along list: the character.</summary>
+    public const string ReportCtxCharacter = "report.ctx.character";
+
+    /// <summary>Report form, sent-along list: the world.</summary>
+    public const string ReportCtxWorld = "report.ctx.world";
+
+    /// <summary>Report form, sent-along list: the plugin version.</summary>
+    public const string ReportCtxPlugin = "report.ctx.plugin";
+
+    /// <summary>Report form, sent-along list: the game version.</summary>
+    public const string ReportCtxGame = "report.ctx.game";
+
+    /// <summary>Report form, sent-along list: the Dalamud version.</summary>
+    public const string ReportCtxDalamud = "report.ctx.dalamud";
+
+    /// <summary>Report form, sent-along list: where the report was started.</summary>
+    public const string ReportCtxWhere = "report.ctx.where";
 
     /// <summary>Report: no key at all.</summary>
     public const string ReportNotConnected = "report.notconnected";

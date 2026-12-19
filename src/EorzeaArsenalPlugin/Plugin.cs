@@ -506,7 +506,6 @@ public sealed class Plugin : IDalamudPlugin
         _reportWindow = new ReportWindow(_ui, _store, _localizer, api, _log, DescribeClient);
         _overviewPage = new OverviewPage(_config, _store, _localizer, _sync, _gearsetMapping, _inventorySync, _weeklySync, new OverviewActions
         {
-            PushNow = RequestManualPush,
             SyncInventory = RequestInventorySync,
             SyncWeekly = RequestWeeklySync,
             Open = OpenPage,
@@ -588,11 +587,16 @@ public sealed class Plugin : IDalamudPlugin
         // from Teams. The page the player is looking at is the one piece of that context they should
         // not have to type out, and they cannot get it wrong.
         _mainWindow.AddButton(FontAwesomeIcon.Bug, LocKeys.ReportOpen, () => OpenReport(_mainWindow.ReportLabel));
+        _mainWindow.AddRailAction(LocKeys.ReportOpen, FontAwesomeIcon.Bug, () => OpenReport(_mainWindow.ReportLabel));
 
         // The notes control changes appearance while there are unread notes (blueprint section 8), from the
         // same comparison that decides the automatic opening.
         _mainWindow.AddButton(FontAwesomeIcon.Gift, LocKeys.WhatsNewOpen, () => _mainWindow.OpenOn(MainPage.WhatsNew),
             () => ReleaseNotes.HasUnseen(_config.LastSeenReleaseNotes));
+
+        // The log has no rail entry (rarely needed); settings sit in both places, with the rail's icon (2.0 review).
+        _mainWindow.AddButton(FontAwesomeIcon.ClipboardList, LocKeys.OpenLog, () => _mainWindow.OpenOn(MainPage.Log));
+        _mainWindow.AddButton(FontAwesomeIcon.Cog, LocKeys.NavSettings, () => _mainWindow.OpenOn(MainPage.Settings));
 
         _windowSystem.AddWindow(_mainWindow);
         _windowSystem.AddWindow(_imageWindow);
@@ -600,20 +604,10 @@ public sealed class Plugin : IDalamudPlugin
         _windowSystem.AddWindow(_reportWindow);
 
 #if EORZEA_ARSENAL_DEVTOOLS
-        // Only in a developer build, and on every window rather than on a chosen few. Diagnosing
-        // something means being in whichever window showed it, and a shortcut that exists in one place
-        // is a shortcut somebody navigates away from what they were looking at to reach. Driven off the
-        // registration rather than a list, so a window added later carries it without anybody
-        // remembering to say so. The developer window itself is left out: it would be a button that
-        // opens the window it is drawn in.
+        // Only in a developer build, and only on the main window (operator, 2.0 review): every page lives
+        // there, and the small dialogs stay free of a button players never see anyway.
         _windowSystem.AddWindow(_devWindow);
-        foreach (var window in _windowSystem.Windows)
-        {
-            if (!ReferenceEquals(window, _devWindow))
-            {
-                AddDevToolsButton(window);
-            }
-        }
+        AddDevToolsButton(_mainWindow);
 #endif
 
         // Show what changed once per new version. Deferred rather than opened here: a plugin usually

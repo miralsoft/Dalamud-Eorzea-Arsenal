@@ -132,11 +132,9 @@ public sealed class ReportWindow : ArsenalWindow
     protected override void DrawContent(ArFrame ar)
     {
         Title = T(LocKeys.ReportWindowTitle);
-        ar.Paragraph(T(LocKeys.ReportIntro));
-        ar.Gap();
-
         if (!_store.HasKey)
         {
+            ar.Paragraph(T(LocKeys.ReportIntro));
             ar.Callout(T(LocKeys.ReportWindowTitle), T(LocKeys.ReportNotConnected), CalloutKind.Warning);
             return;
         }
@@ -144,22 +142,26 @@ public sealed class ReportWindow : ArsenalWindow
         DrawTopics(ar);
         ar.Gap();
         ar.TextField(T(LocKeys.ReportSubject), ref _subject, ContactKinds.MaxSubject);
-        ar.TextArea(T(LocKeys.ReportMessage), ref _message, ContactKinds.MaxMessage, lines: 8);
+        ar.TextArea(MessageLabel(_kind), ref _message, ContactKinds.MaxMessage, lines: 8);
         ar.Caption(T(LocKeys.ReportNoLogs));
-        ar.Gap();
 
-        // The server's own limits, checked here so an obvious miss costs no round trip.
-        var ready = _subject.Trim().Length > 0 && _message.Trim().Length >= ContactKinds.MinMessage;
+        // The server's own limits, checked here so an obvious miss costs no round trip. What is still missing is
+        // said before the first keystroke, not after: a greyed button alone does not say why.
+        var missing = ContactKinds.MinMessage - _message.Trim().Length;
+        if (missing > 0)
+        {
+            ar.Caption(missing == 1 ? T(LocKeys.ReportCharsLeftOne) : _localizer.Get(LocKeys.ReportCharsLeftMany, missing));
+        }
+        else if (_subject.Trim().Length == 0)
+        {
+            ar.Caption(T(LocKeys.ReportNeedSubject));
+        }
+
+        ar.Gap();
+        var ready = _subject.Trim().Length > 0 && missing <= 0;
         if (ar.Button(T(LocKeys.ReportSend), ButtonKind.Fill, enabled: !_sending && ready))
         {
             Send();
-        }
-
-        if (!ready && _message.Trim().Length > 0)
-        {
-            ImGui.SameLine();
-            ImGui.AlignTextToFramePadding();
-            ar.Caption(_localizer.Get(LocKeys.ReportTooShort, ContactKinds.MinMessage));
         }
 
         if (_sending)
@@ -175,11 +177,23 @@ public sealed class ReportWindow : ArsenalWindow
             ar.Callout(T(LocKeys.ReportWindowTitle), _status, _failed ? CalloutKind.Error : CalloutKind.Success);
         }
 
-        // Say what travels with the text: the player should never have to guess what they just sent.
+        // Say what travels with the text: the player should never have to guess what they just sent. The short line
+        // says what kind of thing; the "?" lists every value exactly as it goes out.
         ar.Gap();
-        ar.Caption(_localizer.Get(LocKeys.ReportContext, Describe()));
+        ar.Caption(T(LocKeys.ReportContextShort));
+        ImGui.SameLine();
+        ar.HelpMarker(Describe());
         DrawDirectContact(ar);
     }
+
+    /// <summary>The text field's label follows the topic: "what happened" only fits a bug.</summary>
+    private string MessageLabel(string kind) => kind switch
+    {
+        ContactKinds.Feature => T(LocKeys.ReportMessageFeature),
+        ContactKinds.Feedback => T(LocKeys.ReportMessageFeedback),
+        ContactKinds.Other => T(LocKeys.ReportMessageOther),
+        _ => T(LocKeys.ReportMessage),
+    };
 
     /// <summary>
     /// The topic buttons, built from what the server says is open — never from a hard-coded list, so a
@@ -188,6 +202,8 @@ public sealed class ReportWindow : ArsenalWindow
     private void DrawTopics(ArFrame ar)
     {
         ar.Caption(T(LocKeys.ReportTopic));
+        ImGui.SameLine();
+        ar.HelpMarker(T(LocKeys.ReportIntro));
         var kinds = _kinds;
         var index = Math.Max(0, kinds.ToList().IndexOf(_kind));
         if (ar.RadioGroup("##reportKind", ref index, [.. kinds.Select(KindLabel)], horizontal: true))
@@ -237,21 +253,23 @@ public sealed class ReportWindow : ArsenalWindow
         }
     }
 
-    /// <summary>The context line, exactly as it will be sent.</summary>
+    /// <summary>The sent-along values, one per line with its name, exactly as they will be sent.</summary>
     private string Describe()
     {
         var client = _describeClient(_where);
-        // Everything that travels is listed, in the order it is worth reading. The point of this line
-        // is that nothing is sent the player was not shown — so a new field in the block belongs here
-        // the same day it is added.
-        var parts = new[]
+        // Everything that travels is listed, in the order it is worth reading. The point of this list is
+        // that nothing is sent the player was not shown, so a new field in the block belongs here the
+        // same day it is added.
+        var parts = new (string Key, string? Value)[]
             {
-                client.Character, client.World, client.PluginVersion,
-                client.GameVersion, client.DalamudVersion, client.Where,
+                (LocKeys.ReportCtxCharacter, client.Character), (LocKeys.ReportCtxWorld, client.World),
+                (LocKeys.ReportCtxPlugin, client.PluginVersion), (LocKeys.ReportCtxGame, client.GameVersion),
+                (LocKeys.ReportCtxDalamud, client.DalamudVersion), (LocKeys.ReportCtxWhere, client.Where),
             }
-            .Where(p => !string.IsNullOrWhiteSpace(p));
+            .Where(p => !string.IsNullOrWhiteSpace(p.Value))
+            .Select(p => $"{T(p.Key)}: {p.Value}");
 
-        return string.Join(" · ", parts);
+        return string.Join("\n", parts);
     }
 
     private void Send()

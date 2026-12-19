@@ -3,6 +3,7 @@ using ArsenalUI;
 using Dalamud.Bindings.ImGui;
 using Dalamud.Interface;
 using Dalamud.Interface.Textures.TextureWraps;
+using Dalamud.Interface.Utility;
 using Dalamud.Plugin.Services;
 using EorzeaArsenal.Abstractions;
 using EorzeaArsenal.Core;
@@ -30,6 +31,8 @@ public sealed class ImageWindow : ArsenalWindow, IDisposable
     private volatile bool _failed;
     private long _teamId;
     private long _resourceId;
+    private bool _fitPending;
+    private bool _fitApplied;
 
     /// <summary>Creates the window.</summary>
     /// <param name="ui">The interface library's host.</param>
@@ -89,11 +92,39 @@ public sealed class ImageWindow : ArsenalWindow, IDisposable
             return;
         }
 
-        // Fit the image inside the region on both axes so it always fits, without a scrollbar, whether the
-        // window is wide or tall. Scales up and down as the player resizes.
+        // Like an image viewer: the window opens fitted to the picture (at most 80 % of the screen), the picture
+        // then follows the window, keeps its aspect ratio, sits in the middle, and a small picture is not blown up
+        // past twice its own size, where it would only turn blurry.
+        FitWindowOnce(wrap);
         var avail = ImGui.GetContentRegionAvail();
-        var scale = Math.Min(Math.Max(32f, avail.X) / wrap.Width, Math.Max(32f, avail.Y) / wrap.Height);
-        ImGui.Image(wrap.Handle, new Vector2(wrap.Width * scale, wrap.Height * scale));
+        var scale = Math.Min(Math.Min(Math.Max(32f, avail.X) / wrap.Width, Math.Max(32f, avail.Y) / wrap.Height), 2f);
+        var size = new Vector2(wrap.Width * scale, wrap.Height * scale);
+        var cursor = ImGui.GetCursorPos();
+        ImGui.SetCursorPos(cursor + new Vector2(Math.Max(0f, (avail.X - size.X) / 2f), Math.Max(0f, (avail.Y - size.Y) / 2f)));
+        ImGui.Image(wrap.Handle, size);
+    }
+
+    /// <summary>Sizes the window to a newly loaded picture for one frame, then leaves the size to the player.</summary>
+    private void FitWindowOnce(IDalamudTextureWrap wrap)
+    {
+        if (_fitApplied)
+        {
+            _fitApplied = false;
+            SizeCondition = ImGuiCond.FirstUseEver;
+        }
+
+        if (!_fitPending)
+        {
+            return;
+        }
+
+        _fitPending = false;
+        _fitApplied = true;
+        var screen = ImGui.GetMainViewport().Size * 0.8f;
+        var chrome = new Vector2(48f, 110f) * ImGuiHelpers.GlobalScale;
+        var fit = Math.Min(1f, Math.Min((screen.X - chrome.X) / wrap.Width, (screen.Y - chrome.Y) / wrap.Height));
+        Size = (new Vector2(wrap.Width, wrap.Height) * fit / ImGuiHelpers.GlobalScale) + new Vector2(48f, 110f);
+        SizeCondition = ImGuiCond.Always;
     }
 
     private void Load()
@@ -119,6 +150,7 @@ public sealed class ImageWindow : ArsenalWindow, IDisposable
             finally
             {
                 _wrap = result;
+                _fitPending = result is not null;
                 _failed = result is null;
                 _loading = false;
             }

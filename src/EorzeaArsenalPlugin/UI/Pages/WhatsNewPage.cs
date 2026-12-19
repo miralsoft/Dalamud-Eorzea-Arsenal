@@ -60,7 +60,6 @@ public sealed class WhatsNewPage : IMainPage
             _notes = [.. ReleaseNotes.All.Select(Convert)];
         }
 
-        ar.Paragraph(_localizer.Get(LocKeys.WhatsNewIntro));
         if (ar.Button(_localizer.Get(LocKeys.WhatsNewFullChangelog), ButtonKind.Tonal))
         {
             Util.OpenLink(ChangelogUrl);

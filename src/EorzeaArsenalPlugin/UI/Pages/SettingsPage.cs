@@ -230,17 +230,15 @@ public sealed class SettingsPage : IMainPage, IDisposable
     private void DrawTos(ArFrame ar)
     {
         ar.Paragraph(T(LocKeys.TosBody));
-        var accepted = _config.TosAccepted;
-        if (ar.Switch(T(LocKeys.TosAccept), ref accepted))
+        // A settings row like every other switch: label on the left, switch on the right (2.0 review).
+        SwitchRow(ar, T(LocKeys.TosAccept), null, _config.TosAccepted, accepted =>
         {
             _config.TosAccepted = accepted;
             if (!accepted)
             {
                 _config.Enabled = false;
             }
-
-            _save();
-        }
+        });
     }
 
     /// <summary>The way in before an account is linked: connect, or paste a key; the language and the address.</summary>
@@ -428,7 +426,6 @@ public sealed class SettingsPage : IMainPage, IDisposable
         }
 
         SwitchRow(ar, T(LocKeys.SyncWeekly), T(LocKeys.SyncWeeklyHint), _config.SyncWeekly, v => _config.SyncWeekly = v);
-        SwitchRow(ar, T(LocKeys.SyncTeams), T(LocKeys.SyncTeamsHint), _config.SyncTeams, v => _config.SyncTeams = v);
 
         // Drops and spots behind one switch, last: the only thing off by default, because it goes to a shared
         // database rather than serving the player's own data.
@@ -523,7 +520,7 @@ public sealed class SettingsPage : IMainPage, IDisposable
 
     private void DrawCharacters(ArFrame ar)
     {
-        ar.Paragraph(T(LocKeys.CharactersHeader));
+        ar.Heading(T(LocKeys.CharactersHeader));
         Help(ar, T(LocKeys.CharactersHint));
         if (_config.Characters.Count == 0)
         {

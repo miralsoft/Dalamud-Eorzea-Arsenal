@@ -101,6 +101,8 @@ public sealed class MainWindow : ArsenalWindow
     private readonly Dictionary<MainPage, PageEntry> _pages = [];
     private readonly Dictionary<IMainPage, (MainPage Page, int Tab, Action? After)> _requests = [];
     private readonly List<PageEntry> _shown = [];
+    private readonly List<PageEntry> _rail = [];
+    private readonly List<(string LabelKey, FontAwesomeIcon Icon, Action Run)> _railActions = [];
     private readonly HashSet<IMainPage> _visible = [];
     private readonly List<(TitleButton Button, string TooltipKey, Func<bool>? Attention)> _buttons = [];
     private string _navSignature = string.Empty;
@@ -133,7 +135,7 @@ public sealed class MainWindow : ArsenalWindow
         Add(MainPage.Goals, LocKeys.GoalOpen, FontAwesomeIcon.Bullseye, () => _rules.Connected() && _rules.GoalsOffered(), [pages.Goals], []);
         Add(MainPage.Relics, LocKeys.RelicOpen, FontAwesomeIcon.Gem, () => _rules.Connected() && _rules.RelicsOffered(), [pages.Relics], []);
         Add(MainPage.Teams, LocKeys.TeamsOpen, FontAwesomeIcon.Users, () => _rules.Connected() && _rules.TeamsOffered(), [pages.Teams], []);
-        Add(MainPage.Log, LocKeys.OpenLog, FontAwesomeIcon.ClipboardList, () => true, [pages.Log], []);
+        Add(MainPage.Log, LocKeys.OpenLog, FontAwesomeIcon.ClipboardList, () => true, [pages.Log], [], inRail: false);
         Add(MainPage.Sharing, LocKeys.NavSharing, FontAwesomeIcon.ShieldAlt, () => _rules.Connected(), [pages.Sharing], []);
         Add(MainPage.Settings, LocKeys.NavSettings, FontAwesomeIcon.Cog, () => true, [pages.Settings], []);
         Add(MainPage.WhatsNew, LocKeys.WhatsNewOpen, FontAwesomeIcon.Gift, () => true, [pages.WhatsNew], []);
@@ -187,6 +189,19 @@ public sealed class MainWindow : ArsenalWindow
     }
 
     /// <summary>
+    /// Adds an entry at the end of the rail that runs an action instead of showing a page (the problem report,
+    /// which is a window of its own); the page shown stays selected.
+    /// </summary>
+    /// <param name="labelKey">The entry's text key.</param>
+    /// <param name="icon">The icon, the same as the action's title bar button.</param>
+    /// <param name="run">What it does.</param>
+    public void AddRailAction(string labelKey, FontAwesomeIcon icon, Action run)
+    {
+        _railActions.Add((labelKey, icon, run));
+        _navSignature = string.Empty;
+    }
+
+    /// <summary>
     /// Opens the window on <paramref name="page"/>, unfolded, or on the first offered page when that one is not
     /// offered (not connected yet, for example).
     /// </summary>
@@ -226,12 +241,30 @@ public sealed class MainWindow : ArsenalWindow
     protected override bool HasToolbar => _rules.Connected() && _rules.PushNow is not null;
 
     /// <summary>
-    /// The band across the window on every page: the state, "push now" and the main switch, so the essential
-    /// never needs a change of page (blueprint section 8).
+    /// The band across the window on every page: the main switch, "push now" and the state, so the essential
+    /// never needs a change of page (blueprint section 8). Order by the operator (2.0 review); moving the state to
+    /// the right edge waits for the toolbar layout of ArsenalUI 1.2.0.
     /// </summary>
     protected override void DrawToolbar(ArFrame ar)
     {
         var on = _rules.MainSwitch?.Invoke() ?? true;
+        if (_rules.SetMainSwitch is { } set)
+        {
+            var value = on;
+            if (ar.Switch(_localizer.Get(LocKeys.EnablePushMaster), ref value))
+            {
+                set(value);
+            }
+
+            ImGui.SameLine();
+        }
+
+        if (_rules.PushNow is { } push && ar.Button(_localizer.Get(LocKeys.PushNow), ButtonKind.Fill, enabled: on))
+        {
+            push();
+        }
+
+        ImGui.SameLine();
         ar.StatusDot(on ? StatusKind.Online : StatusKind.Offline);
         ImGui.SameLine();
         if (_rules.LastPush?.Invoke() is { } last)
@@ -242,22 +275,6 @@ public sealed class MainWindow : ArsenalWindow
         else
         {
             ar.Caption($"{_localizer.Get(LocKeys.StatusLastPush)}: {_localizer.Get(LocKeys.StatusNever)}");
-        }
-
-        ImGui.SameLine();
-        if (_rules.PushNow is { } push && ar.Button(_localizer.Get(LocKeys.PushNow), ButtonKind.Fill, enabled: on))
-        {
-            push();
-        }
-
-        if (_rules.SetMainSwitch is { } set)
-        {
-            ImGui.SameLine();
-            var value = on;
-            if (ar.Switch(_localizer.Get(LocKeys.EnablePushMaster), ref value))
-            {
-                set(value);
-            }
         }
     }
 
@@ -296,9 +313,9 @@ public sealed class MainWindow : ArsenalWindow
         }
     }
 
-    private void Add(MainPage id, string labelKey, FontAwesomeIcon icon, Func<bool> offered, IMainPage[] tabs, string[] tabKeys)
+    private void Add(MainPage id, string labelKey, FontAwesomeIcon icon, Func<bool> offered, IMainPage[] tabs, string[] tabKeys, bool inRail = true)
     {
-        var entry = new PageEntry(id, labelKey, icon, offered, tabs, tabKeys);
+        var entry = new PageEntry(id, labelKey, icon, offered, tabs, tabKeys) { InRail = inRail };
         _pages[id] = entry;
         for (var i = 0; i < tabs.Length; i++)
         {
@@ -322,10 +339,19 @@ public sealed class MainWindow : ArsenalWindow
             _navSignature = signature;
             _shown.Clear();
             _shown.AddRange(offered);
+
+            // The rail: the offered pages that have an entry there (the log lives in the title bar), then the actions.
+            _rail.Clear();
+            _rail.AddRange(_shown.Where(p => p.InRail));
             Navigation.Clear();
-            foreach (var entry in _shown)
+            foreach (var entry in _rail)
             {
                 Navigation.Add(new NavItem(_localizer.Get(entry.LabelKey), entry.Icon));
+            }
+
+            foreach (var (key, icon, _) in _railActions)
+            {
+                Navigation.Add(new NavItem(_localizer.Get(key), icon));
             }
 
             // The command palette (Ctrl+K): the plugin's actions, then every page offered, in the language shown.
@@ -347,16 +373,21 @@ public sealed class MainWindow : ArsenalWindow
         }
         else
         {
-            // The player picked another entry on the rail.
-            var index = Math.Clamp(Page, 0, _shown.Count - 1);
-            if (_shown[index].Id != _current)
+            // The player picked another entry on the rail: a page, or an action after the pages.
+            if (Page >= _rail.Count && Page - _rail.Count < _railActions.Count)
             {
-                _current = _shown[index].Id;
+                var run = _railActions[Page - _rail.Count].Run;
+                SelectPage(_current);
+                run();
+            }
+            else if (Page >= 0 && Page < _rail.Count && _rail[Page].Id != _current)
+            {
+                _current = _rail[Page].Id;
                 Store();
             }
         }
 
-        var review = _shown.FindIndex(p => p.Id == MainPage.Review);
+        var review = _rail.FindIndex(p => p.Id == MainPage.Review);
         if (review >= 0)
         {
             var waiting = _rules.ReviewWaiting() ?? 0;
@@ -367,8 +398,10 @@ public sealed class MainWindow : ArsenalWindow
     private void SelectPage(MainPage page)
     {
         _current = page;
-        var index = _shown.FindIndex(p => p.Id == page);
-        if (index >= 0 && Page != index)
+
+        // A page without a rail entry (the log) leaves no entry lit.
+        var index = _rail.FindIndex(p => p.Id == page);
+        if (Page != index)
         {
             Page = index;
         }
@@ -442,6 +475,8 @@ public sealed class MainWindow : ArsenalWindow
         public IMainPage[] Tabs { get; } = tabs;
 
         public int Tab { get; set; }
+
+        public bool InRail { get; init; } = true;
 
         public IReadOnlyList<string> TabLabels(Localizer localizer) => [.. tabKeys.Select(localizer.Get)];
     }

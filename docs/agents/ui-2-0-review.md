@@ -763,3 +763,23 @@ sentence. One rule, set in ArsenalUI as a "value" text style, so it is the same 
 - ArsenalUI, not the plugin (in the 1.2.0 prompt): the command palette shows at most ten rows
   (`MaxPaletteRows`), the rest only through typing (B15); settings search cannot hide non-row blocks
   or empty sections (C23).
+
+## Step C without ArsenalUI: shell part (branch feat/2-0-review-shell)
+
+- Title bar: gear for Einstellungen, clipboard for the log; the log has no rail entry any more; "Problem
+  melden" also as the last rail entry; the developer wrench only on the main window.
+- Toolbar order: main switch, "Jetzt übertragen", then the state (right edge waits for ArsenalUI B17).
+- Overview: no repeat of the toolbar (last push and push button gone from the page); inventory and
+  checklist each with a status dot and their time.
+- Settings: "Teams-Begleiter" only on the Teams tab; "Charaktere" as a heading; the risk switch as a normal
+  row; German quotes „...“ and plainer labels ("Besitz (Inventar) übertragen", "Wöchentliche Checkliste
+  übertragen", "BiS-Info im Gegenstands-Tooltip anzeigen").
+- What's new: intro sentence gone, the button says "Alle Änderungen auf GitHub".
+- Report window: titled "Problem melden" like its button; the intro behind the "?" at the topic; the text
+  field's label follows the topic; "Noch 7 Zeichen" / "Es fehlt noch ein Betreff" before sending instead
+  of a late message; "Mitgesendet" as a short line with every value in the "?"; the direct contact says it
+  is the developer in game.
+- Quantity dialog: "Abbrechen" as a quiet button beside "Hinzufügen". Image window: opens fitted to the
+  picture (at most 80 % of the screen), the picture centred, at most twice its own size.
+- For ArsenalUI (addendum `prompts/arsenalui-1-2-0-addendum.md`): WhatsNew folding older notes itself, a
+  rail state with no entry lit and action entries, the account panel's "Trennen".

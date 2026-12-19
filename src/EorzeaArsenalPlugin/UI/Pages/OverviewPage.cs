@@ -62,18 +62,10 @@ public sealed class OverviewPage : IMainPage
         var connected = _store.HasKey;
         var ready = connected && _config.Enabled;
 
+        // The last push and "push now" sit in the toolbar on every page; the card keeps what only it says.
         using (ar.Card(T(LocKeys.NavOverview), emphasis: true))
         {
             ar.StatusDot(connected ? StatusKind.Online : StatusKind.Offline, connected ? T(LocKeys.StatusConnected) : T(LocKeys.StatusDisconnected));
-            if (_sync.LastSuccessfulPushUtc is { } last)
-            {
-                ar.TimeAgo(last, T(LocKeys.StatusLastPush));
-            }
-            else
-            {
-                ar.KeyValue(T(LocKeys.StatusLastPush), T(LocKeys.StatusNever));
-            }
-
             if (_sync.LastReport is { } report)
             {
                 ar.KeyValue(T(LocKeys.StatusLastResult), PushReportFormatter.StatusText(report, _localizer));
@@ -91,43 +83,47 @@ public sealed class OverviewPage : IMainPage
         ar.Gap();
         using (ar.Card(T(LocKeys.SectionActions)))
         {
-            if (ar.Button(T(LocKeys.PushNow), ButtonKind.Fill, enabled: ready))
-            {
-                _actions.PushNow();
-            }
-
+            // Each sync with its state the way the toolbar shows the push: a dot, then when it last went through.
             if (_config.SyncInventory)
             {
-                ImGui.SameLine();
                 if (ar.Button(T(LocKeys.InventorySyncButton), ButtonKind.Tonal, enabled: ready))
                 {
                     _actions.SyncInventory();
                 }
+
+                SyncState(ar, _inventory.LastSuccessfulSyncUtc, LocKeys.InventorySyncButton);
             }
 
             if (_config.SyncWeekly)
             {
-                ImGui.SameLine();
                 if (ar.Button(T(LocKeys.WeeklySyncButton), ButtonKind.Tonal, enabled: ready))
                 {
                     _actions.SyncWeekly();
                 }
-            }
 
-            if (_inventory.LastSuccessfulSyncUtc is { } inventory && _config.SyncInventory)
-            {
-                ar.TimeAgo(inventory, T(LocKeys.InventorySyncButton));
-            }
-
-            if (_weekly.LastSuccessfulSyncUtc is { } weekly && _config.SyncWeekly)
-            {
-                ar.TimeAgo(weekly, T(LocKeys.WeeklySyncButton));
+                SyncState(ar, _weekly.LastSuccessfulSyncUtc, LocKeys.WeeklySyncButton);
             }
 
             if (ar.Button(T(LocKeys.OpenWebApp), ButtonKind.Text))
             {
                 OpenWebApp();
             }
+        }
+    }
+
+    /// <summary>A sync's state beside its button: a dot, and when it last went through or that it never did.</summary>
+    private void SyncState(ArFrame ar, DateTimeOffset? last, string labelKey)
+    {
+        ImGui.SameLine();
+        ar.StatusDot(last is null ? StatusKind.Offline : StatusKind.Online);
+        ImGui.SameLine();
+        if (last is { } when)
+        {
+            ar.TimeAgo(when, T(labelKey));
+        }
+        else
+        {
+            ar.Caption($"{T(labelKey)}: {T(LocKeys.StatusNever)}");
         }
     }
 
@@ -236,9 +232,6 @@ public sealed class OverviewPage : IMainPage
 /// <summary>What the overview reads and does beyond the services it holds.</summary>
 public sealed class OverviewActions
 {
-    /// <summary>Starts a push now.</summary>
-    public required Action PushNow { get; init; }
-
     /// <summary>Starts an inventory sync now.</summary>
     public required Action SyncInventory { get; init; }
 

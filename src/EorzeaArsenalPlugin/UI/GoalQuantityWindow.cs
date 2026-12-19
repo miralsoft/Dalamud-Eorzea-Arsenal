@@ -143,7 +143,7 @@ public sealed class GoalQuantityWindow : ArsenalWindow
         }
 
         ImGui.SameLine();
-        if (ar.Button(T(LocKeys.GoalQtyCancel), ButtonKind.Text))
+        if (ar.Button(T(LocKeys.GoalQtyCancel), ButtonKind.Tonal))
         {
             _confirm = null;
             IsOpen = false;
