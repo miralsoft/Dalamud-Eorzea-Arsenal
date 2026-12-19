@@ -1,0 +1,748 @@
+# 2.0 review: page by page with the operator
+
+The operator walks through every page of the 2.0 window and says what they notice. This file only
+records it. Solutions are worked out once every page has been seen; then the points are done one by
+one. Rule for all of it: no stopgaps in the plugin. What ArsenalUI gets wrong is fixed in ArsenalUI
+(via a prompt; this repo never touches it).
+
+## 1. Toolbar (on every page)
+
+- Order: main switch ("Verbinden und Übertragen aktivieren") far left, "Jetzt übertragen" right
+  next to it, "Letzte Übertragung" far right.
+- Vertical alignment: the status text sticks to the top of the row while the button is centred.
+  Everything in a row must share one centre line. This happens in several places, not only here.
+- The switch and the button differ in height and shape next to each other, which looks odd.
+- Overall the row feels squeezed.
+
+## 2. Overview
+
+- Card "Aktionen": the lines under the buttons ("... vor 4 Std.") sit too close to the buttons and
+  to each other.
+- "Webapp öffnen": put an icon in front, a globe, so it reads as a web link.
+- The "Inventar/Checkliste synchronisieren ... vor 4 Std." lines: give them the same status dot as
+  the toolbar's "Letzte Übertragung", so the same thing looks the same.
+- Otherwise the operator finds the page fine.
+- Noted earlier by the agent: the overview repeats the toolbar's status line and push button.
+
+## 3. Everywhere: scrollbar and resize corner
+
+- The scrollbar ignores the cut corner of the window frame: it runs about one pixel past the
+  frame and does not follow the bevel.
+- With a scrollbar shown, the green resize grip in the bottom right corner is hidden behind it.
+  The scrollbar has to stop short of the corner. Affects every scrolling page.
+
+## 4. Gear (Ausrüstung)
+
+### Gear vs BiS
+
+- "Einkaufsliste" and "Raster" as checkboxes: nobody understands that these are three different
+  views (list, shopping list, grid). Make it one choice like the "Aktuelles Set / Alle Sets"
+  segmented control, which the operator likes. Texts must be clearer too.
+- The top area (compare button, set switch, filter "Alle Slots") is not tidy enough; something is
+  missing. Idea: lay the controls out as blocks side by side that wrap when the window is narrow
+  (same idea for the Kaufberater).
+- The progress bar per set ("6/11 Slots passen", "55 %") is liked, but its style can be improved.
+- List view: spacing too tight overall; with materia lines it is overloaded and hard to read.
+- Grid view: looks good, only more space between the progress bar and the grid.
+- "Noch nötig" lines ("Steine: 1200 · du hast 1141 ..."): spacing again.
+
+### Kaufberater
+
+- Overloaded. Same block layout idea: set, Empfehlung/Mein Layout and Reihenfolge side by side,
+  wrapping when narrow, with more room between them.
+- Spacing too tight throughout.
+- "Deine Vorräte": the operator likes it a lot (grouped by upgrade material, stones, books).
+- "Mein Layout": the eleven combos are very complex (long full lists). Idea: a picker window
+  with search and filter for the item. The same kind of picker could serve the set selection.
+
+### Vorschau
+
+- Fine as it is.
+
+### Seen by the agent on the same screenshots
+
+- Bug: collapsible section titles show their ID suffix: "NOCH NÖTIG FÜR DIESES SET##NEEDS10",
+  "DEINE VORRÄTE##ADVISORSTOCK" (already fixed on Relics and What's new, missed here). ArsenalUI
+  should also honour ImGui's "##" convention in titles.
+- English in the German UI: toolbar "Letzte Übertragung: now / 50s / 4m / 4h" while the overview
+  says "vor 4 Std."; Vorschau "(11 items)". The "(11 items)" form also breaks the counter rule.
+- Rows with a 40 px item icon: the text sits at the top of the icon instead of its middle (the same
+  alignment issue as in the toolbar). In "Mein Layout" the slot icon and its combo do not line up.
+- Kaufberater "Dein Set" grid: rows with an arrow and a second icon push the slot name to the
+  right, so names in one column do not start at the same x.
+- Colour legend ("Grün = auf BiS · Blau = ...") explains colours in words; the rows use symbols
+  (check, clock, dash). A legend with the real symbols reads better.
+- "Auf BiS" and "ø iLvl" are key/value rows, "1141 Steine · Wochenlimit 900" right below is plain
+  text.
+- Counts in several forms: "3/1", "0/2", "(0/1)", "x3", "1×". "Blitzimprägnierte Lösung · 3/1"
+  (have 3, need 1) reads oddly.
+- Order item 2 says "jetzt" with a check and directly below "1× Blitzimprägnierte Glasur (0/1)"
+  missing: reads like a contradiction.
+- "Mit BiS vergleichen" sits above the set switch, "Neu berechnen" in the Kaufberater sits right of
+  it: same kind of action, different name and place.
+- "Mein Layout": "Layout speichern" looks disabled or secondary next to "Empfehlung übernehmen".
+- Vorschau: every row has the same shirt icon; a job icon would say more.
+- Monospace for "6/11 Slots passen", "55 %" and "x3" next to the normal font.
+- The small dots over the content are ArsenalUI's rising bubble animation, on purpose and on
+  every page. Not a finding.
+
+## 5. Review (Abgleich)
+
+- Top row: "Neu lesen" button and the badge "eine Zeile nicht im Spiel" differ in height and do not
+  share a centre line.
+- Next to "PCT Piktomant" show the job icon.
+- "zuletzt gemeldet 21.08.2026" is tiny, nearly unreadable (fine, as it is minor).
+- Far too much text in the decision card; nobody reads it.
+- "Ausrüstung zeigen" view looks good.
+- "Gezeigtes Set wechseln" / "Ausrüstung ausblenden": buttons too close to the text above.
+
+### Seen by the agent on the same screenshots
+
+- The confirm step ("Bitte bestätigen: Wieder fragen", "Abbrechen" / "Ausführen") replaces the whole
+  page: no hint which set it is about, "Ausführen" says nothing, and the red danger colour is used
+  for a harmless action. Elsewhere 2.0 uses a modal confirm dialog that names the action.
+- The two action buttons stand above the explanation, before the player knows what it is about.
+  Neither is marked as the suggested one, although for an exact copy the answer is clear.
+- Three text colours stacked (yellow warning, green note, white question) instead of callouts.
+- The same fact twice: "Das ist eine Kopie von Piktomant (#25)" and "Sieht zu 100% aus wie
+  Piktomant (#25): 11 gleich, 0 mit anderer Materia, 0 anders". Zero counts are noise.
+- "Auf der Website öffnen" sits lower than "PCT Piktomant"; "Ausrüstung zeigen" sits lower than its
+  text line (alignment again).
+- Jargon: "Gespeicherte Zeile ohne Gearset im Spiel", "eine Zeile nicht im Spiel", "Neu lesen".
+- The badge uses the clock (waiting) icon for something that needs a decision.
+- Gear grid in the card: item names at the top of the 56 px icons instead of their middle.
+
+### Review: nothing open, one set aside (agent, operator sent the screenshot without remarks)
+
+- The empty state ("Gearset-Abgleich / Nichts offen.") looks clean.
+- "Wieder fragen" is harmless and reversible, yet it leads to the full-page confirm step above. It
+  needs no confirmation at all.
+- The badge "1 beiseitegelegt" at the top says the same as the section title "Eine Zeile
+  beiseitegelegt" right below it; the badge and "Neu lesen" again do not share a centre line.
+- Jargon "Zeile" again in the section title.
+- The set-aside card has no "Ausrüstung zeigen", the open decision card has one.
+- Same as the decision card: job icon missing, "Auf der Website öffnen" sits lower than the name.
+
+## 6. Goals (Ziele)
+
+- "Auf der Webseite öffnen": globe icon in front (same as on the overview).
+- "Aktualisieren": fine, but the spacing is off again.
+- "Kosmo-Kohle 0/200" on the open goal card: the count runs past the right edge of the card
+  (right margin wrong). Same on "Was noch fehlt" ("0/20000" hard against the edge).
+- "Ziel entfernen" / "Teilen" as links: rethink. "Teilen" opens a team popover; "Ziel entfernen"
+  turns into a button "Zum Bestätigen erneut klicken" on the first click. The operator likes the
+  confirm idea, but the row shifts and a link suddenly becomes a button.
+- "Was noch fehlt": very hard to follow. "Für: Sternenläufer ..." is tiny and it is not clear what
+  is needed for what.
+- "Erledigte Ziele": fine as it is.
+
+### Seen by the agent on the same screenshots
+
+- Possible bug: the same item shows "0/200" on the open goal and "0/20000" on "Was noch fehlt".
+  One of them is wrong (or they mean different things without saying so). Check before redesign.
+- Spelling differs between pages: "Auf der Webseite öffnen" here, "Auf der Website öffnen" on the
+  review page.
+- "Aktualisieren" is grey on the first screenshot and teal on the others: looks disabled while
+  loading, without saying so.
+- Goal titles are clickable (they open the website), but they behave unlike the other links:
+  "Auf der Webseite öffnen" shows the animated underline (growing from the middle) on hover but no
+  hand cursor; the goal title shows the hand cursor but no underline. All links must behave the
+  same (operator). Likely an ArsenalUI link component vs. a hand-made link in the plugin.
+- The action links are indented further than the title; icon, title and links do not share a
+  left edge or a centre line.
+- The achievement goal "Errungenschaft: Befrieder der Bestien" shows no progress and no label like
+  "Zum Sammeln"; the two goal kinds look different without a reason.
+- The share popover shows a scrollbar for three entries and covers the text below. The card does
+  not show whether or with which teams a goal is shared.
+- Open goals are cards; "Was noch fehlt" and "Erledigte Ziele" are plain rows. Three tabs, three
+  looks.
+- "Erledigte entfernen" is a big red button at the top, even for a single entry.
+- The note "Alle Zahlen kommen von der Webseite ..." is plain body text above everything; a quiet
+  hint would do.
+- Monospace again for "0/200".
+
+## 7. Relics (Relikte)
+
+- Top area too tight again.
+- Progress bar of a relic group: too little space to the first job row below it. Spacing needs a
+  full pass on this page.
+- Legend ("im Besitz / abgehakt / fehlt"): good idea, but it needs room and a visual frame (border
+  or similar) so it reads as a legend. Today its symbols react to hover like the real stage
+  buttons, so it feels clickable and nothing happens.
+- "Nur offene" works, but its use does not feel perfect yet; rethink how it is shown.
+- Handwerk und Sammeln: same layout with more stages, no separate points.
+- Missing horizontal scrollbar: with a narrow window the 20 crafting stages overflow; scrolling
+  sideways works with the mouse, but no scrollbar is shown.
+
+### Seen by the agent on the same screenshots
+
+- "4 von 21 Jobs fertig" on the header line is too small; make it larger (operator agrees).
+  Percentage: move it from its own line above the bar to the right of the bar, same line, to save
+  a row (space is scarce; the look itself was fine). The bar gets shorter; reserve the width of
+  "100 %" so the bar does not jump. ("100 %", "19 %" are in monospace.) Likely the same for the
+  set progress bars on Gear vs BiS.
+- Finished rows (all stages filled plus a "fertig" badge) take as much room as open ones; in
+  Manderville 17 finished rows push the two open ones out of view. The badge repeats what the
+  filled stages already say.
+- Decided, not a finding: all groups start collapsed and the player opens the one they care about;
+  the collapsed header with its bar is the summary. (The screenshot only showed Manderville open
+  because the operator had opened it.)
+- Open rows ("Nächste Stufe: Manderville-Kodex", two lines) are taller than finished rows, so the
+  row rhythm jumps; the small label sits at the top, not on the stage track's centre line.
+- Stage numbers 10 to 20 are cramped inside the small circles.
+- The intro line ("Relikte in Projektionstruhe und Kabinett zählen ...") and the click hint are
+  plain text again, the hint very small (same pattern as on Goals).
+
+## 8. Teams
+
+### Header (on every tab)
+
+- Every link gets an icon: "Im Web öffnen" a globe, "Hilfe" a help icon. Rule for the whole plugin:
+  no link without an icon.
+- The badge "Tank: besetzt · Heiler: 2 von 2 fehlen · DPS: 2 von 4 fehlen" sits too close.
+- The tabs are fine, but they do not stand out: the team block above (combo, refresh, links,
+  badge) is crowded and runs straight into the tabs. Needs a clear separation (a rule or similar);
+  agent to propose.
+
+### Termine
+
+- Missing horizontal scrollbar; "Im Web öffnen" is cut off at the right.
+- Overloaded. Keep one line per date, rather trim text than wrap. Rethink the rows.
+
+### Kalender
+
+- Far too small; the page has much more width. Make it responsive and larger.
+- The day's appointments below the calendar are fine.
+- Link icons again.
+
+### Zeiten
+
+- Fine, apart from link icons.
+- Poll card: "Ja / Vielleicht / Nein" must be buttons, not bare links.
+- "Nach meinen Zeiten antworten" does nothing for the operator; unclear why.
+
+### Aufstellung
+
+- Job icons: the current ones are not nice. Use the familiar FFXIV job icons the community uses
+  (the operator thought these had been picked before).
+- Spacing again.
+- The member table (character, player, position, jobs, status) is good.
+- Tank / Heiler / DPS rows: put the role icon in front.
+- The role icons at the top (filled = taken, outline = missing) are not understood at first.
+
+### Mit-Plan
+
+- Offer two views, left to right (as now) and top to bottom, configurable.
+- Phases are hard to tell apart (where P1 ends, P2 starts); with "Sonstige" and "Alle Jobs" it gets
+  cluttered.
+- Filters: spacing again; put "Phasen" and "Mechaniken" side by side.
+- The operator likes the view in principle but finds it not yet good enough.
+
+### Inhalte
+
+- Resource buttons like "M9S" are links but show no hand cursor.
+- Drops: maybe item icons. Today the page looks thrown together.
+- The "##" bug again: "SAVAGE (AKTUELL)##C2", "ULTIMATE FRU##C6" and others.
+
+### Ziele (team)
+
+- "Habe ich schon" / "Kein Interesse" must line up as one column of equal buttons per row, not
+  float after each name.
+- Spacing; buttons sit at the top of the row instead of its centre line.
+
+### Farm
+
+- Overwhelming: many colours, little meaning. Operator asks the agent for an assessment.
+- The "Bezugswege" tooltip does not look modern like the rest; probably needs a themed tooltip
+  component in ArsenalUI.
+
+### FFLogs
+
+- Show it better: colours for kills and wipes (green/red), icons, a nicer summary.
+- "Bericht" link: icon.
+
+### Abwesenheit
+
+- "Bearbeiten" / "Löschen": buttons instead of links.
+- The note ("(Portugal)") is not placed well next to the dates.
+- Spacing; texts very small, hard to read.
+
+### Cross-cutting question from the operator: hand cursor
+
+- Should every clickable element (buttons and links) show the hand cursor, the same everywhere?
+  Today: ArsenalUI links show the underline but no hand, hand-made links the hand but no underline,
+  buttons the arrow. Agent to assess (see the reply in the session; recommendation recorded below).
+
+### Seen by the agent on the same screenshots
+
+- Bug: the answer buttons read "= Ja". The marker for the current answer renders as "=" (most
+  likely a missing icon glyph).
+- Bug candidate: on team goals the cost is "20.000 Kosmo-Kohle", matching "Was noch fehlt"
+  (0/20000). So the "0/200" on the personal goal card (section 6) is the wrong one.
+- Bug candidate: "Habe ich schon" / "Kein Interesse" appear on every member row, also for other
+  players. Check whether a player may answer for others (maybe only for placeholders).
+- Counter rule broken: FFLogs "1 Kills", "1 Wipes".
+- Gendered text: Farm says "Hat er schon, nur nicht angelegt"; the player can be anyone.
+- Termine: 26 dates times three buttons plus a link make a wall of buttons. The answer is a choice
+  of three, exactly what the segmented control does that the operator likes; "Ja 5 · Vielleicht 0
+  · Nein 0 · von 5" is tiny and repeats itself.
+- The team combo says "fehlt 2 Heiler, 2 DPS" and the badge right below says it again; the badge
+  uses the clock icon; "Heiler: 2 von 2 fehlen" reads awkwardly.
+- Kalender tab repeats "Aktualisieren" and "Im Web öffnen" right under the header that has both.
+- Kalender legend promises colours ("alle da", "unklar", "jemand fehlt") but every day dot is white.
+- Zeiten: "Nach meinen Zeiten antworten" is most likely disabled because no times are entered
+  ("Du hast noch keine Zeiten eingetragen"); the button needs to say why. "Heute nicht" buttons
+  float between two sections without a heading. "von 4 im Stamm" and "5 von 5" next to each other
+  confuse. Zero counts again.
+- Four ways to say the same link: "Im Web öffnen", "Auf der Webseite", "Auf der Webseite öffnen",
+  "Auf der Website öffnen".
+- Poll counts "0 ja · 0 vielleicht · 0 nein" lowercase, appointment counts capitalised.
+- Aufstellung: "Einladungslink erstellen" is the big primary button at the top although it is
+  rarely needed. The "Nächster Termin mit offener Position" badge uses an X icon that looks like a
+  close button; the "abgesagt" line below has no visible relation. "Stamm 3 von 2" reads oddly.
+  Long job abbreviation lists ("fehlt im Stamm: MNK, NIN, SAM, ...") where icons would fit. The
+  Position column is empty for everyone. Job icons in the table sit at the top of the row.
+- Mit-Plan: mechanic labels in English with brackets ("[raidwide]"), overlapping each other and the
+  time labels, cut off at the right ("Mana Burst [tanl"). "Phasen:" / "Mechaniken:" labels sit
+  higher than their chips. Ticking "Alle Jobs" removes the job combo and the layout jumps.
+- Inhalte: "[Plan]", "[Notiz]", "[Bild]" as bracketed text next to an icon that already says it;
+  "[1] M9S" numbering; plan entries are buttons, the note is plain text with its body on a line
+  below; drops in tiny grey.
+- Team goals: second card "Was Mitglieder für dieses Team teilen" repeats the same item. A table
+  like the one in Aufstellung would fit the member rows.
+- Farm: every badge uses the same diamond icon ("Stamm", "Savage", "Tome+", "unbekannt"), so it
+  means nothing. "DRK · Dunkelritter" says the job twice; "Irgendein toller Char · DRK ·" ends in a
+  stray dot. Content links ("Arkadion ...") are blue, every other link is teal. Sentences start
+  lowercase ("das Set braucht ..."). Every slot gets a row, also finished ones. Colour legend in
+  words again.
+- FFLogs: the button shows "Guild #140823" instead of a name. Fight names mix languages ("Red Hot
+  and Deep Blue", "Der Tyrann"). Date tiny next to the title.
+- Abwesenheit: "Gespeichert." appears tiny under the team badge, far away from the form. Dates read
+  "30 Dezember 2026" without the period after the day (date picker formatting). The note field is
+  narrow. It is not clear whether an absence is per team or for all teams.
+
+### Agent assessment (given in the session, to be confirmed by the operator)
+
+- Hand cursor: yes, on everything clickable (buttons, links, tabs, chips, segmented controls, nav
+  items), the same everywhere; nothing that is not clickable may react to hover (legends). This
+  belongs into ArsenalUI's components, not into each page.
+- Farm: answer "who still needs what, and where does it come from". Per member one summary line
+  (progress bar like the set bars, "5 fehlen · 6 nur anlegen"), collapsed; expanded only the slots
+  that need action; finished and "only equip" slots as one line. Same status symbols as Gear vs
+  BiS instead of coloured badges; source as small text, not a badge. Possible second view "by boss":
+  which member needs which drop from which fight (ties in with the drops on Inhalte).
+- FFLogs: per report one compact row: date in its own column, kills green / wipes red with
+  singular/plural, the fights as small chips, link with icon. Guild name instead of the number.
+
+## 9. Log
+
+- Newest entry on top (reverse the order).
+- Lines cannot be selected. Wanted: select a few lines (for example the last two or three) and copy
+  them with Ctrl+C, not only "Kopieren" (all) and "Leeren".
+- Height again: the level chips and the search field differ in height and do not share a centre
+  line.
+- Otherwise the page is fine.
+
+### Seen by the agent on the same screenshot
+
+- Long lines are cut off at the right ("goals-from-r...", "348 portra..."); no wrapping and no
+  horizontal scrollbar (already in the ArsenalUI gaps prompt as the missing wrap).
+- Errors and warnings do not stand out: "Currency sync failed: Network." looks like every other
+  line; the level is only a thin bar after the time.
+- Noise: "Saddlebag not declared ..." and "Armoire not declared ..." repeat every five minutes. Say
+  it once per session (or at debug level).
+- Mixed languages: log text is English (R5), but some lines carry German UI strings ("37 Gearsets
+  übertragen", "Besitz übertragen: 295 Gegenstände", "Ein Wochenfeld übertragen").
+- "Kopieren" is a button, "Leeren" a link; "Leeren" deletes without asking. Unclear whether
+  "Kopieren" copies everything or only what the filter shows.
+- Which level chips are on is hard to tell (Debug looks off, the others on, by border colour only).
+- The search field has no hint text.
+- Placement (operator): Log is the least important page. Move it to the bottom of the rail, or
+  better into the title bar.
+- Agent note: "Was ist neu" (gift) already sits in both the rail and the title bar. (The wrench in
+  the title bar is not Einstellungen but the developer window, see sections 10 and 15.) Idea for
+  the end: rail = content pages, title bar = tools; Log could join the bug button or the "more" menu.
+
+## 10. Navigation rail and title bar
+
+- Group the rail like the website does ("MEIN CHARAKTER", "GRUPPE", "BIS-DATENBANK"): small
+  headings over related pages, so it is clearer what belongs where.
+- Redundancy between rail and title bar is fine (operator), for example Was ist neu in both. The
+  same function must use the same icon in both places.
+- Correction (verified in code): the wrench in the title bar is the developer window (compiled into
+  local developer builds only, `AddDevToolsButton` in Plugin.cs), not Einstellungen. Einstellungen
+  has no title button today. Operator wants one: Einstellungen as a gear in the main window's title
+  bar, same icon as in the rail.
+- "Problem melden" also in the rail (today only the bug button in the title bar).
+- Log: only in the title bar, not as a rail entry.
+- Agent note: ArsenalUI's `NavItem` has only a label, an icon and a count; group headings (and how
+  they look when the rail is folded, for example as a thin rule) are an ArsenalUI gap.
+
+## 11. Command palette (Ctrl+K / search button)
+
+- The palette lays a milky, light veil over everything: the game, the window and the palette
+  itself, so the part you should work in is washed out too. Looks bad. (ArsenalUI.)
+- Content is fine: actions plus pages, searchable; Log may be in it.
+
+### Seen by the agent on the same screenshot
+
+- The veil is light instead of dark, and it sits above the palette instead of below it. A dim
+  layer belongs under the palette and should darken, not whiten; dimming the whole game screen
+  outside the window is heavy for a plugin window.
+- The list ends with "Log": Freigaben, Einstellungen and Was ist neu are not visible and no
+  scrollbar hints that there is more (check whether they are missing or only cut off).
+- No keyboard shortcut is shown next to the entries (for example for "Jetzt übertragen").
+
+## 12. Sharing (Freigaben)
+
+- Fine in principle, but the long descriptions belong behind a "?" help marker, as agreed at the
+  start. Rule for the whole plugin: long explanations go into the "?" (Settings does it often, the
+  other pages hardly ever; this page is where it matters most).
+- "Übernehmen" plus "Schließen ohne Übernehmen lässt alles, wie es ist.": drop the sentence and call
+  the button "Speichern".
+
+### Seen by the agent on the same screenshot
+
+- The switches stand in a column in the middle of the page, not at the right edge, and sit at the
+  top of their row instead of its centre line.
+- The intro says the drop reports stay off until you switch them on, while the drop switch is on:
+  the text is written for the first start and is wrong afterwards. It also says "jederzeit in den
+  Einstellungen ändern" on the very page where you change it.
+- Two save models: this page needs a save button, the Settings page applies changes at once. As a
+  rail page (not first start) the switches could apply at once too; a save button only makes sense
+  in the first-start consent step.
+- "3 von 3 geteilt" says little; "Auch Besitz (Inventar) übertragen" starts with "Auch", which only
+  made sense in the old dialog.
+- This is the only page with a big page title ("WAS DARF ÜBERTRAGEN WERDEN?"); no other page has
+  one.
+
+## 13. Settings (Einstellungen)
+
+- The tooltip behind "?" must look modern, in the ArsenalUI style, everywhere (same point as the
+  "Bezugswege" tooltip on Farm). ArsenalUI.
+- Indented child rows ("Gehilfen einbeziehen" under "Auch Besitz", "Anzeige" under "BiS-Info"):
+  the row rule is indented too and the switch leaves the column, which looks restless.
+- More space before every section heading, so a new section is visible as such.
+- "Sammlung neu abgleichen" belongs to the collection row but stands below its rule, so it does
+  not look attached; it should sit on the same height or be designed differently.
+- "?" markers should sit on the row's centre line. Open question: "?" next to the switch or next to
+  the label text (agent to assess).
+- Rows with a combo, slider or text field: the "?" is cut off at the right edge (width computed
+  wrongly), for example on "Anzeige", "Ressourcen-Beschriftung", the sliders, the URL fields.
+- Settings search is great, but the result view looks very bad (searched "toast").
+- The clear "x" in the search field shows no hand cursor.
+- Verbindung tab: everything close together; status, base URL and test button do not look good yet.
+
+### Seen by the agent on the same screenshots
+
+- Search filters only the switch rows. Section headings with no match stay ("ÜBERTRAGUNG", "WANN
+  ÜBERTRAGEN WIRD", ...), and everything that is not a row stays visible regardless of the search:
+  "Sammlung neu abgleichen", the Webapp-URL field, "Standard wiederherstellen", the whole
+  Verbindung block and the third-party notice. No "no results" state.
+- Labels sit at the top of the row, the switch on its centre line.
+- The text fields (Webapp-URL, API-Basis-URL) use a tiny label above the field, every other row has
+  the label on the left; Webapp-URL has no hint text.
+- Sliders show no value; the two sliders start at different x.
+- "Teams-Begleiter" appears twice (Übertragung and Teams tab). Sharing switches also live on the
+  Freigaben page (fine as redundancy, but must stay in sync).
+- The risk switch on Verbindung puts the switch left of its label, every other row the other way
+  round. "Trennen" is a bare link for a far-reaching action.
+- Straight quotes in labels: "'Bezug' bei BiS-Teilen", "'Was ist neu' nach einem Update",
+  "'Sonstige'-Mechaniken"; German text wants „...“. Jargon: "BiS-Info beim Item-Hover anzeigen".
+- Charaktere tab: "Charaktere (?)" is a plain label, not a section heading like on the other tabs.
+- First row on Übertragung and Teams stands above any heading, the rest below headings.
+
+### Agent assessment: where the "?" goes
+
+- Next to the label text, not next to the control. The help explains the setting (the label), the
+  control column stays one clean column at the right edge, and nothing can be cut off at the right.
+
+## 14. What's new (Was ist neu)
+
+- The operator likes the page (Neu / Geändert / Behoben, newest open, older collapsed).
+- Text size: slightly small for so much running text; open question whether to enlarge (costs
+  lines; the page is not the most important one).
+- Top: put "Vollständiges Changelog" at the right edge and let the intro sentence take the line
+  (two lines if needed) instead of stacking text and button.
+
+### Seen by the agent on the same screenshots
+
+- An opened older version repeats itself: the collapsible header says "1.3.0 · 29.11.2026" and the
+  card inside says "1.3.0" and "29.11.2026" again.
+- "Geändert" uses the clock (waiting) icon; the section icons should say what they mean (for example
+  a star or plus for Neu, a pen or arrows for Geändert, a wrench for Behoben).
+- The date under the version number is tiny.
+- Lines run across the full width (well over 100 characters on a wide window), which makes long
+  notes harder to read than the font size does. A maximum text width would help more than a larger
+  font.
+- "Vollständiges Changelog" opens GitHub: link icon per the link rule; "Changelog" could be German
+  ("Alle Änderungen auf GitHub").
+- 2.0 content: the headline change ("Neues Design in einem Fenster") sits under "Geändert" after
+  three smaller "Neu" items; check the order and section when the release date is set.
+
+### Agent assessment: font size
+
+- Keep the body size the same as on every other page; if it feels small here, it is small
+  everywhere and belongs into ArsenalUI's base size. For readability here: limit the line width.
+
+## 15. Report window (Problem melden / Nachricht schreiben) and developer window
+
+- The bottom lines ("Mitgesendet: ...", "Lieber direkt schreiben? ...") are tiny.
+- "Discord öffnen": link icon missing, and its position (floating in the middle of the last line)
+  is poor.
+- Spacing again; "Wähle ein Thema ..." and the other hints are too small to read.
+- Betreff, "Was ist passiert?", the topic choice (Feedback / Fehler melden / Vorschlag / Sonstiges):
+  fine.
+- Wrench / developer window: the wrench opens the developer window (local developer builds only),
+  in the main window and in the report window alike. Decision: keep the wrench only in the main
+  window, drop it from the report window. Add Einstellungen as a gear to the main window's title
+  bar. The developer window may stay as it is; it does not need to be pretty.
+- "Senden" is not available at first; after typing a little, "Bitte beschreibe es mit mindestens
+  10 Zeichen." appears next to it. The rule is not known up front, the hint shows up late, and the
+  wording does not build trust or explain much. Rework.
+
+### Seen by the agent on the same screenshots
+
+- Show the requirement before typing, under the text field (for example a counter towards the
+  minimum, with singular/plural), instead of a disabled button and a late message.
+- The field label stays "Was ist passiert?" for every topic; for Vorschlag or Feedback it should
+  follow the topic.
+- "Mitgesendet" lists raw technical values: "2026.11.25.0000.0000 · 15.0.4.3 (release) · WhatsNew"
+  ("WhatsNew" is an internal page id in English). Transparency is good, the form is not; a "?"
+  with a readable list would fit.
+- "Lieber direkt schreiben? Sanaka Sundream · Twintania" does not say that this is the developer's
+  in-game contact.
+- The window is titled "Nachricht schreiben", the button that opens it "Problem melden".
+- The intro sentence is long; candidate for the "?" rule.
+- Developer window (operator only, low priority): its tabs look like buttons, not like the tabs on
+  every other page.
+
+## 16. Folded window (compact bar)
+
+- Drop "Letzte Übertragung: 57m" from the folded bar; nothing needs to be shown there (operator).
+  Plugin side: `MainWindow.DrawCompactStatus` draws it today; leave it empty.
+- Show the plugin's own icon instead of the diamond in front of "EORZEA ARSENAL", for more character
+  and so it is clear where the window comes from. Agent: the diamond is hard-coded in ArsenalUI's
+  window chrome (`WindowChrome.cs`, `.Compact.cs`, `.Fold.cs`); a window icon option is an
+  ArsenalUI gap. Should apply to the unfolded title bar too, not only the folded one.
+
+### Seen by the agent on the same screenshot
+
+- The unfold button is a filled "play" triangle (`WindowChrome.Compact.cs`), while the fold button in
+  the open window is a chevron. A play symbol reads as "start something"; unfolding should use the
+  matching chevron. ArsenalUI.
+
+## 17. In-game additions: BiS overlay, context menu, goal quantity window
+
+- BiS overlay (our own small window next to the game tooltip, "Eorzea Arsenal · BiS"): bring it
+  into the ArsenalUI style, like the tooltip rework. Rule: what is our own window gets our style.
+- What lives inside the game's own UI (the context menu "Als Teamziel festlegen" with the team
+  list) stays in the game's style. Decided, not a finding.
+- Goal quantity window ("Als Ziel hinzufügen", amount with - / +): the operator likes it.
+- Wrench (developer window): only in the main window, in no other window (also not here).
+- Maybe an "open on the website" link; operator unsure, as it could overload the small window.
+  Leaning towards no.
+
+### Seen by the agent on the same screenshots
+
+- Quantity window: "Wie viele willst du haben?" and "Jetzt in deinen Taschen: 1" are tiny; "Taschen"
+  may be too narrow if the count includes armoury, saddlebag or retainers (check what it counts).
+- "Abbrechen" is a link next to the "Hinzufügen" button; a dialog's two answers should look like a
+  pair (secondary button), the same in every dialog.
+- The small dialog carries the "more" menu (three dots) in its title bar; a one-question dialog does
+  not need it. Probably an ArsenalUI default for every window.
+- The lines "Owned", "Locations", "Sources", "Uses", "Marketboard Price" in the game tooltip come
+  from other plugins, not from us; nothing to do.
+
+## 18. Image window
+
+- Fine overall. Open question: fixed size, or does the image follow the window size?
+- Wrench: remove (main window only).
+
+### Seen by the agent on the same screenshot
+
+- The image sits at the left with empty space on the right; it should be centred.
+- The title shows the file name in capitals ("EORZEA-ARSENAL.PNG"); the title style upper-cases
+  everything, which does not suit file names.
+
+### Agent assessment: size
+
+- Like a normal image viewer: the window opens fitted to the image (capped at a share of the screen,
+  for example 80 %), the image always scales to fit the window keeping its aspect ratio, centred,
+  never blurred by upscaling a small image far beyond its own size. Optional: a click switches to
+  100 % with scrolling for large screenshots (mit plans, maps).
+
+## 19. Launcher icon (Starter-Symbol)
+
+- The icon itself is fine.
+- Its right-click menu ("Dieses Symbol ausblenden", "Position zurücksetzen") should look more modern
+  and match the design. Operator asks for ideas.
+
+### Agent ideas (to be confirmed)
+
+- One themed context menu component in ArsenalUI, used everywhere (launcher, the window's "more"
+  menu): the bevelled frame of the windows, a small header with the plugin icon and name, an icon
+  per entry (eye-slash for hide, crosshairs or rotate for reset), hover row with the accent bar like
+  the navigation rail, a thin rule between groups, hand cursor.
+- Useful entries on top: "Eorzea Arsenal öffnen", "Jetzt übertragen", "Einstellungen"; below a rule
+  the icon's own entries (reset position, hide).
+- Hiding must say how to get it back (a short toast "Wieder einschalten unter Einstellungen ·
+  Anzeige"), otherwise a player who hid it by accident cannot find it again.
+- Lock position (operator): a setting "Position fixieren" plus a matching entry in the right-click
+  menu, so the icon can no longer be dragged. Click-through makes no sense for a launcher (clicking
+  it is its purpose). Show/hide already exists in Settings.
+- Agent note: ArsenalUI's `LauncherState` has X, Y, Hidden and Anchored but no lock; a `Locked`
+  state (saved like the others) is an ArsenalUI gap. `LauncherMenuItem` is label plus click only, so
+  extra entries (open, push, settings) can be added by the plugin today, entry icons need ArsenalUI.
+- Decided (operator, agent agrees): the launcher's standard behaviour belongs into ArsenalUI, since it
+  is the same in every plugin. ArsenalUI ships the lock state, the standard right-click entries
+  (open, lock/unlock position, reset position, hide with the "how to get it back" hint, in its own
+  DE/EN texts) and a ready-made settings block (show, lock, reset) the plugin drops into its
+  settings page. The plugin only adds its own entries on top (for example "Jetzt übertragen").
+
+---
+
+# Evaluation (agent, 2026-12-19)
+
+Most points share a few root causes. Fixing those once (mostly in ArsenalUI) clears dozens of
+single findings; page work comes after.
+
+## Root causes
+
+1. **No common centre line.** Text, buttons, badges, switches, chips and icons have different
+   heights and are placed top-aligned. Seen on every page (toolbar, rows with icons, settings rows,
+   log filters, review header). ArsenalUI: one row height and vertical centring for all inline
+   components; text next to a field aligned to the field.
+2. **No spacing scale.** Section headings, buttons under text, bars over lists, cards: gaps are
+   ImGui defaults. ArsenalUI: fixed gaps (before a heading, between groups, under a bar) used by
+   the components themselves; plus a toolbar layout (groups, right-aligned group).
+3. **Interactive feedback is inconsistent.** Hand cursor sometimes, underline sometimes, hover on a
+   legend that does nothing. ArsenalUI: hand cursor on everything clickable, no hover on anything
+   else, one link component with an icon.
+4. **Too much visible text.** Long explanations as small running text. Plugin: "?" rule, shorter
+   texts, one wording per thing.
+5. **Missing building blocks.** Themed tooltip, context menu, nav groups, item picker with search,
+   wrapping block layout, horizontal scrollbar, log with selection. ArsenalUI.
+
+## A. Real bugs (plugin, first)
+
+- "##" suffix visible in collapsible titles: `BisPage.cs:546`, `AdvisorPage.cs:937`,
+  `TeamsPage.Hub.cs:48` (use PushID as on Relics/What's new).
+- "= Ja": the current-answer marker "●" is missing from the font and renders as "="
+  (`TeamsCalendarTab.cs:250`, same in `TeamsPage.Events.cs`). Use an icon instead.
+- Personal goal shows "Kosmo-Kohle 0/200", team goal and "Was noch fehlt" say 20.000: verify and fix.
+- "Habe ich schon / Kein Interesse" on other members' rows: verify against the API (only own row,
+  maybe placeholders).
+- English in the German UI: toolbar "now / 50s / 4m", Vorschau "(11 items)"; FFLogs "1 Kills /
+  1 Wipes" (singular/plural); Farm "Hat er schon" (gendered).
+- Command palette: Freigaben, Einstellungen, Was ist neu not visible; verify missing or cut off.
+- Sharing page intro is only true on first start.
+- "Nach meinen Zeiten antworten" disabled without saying why.
+- Settings search leaves non-row content and empty headings visible; no "nothing found".
+- Log: German UI strings inside English log lines; saddlebag/armoire lines repeat every 5 minutes.
+
+## B. ArsenalUI (new prompt, replaces/extends `prompts/arsenalui-gaps-2-0.md`)
+
+Layout and behaviour: common centre line and row height; spacing scale; toolbar groups and
+right-aligned group; hand cursor rule; link component with icon (external, help); "##" honoured in
+all titles; scrollbar respects the bevel and stops before the resize corner; horizontal scrollbar
+when content is wider; max text width for paragraphs; progress bar with value on the same line
+(width for "100 %" reserved); settings rows ("?" after the label, child rows keep the control
+column, wide controls never clip the "?", search hides empty sections and non-matching blocks,
+"nothing found" state); date picker in German format; title style that does not upper-case file
+names; "more" menu optional per window.
+
+Components: themed tooltip; themed context menu (also for the window menu); nav rail groups (and
+their folded look); window icon instead of the diamond; unfold chevron instead of the play
+triangle; command palette veil (dark, under the palette, only over the window) and shortcuts in the
+list; log view (newest first option, line selection with Ctrl+C, wrap, coloured levels, clear with
+confirm, hint text in search); legend component (non-interactive); item/set picker with search and
+filter; wrapping block layout for filter bars; calendar that fills the width; mit timeline with a
+vertical orientation, phase bands and non-overlapping labels; launcher (lock state, standard menu,
+hide hint, settings block); dialog button pair (primary + secondary). Open: base font size.
+
+## C. Plugin, per page (after the ArsenalUI release)
+
+- Toolbar: order switch, push, last push right; short switch label. Folded bar empty.
+- Title bar / rail: gear for Einstellungen in the title bar; wrench only in the main window; Log
+  only in the title bar; Problem melden also in the rail; rail groups.
+- Overview: spacing, globe on the web link, status dots on inventory/checklist lines, drop what the
+  toolbar already shows.
+- Gear vs BiS: one view switch (list / shopping list / grid) instead of two checkboxes; block filter
+  bar; list view lighter (materia); progress value beside the bar; symbol legend; one count format.
+- Kaufberater: block filter bar; aligned "Dein Set" grid; consistent key/value rows; resolve the
+  "jetzt" vs missing material contradiction; "Mein Layout" with the item picker; save as primary.
+- Vorschau: job icons, German counts.
+- Review: confirm dialog instead of the full-page step (none for "Wieder fragen"); explanation
+  first, then actions, suggested action marked; callouts instead of three colours; no duplicate
+  facts; plain words instead of "Zeile"; job icon; "Ausrüstung zeigen" on set-aside cards.
+- Goals: one look for all tabs; actions as aligned buttons (arm-confirm without layout shift);
+  share state visible on the card; readable "Was noch fehlt"; quiet hint; smaller "Erledigte
+  entfernen".
+- Relics: legend in a frame, not interactive; compact finished rows; count larger, percent beside
+  the bar; even row rhythm.
+- Teams: header separated from the tabs, no duplicates; Termine with segmented answers and trimmed
+  rows; calendar large; Zeiten poll buttons and reasons; Aufstellung role and job icons (community
+  job icon set), primary action moved; Mit-Plan two orientations and readable phases; Inhalte
+  without bracket tags, with drop icons; team goals as a table; Farm per the concept below; FFLogs
+  compact rows; Abwesenheit buttons, feedback at the form, German dates.
+- Sharing: "?" for descriptions; switches at the right edge; save model decided; no page title.
+- Settings: rows per the ArsenalUI row rules; button attached to the collection row; text fields
+  like the other rows; slider values; German quotes; one place for Teams-Begleiter.
+- What's new: button right, text width limit, section icons, no repeated version.
+- Report window: counter for the minimum length, topic-specific label, readable "Mitgesendet" behind
+  "?", contact line with Discord link, one name for window and button.
+- BiS overlay in ArsenalUI style; quantity dialog with the button pair; image window fit-to-window.
+
+## D. Decisions for the operator
+
+1. Hand cursor on everything clickable (agent: yes).
+2. "?" after the label text (agent: yes).
+3. Font size: one base size for all pages, raised in ArsenalUI if needed (agent: yes).
+4. Sharing page as rail page applies at once; save button only in the first-start step (agent: yes).
+5. Farm concept (summary per member, collapsed, "by boss" view) and FFLogs compact rows.
+6. Mit-Plan orientation as a setting (operator wanted both).
+7. Termine answers as segmented control (agent: yes).
+8. Numbers in monospace or in the body font.
+9. Rail groups: which pages in which group.
+10. Release: ship 2.0 only after B and C (agent), or ship 2.0 now and do this as 2.1.
+
+## Suggested order
+
+1. **A: real bugs**, now, in this repo, small and independent of ArsenalUI.
+2. **B: ArsenalUI prompt**, written now, handed over by the operator; ArsenalUI ships 1.2.0.
+3. **C: page work** on ArsenalUI 1.2.0, page by page in rail order, each page built, checked in
+   game by the operator, then the next. Teams last and in parts (it is the largest).
+4. In-game check of everything, frame measurement, help screenshots, release.
+
+## Late addition: Overview "Zu tun" card (operator)
+
+- The card is good, but its entries do not look clickable (they open the page), and it is unclear
+  what happens with several entries.
+- Agent (verified in `OverviewPage.cs`): up to four entries stack as list rows: Abgleich (decisions
+  waiting), Teams (open items), Freigaben (consent not asked yet), Was ist neu (unseen notes). Each
+  row opens its page. Plan: rows with a chevron at the right, hover highlight, hand cursor, the count
+  as a badge; empty card hidden or a quiet "Nichts zu tun". ArsenalUI `ListItem` needs the clickable
+  look (chevron, hover, hand); belongs to root cause 3.
+
+## Operator decisions (2026-12-19)
+
+1. Hand cursor on everything clickable: yes.
+2. "?" directly after the label text: yes.
+3. One font size for all pages, set in the ArsenalUI theme, and a little larger than today: yes.
+4. Sharing: save button only on the first start; afterwards every switch saves at once.
+5. Farm: show only what matters, finished parts behind an accordion; FFLogs compact rows; the other
+   proposals as suggested.
+6. Mit-Plan: both orientations, chosen in Settings (needs the ArsenalUI timeline extended).
+7. Termine answers as a segmented control: yes.
+8. Numbers font: see agent recommendation below (operator asked).
+9. Navigation rail: "Übersicht" on its own without a group heading; then group "Charakter"
+   (Ausrüstung, Abgleich, Ziele, Relikte), group "Gruppe" (Teams, Freigaben), group "Plugin"
+   (Einstellungen, Was ist neu, Problem melden). Log only in the title bar.
+10. Release: 2.0 ships only when the whole UI is finished and right. No interim version, no new
+    features; it stays a pure redesign.
+
+Agent recommendation for 8: monospace digits all have the same width, so numbers in a column line
+up and a changing value does not jitter. Use it for numbers that stand as a value (progress
+percent, "6/11", counts in tables and rows, log times); use the body font for numbers inside a
+sentence. One rule, set in ArsenalUI as a "value" text style, so it is the same everywhere.

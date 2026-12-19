@@ -1,5 +1,8 @@
 # Prompt for the ArsenalUI repository: what Eorzea Arsenal 2.0 missed
 
+> Superseded by `arsenalui-1-2-0.md`, which carries these 18 gaps over (section D) together with the
+> findings of the 2.0 review.
+
 For a session working in `ArsenalUI` (`../ArsenalUI`). Eorzea Arsenal moved its whole interface onto
 ArsenalUI 1.1.0 for its version 2.0 (`docs/agents/ui-2-0-redesign.md` in the plugin). Where a component was
 missing or fell short, the plugin used stock ImGui inside the frame scope or a small workaround, named in its
