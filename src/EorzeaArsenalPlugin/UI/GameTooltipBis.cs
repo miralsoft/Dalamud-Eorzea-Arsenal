@@ -119,7 +119,7 @@ public sealed class GameTooltipBis : IDisposable
 
             if (goals.Count > 0)
             {
-                Block(builder, !existing.IsEmpty || lines.Count > 0, _bis.GoalsHeader, goals.Select(g => (g.Text, BisTooltip.ColorOf(g.Tone))).ToList());
+                Block(builder, !existing.IsEmpty || lines.Count > 0, _bis.GoalsHeader, goals.Select(g => (g.Text, BisTooltip.ToneOf(g.Tone))).ToList());
             }
 
             strings->SetValue(DescriptionField, builder.GetViewAsSpan(), false, true, true);
@@ -140,26 +140,26 @@ public sealed class GameTooltipBis : IDisposable
     /// it, the lines set in a little, and a gap after, so it reads as an area of its own. The gaps are empty
     /// lines, the only spacing a text field has.
     /// </summary>
-    private static void Block(SeStringBuilder builder, bool gapBefore, string header, IReadOnlyList<(string Text, System.Numerics.Vector4 Color)> lines)
+    private static void Block(SeStringBuilder builder, bool gapBefore, string header, IReadOnlyList<(string Text, TooltipTone Tone)> lines)
     {
         if (gapBefore)
         {
             builder.AppendNewLine();
         }
 
-        Colored(builder, header, BisTooltip.GameTooltipColor(BisTooltip.HeaderColor));
+        Colored(builder, header, BisTooltip.GameTooltipColor(BisTooltip.HeaderTone));
         builder.AppendNewLine();
 
         // Box drawing characters are in the game's fonts, which carry the Japanese set for every client.
         Colored(builder, Rule, RuleColor);
 
         // Broken here rather than by the game, which would start every continuation at the left edge.
-        foreach (var (text, color) in lines)
+        foreach (var (text, tone) in lines)
         {
             foreach (var part in TooltipWrap.Wrap(text, LineIndent))
             {
                 builder.AppendNewLine();
-                Colored(builder, part, BisTooltip.GameTooltipColor(color));
+                Colored(builder, part, BisTooltip.GameTooltipColor(tone));
             }
         }
 
