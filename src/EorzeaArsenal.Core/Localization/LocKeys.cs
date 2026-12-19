@@ -2730,4 +2730,22 @@ public static class LocKeys
 
     /// <summary>Consent dialog: closing leaves everything as it is.</summary>
     public const string ConsentCloseHint = "consent.closehint";
+
+    /// <summary>Main window rail (2.0): the overview page.</summary>
+    public const string NavOverview = "nav.overview";
+
+    /// <summary>Main window rail: the gear page (BiS, advisor, preview).</summary>
+    public const string NavGear = "nav.gear";
+
+    /// <summary>Main window rail: the gearset reconciliation page.</summary>
+    public const string NavReview = "nav.review";
+
+    /// <summary>Main window rail: what the plugin may send.</summary>
+    public const string NavSharing = "nav.sharing";
+
+    /// <summary>Main window rail: the settings page.</summary>
+    public const string NavSettings = "nav.settings";
+
+    /// <summary>Main window, gear page: the tab with the preview of what will be sent.</summary>
+    public const string GearTabPreview = "gear.tab.preview";
 }

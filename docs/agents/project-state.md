@@ -8,9 +8,10 @@ _Last updated: 2026-12-19._
 ## Status: 2.0 planned in `release/v2.0.0` (local), the whole interface on ArsenalUI. 1.3.0 is the release players have (tag `v1.3.0`, 2026-11-29).
 
 2.0 is a redesign only; the concept and the operator's decisions of 2026-12-19 are in
-`docs/agents/ui-2-0-redesign.md`. Frame cost before the change is recorded there. Step 1 is done (ArsenalUI
-1.1.0 referenced, the host created, licences packaged; nothing looks different). Next: step 2, the main
-window with its rail, on the operator's go. The foundation alignment to 6.2.0 runs on its own branch and
+`docs/agents/ui-2-0-redesign.md`. Frame cost before the change is recorded there. Steps 1 and 2 are done: ArsenalUI
+1.1.0 referenced with its host and licences, and one main window with a navigation rail whose pages host
+the 1.x windows unchanged (see "How the pages host the 1.x windows meanwhile" in the concept). Next: step 3,
+page by page onto ArsenalUI components, on the operator's go. The foundation alignment to 6.2.0 runs on its own branch and
 joins `release/v2.0.0` later.
 
 ## Previous: 1.3.0, the release of 2026-11-29, for server 1.5.

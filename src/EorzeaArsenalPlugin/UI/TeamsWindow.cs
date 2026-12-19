@@ -115,7 +115,17 @@ public sealed partial class TeamsWindow : Window, IDisposable
     private bool _tagOther;
     private bool _showAllJobs;
     private string _activeTab = "mit";
+    private string? _selectTab;
     private string _activeQuery = string.Empty;
+
+    /// <summary>
+    /// Draws the team calendar as one more tab (2.0: the calendar is a tab of the Teams page, not a
+    /// window of its own). Null leaves the tab out.
+    /// </summary>
+    public Action? DrawCalendarTab { get; set; }
+
+    /// <summary>Brings the calendar tab to the front the next time the tabs are drawn.</summary>
+    public void SelectCalendarTab() => _selectTab = "kalender";
 
     private string _absFrom = DateTime.UtcNow.ToString("yyyy-MM-dd");
     private string _absTo = DateTime.UtcNow.ToString("yyyy-MM-dd");
@@ -273,6 +283,10 @@ public sealed partial class TeamsWindow : Window, IDisposable
         }
 
         Tab(LocKeys.TeamsTabEvents, "termine", DrawEvents);
+        if (DrawCalendarTab is { } drawCalendar)
+        {
+            Tab(LocKeys.TeamsCalendarOpen, "kalender", drawCalendar);
+        }
 
         // Times and polls (server 1.5): only where the server lists them, so an older server never shows
         // a tab whose every read would answer 404.
@@ -304,7 +318,16 @@ public sealed partial class TeamsWindow : Window, IDisposable
 
     private void Tab(string key, string slug, Action body)
     {
-        using var tab = ImRaii.TabItem(T(key));
+        var flags = ImGuiTabItemFlags.None;
+        if (_selectTab == slug)
+        {
+            flags = ImGuiTabItemFlags.SetSelected;
+            _selectTab = null;
+        }
+
+        // Identified by the text key, not the visible text (which follows the language) and not the slug
+        // (events and absences share one).
+        using var tab = ImRaii.TabItem($"{T(key)}###{key}", flags);
         if (!tab)
         {
             return;

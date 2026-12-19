@@ -15,6 +15,13 @@ All notable changes to this project are documented here. The format is based on
   words following the plugin's language setting (`Localizer.LanguageChanged`). Nothing looks different
   yet. Its licence texts and the fonts' OFL ship under `licences/ArsenalUI/`; the packaging script adds
   that folder to the archive with proper `/` paths and drops the packager's backslash copies.
+- **One main window with a navigation rail** (step 2): Overview, Gear (tabs BiS, Advisor, Preview),
+  Reconciliation (with the count of open decisions), Goals, Relics, Teams (the calendar as one more tab),
+  Log, Sharing, Settings, What's new. Each page still shows the window of 1.x unchanged; the windows are
+  no longer separate, and every command, the installer's buttons and the server info bar open the main
+  window on the matching page. Not connected, the window comes up by itself after login with only
+  Settings, Log and What's new. The problem report, the goal quantity and the image view stay windows of
+  their own until their step. Size, fold state and page are kept in `MainWindow` of the config.
 
 ## [1.3.0] - 2026-11-29
 

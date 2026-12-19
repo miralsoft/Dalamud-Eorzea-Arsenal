@@ -64,6 +64,13 @@ public sealed class PluginConfig : IPluginConfiguration
     /// </summary>
     public string Language { get; set; } = Localizer.FollowHost;
 
+    /// <summary>
+    /// The main window's size, fold state, page and options (2.0). Not reset by "Restore defaults": it is
+    /// where the player put the window, not a setting. Click-through is deliberately not kept, so the window
+    /// never comes back unclickable.
+    /// </summary>
+    public MainWindowLayout MainWindow { get; set; } = new();
+
     /// <summary>Whether to push automatically (throttled) when gear changes. On by default since 1.3.0.</summary>
     public bool AutoPush { get; set; } = true;
 

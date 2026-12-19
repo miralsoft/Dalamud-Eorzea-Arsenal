@@ -43,3 +43,34 @@ public sealed class CharacterOptIn
     /// <summary>Whether this character may be pushed.</summary>
     public bool Enabled { get; set; } = true;
 }
+
+/// <summary>
+/// The main window's stored state (2.0), in the shape ArsenalUI's <c>WindowState</c> has. Kept as a type of
+/// our own so the configuration file never names a type of the interface library.
+/// </summary>
+public sealed class MainWindowLayout
+{
+    /// <summary>Folded to the small bar.</summary>
+    public bool Compact { get; set; }
+
+    /// <summary>The unfolded width; 0 before the first resize.</summary>
+    public float Width { get; set; }
+
+    /// <summary>The unfolded height; 0 before the first resize.</summary>
+    public float Height { get; set; }
+
+    /// <summary>Whether the side column is open.</summary>
+    public bool ContextOpen { get; set; } = true;
+
+    /// <summary>Pinned in place.</summary>
+    public bool Pinned { get; set; }
+
+    /// <summary>The background opacity the player chose, or none.</summary>
+    public float? Opacity { get; set; }
+
+    /// <summary>The navigation rail folded to icons.</summary>
+    public bool NavFolded { get; set; }
+
+    /// <summary>The page last shown, by name, because the rail's positions change with what is offered.</summary>
+    public string Page { get; set; } = string.Empty;
+}

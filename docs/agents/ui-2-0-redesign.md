@@ -41,12 +41,12 @@ One `ArsenalWindow` with a navigation rail:
 | Page | Replaces | Content |
 |---|---|---|
 | Overview | `StatusWindow` (the menu) | connection, last push, open questions, quick actions |
-| Gear | `BisWindow`, `AdvisorWindow`, `PreviewWindow` | tabs "BiS" and "Advisor"; the preview in the side column |
+| Gear | `BisWindow`, `AdvisorWindow`, `PreviewWindow` | tabs "BiS", "Advisor" and "Preview" |
 | Review | `ReviewWindow` | its own page; the rail shows the count of open decisions |
 | Goals | `GoalsWindow` | the four sections as today |
 | Relics | `RelicWindow` | stages as `StageTrack` |
 | Teams | `TeamsWindow`, `CalendarWindow` | today's tabs as tabs of the page, the calendar as one more tab |
-| History | `ReportWindow`, `LogWindow` | what went up, with the log |
+| Log | `LogWindow` | the plugin's log |
 | Sharing | `ConsentWindow` | what the plugin may send, each with its switch (`ConsentPanel`); the first start's second step |
 | Settings | `ConfigWindow` | the five tabs as sections, with the settings search |
 | What's new | `WhatsNewWindow` | `ar.WhatsNew` from `ReleaseNotes`; a dot on the entry while unread |
@@ -80,10 +80,24 @@ themselves (`ui.ClientState`).
 | `DevWindow` | small `ArsenalWindow` | developer build only, never part of a player's window |
 | `BisTooltip` / `GameTooltipBis` | `ArsenalOverlay` with `AddonAnchor` beside `ItemDetail` | sits beside a game window |
 | `GoalQuantityWindow` | dialog in the main window | a single question |
+| `ReportWindow` | drawer of the main window, opened from the bug button in its title bar | a form started from any page, labelled with that page |
 | `ImageWindow` | image view inside the Teams page | belongs to the logs tab |
 | `GoalContextMenu` | unchanged | game logic, not interface |
 
-These are recorded here as the reasons blueprint section 8 asks for.
+These are recorded here as the reasons blueprint section 8 asks for. (The first draft had a "History" page
+for `ReportWindow` and `LogWindow`; `ReportWindow` is the problem report form, not a history, so the page
+is the log alone and the form goes into a drawer.)
+
+## How the pages host the 1.x windows meanwhile (step 2)
+
+`MainWindow` holds each 1.x window of a page without registering it with the window system, and draws it
+as the page's content. In `PreOpenCheck`, every frame and also while closed, it opens the hosted window of
+the page shown (`IsOpen = true`, then its own `OnOpen`) and closes every other (`OnClose`), so the reads
+that hang on opening a view still happen. A hosted window that sets its own `IsOpen` while its page is not
+shown is taken as a request for its page: every existing `Open()` keeps working unchanged. One that clears
+it while shown has finished (a reconciliation done, the consent question answered) and the window returns
+to the overview. The rail is rebuilt when what is offered or the language changes, and the page is stored
+by name, because positions on the rail move. Step 3 replaces each hosted window by the page's own drawing.
 
 ## How
 

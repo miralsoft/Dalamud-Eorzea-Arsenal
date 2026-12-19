@@ -129,6 +129,9 @@ public sealed class Plugin : IDalamudPlugin
     /// everything that draws with it. Theme Arsenal, no choice for the player, no accent of our own.
     /// </summary>
     private readonly ArsenalUi _ui;
+
+    /// <summary>The one main window of 2.0; its pages host the windows of 1.x while the migration runs.</summary>
+    private readonly MainWindow _mainWindow;
     private readonly ConfigWindow _configWindow;
     private readonly StatusWindow _statusWindow;
     private readonly TeamsWindow _teamsWindow;
@@ -161,6 +164,7 @@ public sealed class Plugin : IDalamudPlugin
     private readonly WhatsNewWindow _whatsNewWindow;
     private readonly ReportWindow _reportWindow;
     private bool _whatsNewPending;
+    private bool _firstStartPending = true;
     private bool _reviewAnnounceRunning;
     private volatile bool _reviewOpenRequested;
     private readonly BisTooltip _bisTooltip;
@@ -531,36 +535,53 @@ public sealed class Plugin : IDalamudPlugin
         _bisTooltip = new BisTooltip(_config, _localizer, gameGui, _bisService, _gearSource, _obtainService, _worldActions, _holdingsService, _log,
             itemId => GoalsOffered() ? GoalHints.For(_goalsService.Mine, itemId, _localizer) : [], _goalActions.MarkFor);
         _gameTooltipBis = new GameTooltipBis(addonLifecycle, _config, _bisTooltip, _log);
-        _windowSystem.AddWindow(_previewWindow);
-        _windowSystem.AddWindow(_reviewWindow);
-        _windowSystem.AddWindow(_imageWindow);
-        _windowSystem.AddWindow(_teamsWindow);
-        _windowSystem.AddWindow(_calendarWindow);
-        _windowSystem.AddWindow(_bisWindow);
-        _windowSystem.AddWindow(_advisorWindow);
-        _windowSystem.AddWindow(_relicWindow);
-        _windowSystem.AddWindow(_goalsWindow);
-        _windowSystem.AddWindow(_goalQuantityWindow);
         _consentWindow = new ConsentWindow(_config, _localizer, Save,
             ReportsOffered, CollectionOffered);
-        _windowSystem.AddWindow(_consentWindow);
-        _windowSystem.AddWindow(_logWindow);
-        _windowSystem.AddWindow(_statusWindow);
-        _windowSystem.AddWindow(_configWindow);
-        _windowSystem.AddWindow(_whatsNewWindow);
-        _windowSystem.AddWindow(_reportWindow);
+
+        // 2.0: one main window whose pages host the windows of 1.x (docs/agents/ui-2-0-redesign.md). Those
+        // windows are no longer registered; every existing Open() still works, because the main window
+        // takes a hosted window that opens itself as a request for its page.
+        _teamsWindow.DrawCalendarTab = _calendarWindow.Draw;
+        _mainWindow = new MainWindow(_ui, _localizer, _config, Save, new MainWindowRules
+        {
+            Connected = () => _store.HasKey,
+            TeamsOffered = () => _config.SyncTeams,
+            RelicsOffered = () => _features.Has(FeatureNames.Relics),
+            GoalsOffered = GoalsOffered,
+            ReviewWaiting = ReviewWaiting,
+            UnseenNotes = () => ReleaseNotes.HasUnseen(_config.LastSeenReleaseNotes),
+        }, new HostedWindows
+        {
+            Status = _statusWindow,
+            Bis = _bisWindow,
+            Advisor = _advisorWindow,
+            Preview = _previewWindow,
+            Review = _reviewWindow,
+            Goals = _goalsWindow,
+            Relics = _relicWindow,
+            Teams = _teamsWindow,
+            Calendar = _calendarWindow,
+            Log = _logWindow,
+            Consent = _consentWindow,
+            Config = _configWindow,
+            WhatsNew = _whatsNewWindow,
+        });
 
         // Report from where it went wrong. The label is what turns a report into something that can be
         // acted on: "it does not work" from the Advisor is a different search than the same sentence
-        // from Teams. The window the player is looking at is the one piece of that context they should
-        // not have to type out — and they cannot get it wrong.
-        AddReportButton(_bisWindow, "BiS");
-        AddReportButton(_advisorWindow, "Advisor");
-        AddReportButton(_teamsWindow, "Teams");
-        AddReportButton(_calendarWindow, "Calendar");
-        AddReportButton(_configWindow, "Settings");
-        AddReportButton(_previewWindow, "Preview");
-        AddReportButton(_logWindow, "Log");
+        // from Teams. The page the player is looking at is the one piece of that context they should
+        // not have to type out, and they cannot get it wrong.
+        _mainWindow.AddButton(FontAwesomeIcon.Bug, LocKeys.ReportOpen, () => OpenReport(_mainWindow.ReportLabel));
+
+        // The notes control changes appearance while there are unread notes (blueprint section 8), from the
+        // same comparison that decides the automatic opening.
+        _mainWindow.AddButton(FontAwesomeIcon.Gift, LocKeys.WhatsNewOpen, () => _mainWindow.OpenOn(MainPage.WhatsNew),
+            () => ReleaseNotes.HasUnseen(_config.LastSeenReleaseNotes));
+
+        _windowSystem.AddWindow(_mainWindow);
+        _windowSystem.AddWindow(_imageWindow);
+        _windowSystem.AddWindow(_goalQuantityWindow);
+        _windowSystem.AddWindow(_reportWindow);
 
 #if EORZEA_ARSENAL_DEVTOOLS
         // Only in a developer build, and on every window rather than on a chosen few. Diagnosing
@@ -868,24 +889,19 @@ public sealed class Plugin : IDalamudPlugin
     private void OpenReport(string? where) => _reportWindow.Open(where);
 
     /// <summary>
-    /// Puts a "report a problem" button in a window's title bar, labelled with that window.
+    /// The decisions waiting in the reconciliation, or null when it has nothing to show (no questions, no
+    /// open rows, nothing put aside), as the menu entry decided before.
     /// </summary>
-    /// <remarks>
-    /// The label is deliberately a fixed English word rather than the translated window title: it is
-    /// read by whoever triages the report, and reports from German and English players should land in
-    /// the same bucket instead of splitting in two. The tooltip is looked up on every draw so it
-    /// follows the plugin's language setting like everything else.
-    /// </remarks>
-    /// <param name="window">The window to add the button to.</param>
-    /// <param name="where">The label sent with the report.</param>
-    private void AddReportButton(Window window, string where) =>
-        window.TitleBarButtons.Add(new TitleBarButton
+    private int? ReviewWaiting()
+    {
+        if ((_review.Summary() ?? _sync.LastReview) is not { } review ||
+            !(review.NeedsAttention || (review.Orphans?.Ignored ?? 0) > 0))
         {
-            Icon = FontAwesomeIcon.Bug,
-            IconOffset = new Vector2(2f, 1f),
-            Click = _ => OpenReport(where),
-            ShowTooltip = () => ImGui.SetTooltip(_localizer.Get(LocKeys.ReportOpen)),
-        });
+            return null;
+        }
+
+        return review.Held + (review.Orphans?.Open ?? 0);
+    }
 
 #if EORZEA_ARSENAL_DEVTOOLS
     /// <summary>Reads the identity cache again for this character.</summary>
@@ -1094,6 +1110,8 @@ public sealed class Plugin : IDalamudPlugin
 
     private void OnCommand(string command, string arguments)
     {
+        // A window opened from a command is the player's own, and shows even before a character is in.
+        _ui.MarkOpenedByPlayer();
         switch (arguments.Trim().ToLowerInvariant())
         {
             case "config":
@@ -1932,6 +1950,17 @@ public sealed class Plugin : IDalamudPlugin
         {
             _whatsNewPending = false;
             _whatsNewWindow.Open();
+        }
+
+        // The first start (2.0): not connected, the main window comes up by itself once per session, in a
+        // quiet moment, with only what works without a key; connecting is the first thing on it.
+        if (_firstStartPending && _clientState.IsLoggedIn && CanInterrupt())
+        {
+            _firstStartPending = false;
+            if (!_store.HasKey)
+            {
+                _mainWindow.OpenOn(MainPage.Settings);
+            }
         }
 
         // A reconciliation row nobody has seen yet, and a moment where a window may appear.
