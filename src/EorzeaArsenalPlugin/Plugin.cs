@@ -158,7 +158,7 @@ public sealed class Plugin : IDalamudPlugin
     private readonly DevWindow _devWindow;
 #endif
     private readonly PreviewWindow _previewWindow;
-    private readonly ReviewWindow _reviewWindow;
+    private readonly ReviewPage _reviewPage;
     private readonly ReviewService _review;
     private readonly KeyScopeService _keyScopes;
     private readonly ReportWindow _reportWindow;
@@ -363,7 +363,7 @@ public sealed class Plugin : IDalamudPlugin
         // because a push moves the state token and would turn their next decision into a 409.
         _review = new ReviewService(api, _store, _characterDirectory, new SystemClock(), _gearsetMapping, _log);
         _keyScopes = new KeyScopeService(api, _store, _log);
-        _reviewWindow = new ReviewWindow(_review, _keyScopes, _localizer, () => _currentCidHash, OnReviewDecision, _gearSource.GetItemName, _gearSource.GetItemIconId, textureProvider, OpenExternalLink, LiveNumberOf, _log);
+        _reviewPage = new ReviewPage(_review, _keyScopes, _localizer, () => _currentCidHash, OnReviewDecision, _gearSource.GetItemName, _gearSource.GetItemIconId, OpenExternalLink, LiveNumberOf, _log);
         _sync.PauseAutomatic = () => _review.IsOpen;
         _inventorySync = new InventorySyncService(_inventorySource, api, _store, new SystemClock(), _log, _characterDirectory);
         _inventorySync.SyncCompleted += OnInventoryCompleted;
@@ -574,7 +574,7 @@ public sealed class Plugin : IDalamudPlugin
             Bis = new HostedWindowPage(_bisWindow),
             Advisor = new HostedWindowPage(_advisorWindow),
             Preview = new HostedWindowPage(_previewWindow),
-            Review = new HostedWindowPage(_reviewWindow),
+            Review = _reviewPage,
             Goals = _goalsPage,
             Relics = _relicPage,
             Teams = new HostedWindowPage(_teamsWindow),
@@ -868,7 +868,7 @@ public sealed class Plugin : IDalamudPlugin
     private int? LiveNumberOf(string setUid) =>
         _bisService.LivePositions.TryGetValue(setUid, out var index) ? index + 1 : null;
 
-    private void OpenReview() => _reviewWindow.Open();
+    private void OpenReview() => _reviewPage.Request();
 
     /// <summary>
     /// After a reconciliation decision: the gear did not change, so the unchanged guard would skip the next
@@ -2013,7 +2013,7 @@ public sealed class Plugin : IDalamudPlugin
         if (_reviewOpenRequested && CanInterrupt())
         {
             _reviewOpenRequested = false;
-            _reviewWindow.Open();
+            _reviewPage.Request();
         }
 
         // Hidden-refresh drivers (no-op while idle): the Raid-Finder (Savage) and Duty-Finder
@@ -2680,7 +2680,7 @@ public sealed class Plugin : IDalamudPlugin
     /// </summary>
     private void AnnounceReviewIfNew()
     {
-        if (_reviewAnnounceRunning || _reviewWindow.IsOpen || string.IsNullOrEmpty(_currentCidHash))
+        if (_reviewAnnounceRunning || _review.IsOpen || _reviewPage.Requested || string.IsNullOrEmpty(_currentCidHash))
         {
             return;
         }
