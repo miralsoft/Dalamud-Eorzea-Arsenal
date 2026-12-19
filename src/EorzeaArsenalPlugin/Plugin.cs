@@ -168,7 +168,8 @@ public sealed class Plugin : IDalamudPlugin
     private volatile bool _reviewOpenRequested;
     private readonly BisTooltip _bisTooltip;
     private readonly GameTooltipBis _gameTooltipBis;
-    private readonly IDtrBarEntry _dtrEntry;
+    private readonly ServerInfoEntry _dtrEntry;
+    private readonly LauncherIcon _launcher;
 
     // Framework-tick throttles (Environment.TickCount64 milliseconds).
     private long _nextAutoPushCheckTicks;
@@ -467,7 +468,7 @@ public sealed class Plugin : IDalamudPlugin
         // The goals come first: every window that shows an item offers the same goal entries on a right-click,
         // as the game's context menu does (GoalItemActions).
         _goalsService = new GoalsService(api, _store, _store, _log);
-        _goalQuantityWindow = new GoalQuantityWindow(_localizer);
+        _goalQuantityWindow = new GoalQuantityWindow(_ui, _localizer);
         _goalActions = new GoalItemActions(dataManager, unlockState, _goalsService, _localizer, GoalsWriteOffered, GoalsOffered,
             () => _currentCidHash, _gearSource.GetItemName, Chat, _goalQuantityWindow, OnGoalsChanged, () => _features.Has(FeatureNames.UnlockKinds),
             () => _features.Has(FeatureNames.TeamGoals), IsCurrency, _log);
@@ -494,7 +495,7 @@ public sealed class Plugin : IDalamudPlugin
             ("Re-read review", RefreshReviewNow),
         ];
 
-        _devWindow = new DevWindow(
+        _devWindow = new DevWindow(_ui,
             probes,
             actions,
             () => DiagnosticsReport.Compose(
@@ -502,14 +503,14 @@ public sealed class Plugin : IDalamudPlugin
                 [.. probes.Select(p => p.Run())]));
 #endif
         _previewWindow = new PreviewWindow(_gearSource, _localizer, _log);
-        _imageWindow = new ImageWindow(_teamsService, textureProvider, _localizer, _log);
-        _reportWindow = new ReportWindow(_store, _localizer, api, _log, DescribeClient);
+        _imageWindow = new ImageWindow(_ui, _teamsService, textureProvider, _localizer, _log);
+        _reportWindow = new ReportWindow(_ui, _store, _localizer, api, _log, DescribeClient);
         _overviewPage = new OverviewPage(_config, _store, _localizer, _sync, _gearsetMapping, _inventorySync, _weeklySync, new OverviewActions
         {
             PushNow = RequestManualPush,
             SyncInventory = RequestInventorySync,
             SyncWeekly = RequestWeeklySync,
-            Open = page => _mainWindow.OpenOn(page),
+            Open = OpenPage,
             ReviewWaiting = ReviewWaiting,
             TeamsWaiting = () => _waiting.Total,
             SharingOpen = () => (ReportsOffered() && !_config.ShareReports) || (CollectionOffered() && !_config.ReportCollection),
@@ -553,6 +554,20 @@ public sealed class Plugin : IDalamudPlugin
             GoalsOffered = GoalsOffered,
             ReviewWaiting = ReviewWaiting,
             UnseenNotes = () => ReleaseNotes.HasUnseen(_config.LastSeenReleaseNotes),
+            PushNow = RequestManualPush,
+            MainSwitch = () => _config.Enabled,
+            SetMainSwitch = on =>
+            {
+                _config.Enabled = _config.TosAccepted && on;
+                Save();
+            },
+            StatusLine = StatusLine,
+            Commands =
+            [
+                (LocKeys.PushNow, RequestManualPush, FontAwesomeIcon.CloudUploadAlt),
+                (LocKeys.InventorySyncButton, RequestInventorySync, FontAwesomeIcon.Boxes),
+                (LocKeys.WeeklySyncButton, RequestWeeklySync, FontAwesomeIcon.CalendarCheck),
+            ],
         }, new MainPages
         {
             Overview = _overviewPage,
@@ -621,8 +636,20 @@ public sealed class Plugin : IDalamudPlugin
             Save();
         }
 
-        _dtrEntry = dtrBar.Get("Eorzea Arsenal");
-        _dtrEntry.OnClick = _ => OpenStatus();
+        _dtrEntry = _ui.AddServerInfoEntry(dtrBar, "Eorzea Arsenal", "Arsenal", OpenStatus);
+
+        // The launcher icon (2.0): the plugin is found without knowing a command (blueprint section 8). Its
+        // picture is asked for every frame through the shared texture, never a handle kept from an earlier one.
+        _launcher = _ui.CreateLauncher("Eorzea Arsenal", OpenStatus, _config.Launcher is { } spot
+            ? new LauncherState { X = spot.X, Y = spot.Y, Hidden = spot.Hidden, Anchored = spot.Anchored }
+            : null);
+        _launcher.PictureSource = textureProvider.GetFromFile(Path.Combine(pluginInterface.AssemblyLocation.DirectoryName ?? string.Empty, "images", "icon.png"));
+        _launcher.StateChanged += (_, _) =>
+        {
+            _config.Launcher = new LauncherLayout { X = _launcher.State.X, Y = _launcher.State.Y, Hidden = _launcher.State.Hidden, Anchored = _launcher.State.Anchored };
+            Save();
+        };
+        _settingsPage.Launcher = _launcher;
         UpdateDtr();
 
         _pluginInterface.UiBuilder.Draw += _windowSystem.Draw;
@@ -656,7 +683,7 @@ public sealed class Plugin : IDalamudPlugin
         _pluginInterface.LanguageChanged -= OnHostLanguageChanged;
         _windowSystem.RemoveAllWindows();
 
-        _dtrEntry.Remove();
+        _dtrEntry.Dispose();
         // Cancelled first, so nothing new starts while the rest is being taken down. Disposed at the end,
         // because a captured token stays usable after its source is gone and a source does not.
         _shutdown.Cancel();
@@ -717,6 +744,20 @@ public sealed class Plugin : IDalamudPlugin
     private void OpenConfig() => _mainWindow.OpenOn(MainPage.Settings);
 
     private void OpenStatus() => _mainWindow.OpenOn(MainPage.Overview);
+
+    private void OpenPage(MainPage page) => _mainWindow.OpenOn(page);
+
+    /// <summary>The state in one line, for the main window's toolbar and folded bar: off, or the last push.</summary>
+    private string StatusLine()
+    {
+        if (!_config.Enabled || !_config.TosAccepted || !_store.HasKey)
+        {
+            return _localizer.Get(LocKeys.StatusDisconnected);
+        }
+
+        var when = _sync.LastSuccessfulPushUtc is { } t ? RelativeTime(t) : _localizer.Get(LocKeys.StatusNever);
+        return $"{_localizer.Get(LocKeys.StatusLastPush)}: {when}";
+    }
 
     private void OpenBis() => _bisWindow.IsOpen = true;
 

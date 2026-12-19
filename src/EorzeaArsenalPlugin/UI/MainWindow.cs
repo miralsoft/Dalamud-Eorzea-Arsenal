@@ -65,6 +65,21 @@ public sealed class MainWindowRules
 
     /// <summary>Whether the release notes of the running version are still unread.</summary>
     public required Func<bool> UnseenNotes { get; init; }
+
+    /// <summary>Starts a push now, for the toolbar; null leaves the button out.</summary>
+    public Action? PushNow { get; init; }
+
+    /// <summary>The main switch, shown in the toolbar on every page.</summary>
+    public Func<bool>? MainSwitch { get; init; }
+
+    /// <summary>Sets the main switch.</summary>
+    public Action<bool>? SetMainSwitch { get; init; }
+
+    /// <summary>The state in one line: in the toolbar and in the folded bar.</summary>
+    public Func<string>? StatusLine { get; init; }
+
+    /// <summary>Actions for the command palette (Ctrl+K) besides the pages: text key, action, icon.</summary>
+    public IReadOnlyList<(string LabelKey, Action Run, FontAwesomeIcon Icon)> Commands { get; init; } = [];
 }
 
 /// <summary>
@@ -206,7 +221,36 @@ public sealed class MainWindow : ArsenalWindow
     }
 
     /// <inheritdoc />
-    protected override void DrawCompactStatus(ArFrame ar) => ar.Caption(_localizer.Get(_pages[_current].LabelKey));
+    protected override void DrawCompactStatus(ArFrame ar) =>
+        ar.Caption(_rules.StatusLine?.Invoke() ?? _localizer.Get(_pages[_current].LabelKey));
+
+    /// <inheritdoc />
+    protected override bool HasToolbar => _rules.Connected() && _rules.PushNow is not null;
+
+    /// <summary>
+    /// The band across the window on every page: the state, "push now" and the main switch, so the essential
+    /// never needs a change of page (blueprint section 8).
+    /// </summary>
+    protected override void DrawToolbar(ArFrame ar)
+    {
+        var on = _rules.MainSwitch?.Invoke() ?? true;
+        ar.StatusDot(on ? StatusKind.Online : StatusKind.Offline, _rules.StatusLine?.Invoke());
+        ImGui.SameLine();
+        if (_rules.PushNow is { } push && ar.Button(_localizer.Get(LocKeys.PushNow), ButtonKind.Fill, enabled: on))
+        {
+            push();
+        }
+
+        if (_rules.SetMainSwitch is { } set)
+        {
+            ImGui.SameLine();
+            var value = on;
+            if (ar.Switch(_localizer.Get(LocKeys.EnablePushMaster), ref value))
+            {
+                set(value);
+            }
+        }
+    }
 
     /// <inheritdoc />
     protected override void DrawContent(ArFrame ar)
@@ -273,6 +317,19 @@ public sealed class MainWindow : ArsenalWindow
             foreach (var entry in _shown)
             {
                 Navigation.Add(new NavItem(_localizer.Get(entry.LabelKey), entry.Icon));
+            }
+
+            // The command palette (Ctrl+K): the plugin's actions, then every page offered, in the language shown.
+            Commands.Clear();
+            foreach (var (key, run, icon) in _rules.Commands)
+            {
+                Commands.Add(new PaletteCommand(_localizer.Get(key), run, icon));
+            }
+
+            foreach (var entry in _shown)
+            {
+                var id = entry.Id;
+                Commands.Add(new PaletteCommand(_localizer.Get(entry.LabelKey), () => OpenOn(id), entry.Icon));
             }
 
             var wanted = _pendingPage ?? _current;

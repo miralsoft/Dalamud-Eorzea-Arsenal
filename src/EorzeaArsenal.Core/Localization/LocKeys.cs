@@ -2754,4 +2754,10 @@ public static class LocKeys
 
     /// <summary>Overview page: the card listing what waits for the player.</summary>
     public const string OverviewToDo = "overview.todo";
+
+    /// <summary>Settings: show the launcher icon.</summary>
+    public const string LauncherShow = "settings.launcher";
+
+    /// <summary>Settings: what the launcher icon is and does.</summary>
+    public const string LauncherShowHint = "settings.launcher.hint";
 }

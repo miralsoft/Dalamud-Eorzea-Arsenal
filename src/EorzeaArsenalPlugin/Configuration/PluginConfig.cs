@@ -71,6 +71,9 @@ public sealed class PluginConfig : IPluginConfiguration
     /// </summary>
     public MainWindowLayout MainWindow { get; set; } = new();
 
+    /// <summary>Where the launcher icon sits and whether it is shown (2.0); null until it was first moved.</summary>
+    public LauncherLayout? Launcher { get; set; }
+
     /// <summary>Whether to push automatically (throttled) when gear changes. On by default since 1.3.0.</summary>
     public bool AutoPush { get; set; } = true;
 

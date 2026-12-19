@@ -35,6 +35,12 @@ All notable changes to this project are documented here. The format is based on
   account panel; the overview as status, notices, a "to do" list and the actions (the old menu buttons
   are the rail now); goals as cards with game icons, costs with a tick or a clock, "remove" with a second
   click and "remove done" behind a confirmation dialog.
+- **The small windows in the theme, and the shell's parts** (step 4): the goal quantity question, the
+  problem report, the image view and the developer window are `ArsenalWindow`s of their own (opened from
+  the game's context menu, from any page, or beside the team page). The main window has a toolbar on
+  every page with the state, "Push now" and the main switch, the state in the folded bar, and a command
+  palette (Ctrl+K) with the actions and every page. New: a launcher icon on the screen (with a switch on
+  the display tab); the server info bar entry moves onto the library's.
 
 ## [1.3.0] - 2026-11-29
 

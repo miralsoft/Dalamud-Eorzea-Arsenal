@@ -74,3 +74,22 @@ public sealed class MainWindowLayout
     /// <summary>The page last shown, by name, because the rail's positions change with what is offered.</summary>
     public string Page { get; set; } = string.Empty;
 }
+
+/// <summary>
+/// Where the launcher icon sits and whether it is shown (2.0), in the shape ArsenalUI's <c>LauncherState</c> has,
+/// kept as a type of our own so the configuration file never names a type of the interface library.
+/// </summary>
+public sealed class LauncherLayout
+{
+    /// <summary>Horizontal position on the screen.</summary>
+    public float X { get; set; }
+
+    /// <summary>Vertical position on the screen.</summary>
+    public float Y { get; set; }
+
+    /// <summary>Hidden by the player.</summary>
+    public bool Hidden { get; set; }
+
+    /// <summary>Attached to its anchor.</summary>
+    public bool Anchored { get; set; }
+}

@@ -99,6 +99,9 @@ public sealed class SettingsPage : IMainPage, IDisposable
         _webAppUrl = config.WebAppUrl ?? string.Empty;
     }
 
+    /// <summary>The launcher icon, for its switch on the display tab; set by the plugin once it exists.</summary>
+    public LauncherIcon? Launcher { get; set; }
+
     private string T(string key) => _localizer.Get(key);
 
     /// <inheritdoc />
@@ -446,6 +449,12 @@ public sealed class SettingsPage : IMainPage, IDisposable
 
         SwitchRow(ar, T(LocKeys.BisShowSourcing), T(LocKeys.BisShowSourcingHint), _config.BisShowSourcing, v => _config.BisShowSourcing = v);
         SwitchRow(ar, T(LocKeys.ShowDtrBar), T(LocKeys.ShowDtrBarHint), _config.ShowDtrBar, v => _config.ShowDtrBar = v);
+
+        // The launcher's own menu hides it; this is the way back (and the server info bar entry is the other).
+        if (Launcher is { } launcher)
+        {
+            SwitchRow(ar, T(LocKeys.LauncherShow), T(LocKeys.LauncherShowHint), launcher.Visible, v => launcher.Visible = v);
+        }
         SwitchRow(ar, T(LocKeys.WhatsNewOnUpdate), T(LocKeys.WhatsNewOnUpdateHint), _config.ShowWhatsNewOnUpdate, v => _config.ShowWhatsNewOnUpdate = v);
 
         ar.Heading(T(LocKeys.SectionPlugin));
