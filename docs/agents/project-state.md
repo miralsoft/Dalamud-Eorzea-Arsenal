@@ -17,7 +17,9 @@ that every text key is used, after removing fifty-two unused ones. The ArsenalUI
 concept and handed over in `docs/agents/prompts/arsenalui-gaps-2-0.md`.
 **In-game review of 2026-12-19:** the operator went through every page; findings, evaluation, decisions and
 the order of work are in `docs/agents/ui-2-0-review.md`. 2.0 ships only when the whole interface is finished
-and right (no interim version, no new features). Step A, the real bugs, is done (`fix/2-0-review-bugs`).
+and right (no interim version, no new features). Step A, the real bugs, is done (`fix/2-0-review-bugs`). Everything of step C that needs no ArsenalUI change is done too (shell, gear,
+review/goals/relics, teams; see the "Done in" sections of the review file); what is left waits for ArsenalUI
+1.2.0 (addendum `docs/agents/prompts/arsenalui-1-2-0-addendum.md`) and for the operator's look in game.
 Step B: ArsenalUI 1.2.0, prompt in `docs/agents/prompts/arsenalui-1-2-0.md` (replaces the gaps prompt); the
 plugin builds no workaround for what ArsenalUI gets wrong. Step C: page by page on ArsenalUI 1.2.0, each
 checked in game. Then the frame cost (same four views), new help screenshots, the release.
