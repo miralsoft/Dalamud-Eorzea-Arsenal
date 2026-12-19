@@ -135,8 +135,7 @@ public sealed class Plugin : IDalamudPlugin
     private readonly MainWindow _mainWindow;
     private readonly SettingsPage _settingsPage;
     private readonly OverviewPage _overviewPage;
-    private readonly TeamsWindow _teamsWindow;
-    private readonly CalendarWindow _calendarWindow;
+    private readonly TeamsPage _teamsPage;
     private readonly ImageWindow _imageWindow;
     private readonly BisPage _bisPage;
     private readonly AdvisorPage _advisorPage;
@@ -527,9 +526,8 @@ public sealed class Plugin : IDalamudPlugin
         _relicService = new RelicService(api, _store, _store, _log);
         _relicPage = new RelicPage(_localizer, _relicService, () => ServerCharacterId(_currentCidHash), () => _config.SyncInventory, WebAppBase, OpenExternalLink, OpenConfig, _log, _gearSource.GetItemName,
             code => _gameJobs.FirstOrDefault(j => string.Equals(j.Code, code, StringComparison.OrdinalIgnoreCase)));
-        _teamsWindow = new TeamsWindow(_config, _store, _localizer, _teamsService, textureProvider, dataManager, playerState, _worldActions, _obtainService, _holdingsService, () => ServerCharacterId(_currentCidHash), _log, Save, OpenConfig, OpenImage, OwnChatNotice, _features.Has, _waiting, _goalsService, OwnCharacterIds, _goalQuantityWindow,
+        _teamsPage = new TeamsPage(_config, _store, _localizer, _teamsService, dataManager, playerState, _worldActions, _obtainService, _holdingsService, () => ServerCharacterId(_currentCidHash), _log, Save, OpenConfig, OpenImage, OwnChatNotice, _features.Has, _waiting, _goalsService, OwnCharacterIds, _goalQuantityWindow,
             CountedInNumbers, IsCurrency, _goalActions);
-        _calendarWindow = new CalendarWindow(_teamsService, _config, _store, _localizer, _log, OpenConfig);
         _settingsPage = new SettingsPage(_config, _store, _localizer, _connection, api, _keyScopes, _log, Save, () => Localizer.Nearest(_pluginInterface.UiLanguage),
             CollectionOffered,
             () => { if (CollectionActive() && !_collectionSync.FullSyncedWithin(CollectionFullPause)) { _collectionSync.Request(CollectionTrigger.Full); } },
@@ -545,7 +543,6 @@ public sealed class Plugin : IDalamudPlugin
         // 2.0: one main window whose pages host the windows of 1.x (docs/agents/ui-2-0-redesign.md). Those
         // windows are no longer registered; every existing Open() still works, because the main window
         // takes a hosted window that opens itself as a request for its page.
-        _teamsWindow.DrawCalendarTab = _calendarWindow.Draw;
         _mainWindow = new MainWindow(_ui, _localizer, _config, Save, new MainWindowRules
         {
             Connected = () => _store.HasKey,
@@ -577,8 +574,8 @@ public sealed class Plugin : IDalamudPlugin
             Review = _reviewPage,
             Goals = _goalsPage,
             Relics = _relicPage,
-            Teams = new HostedWindowPage(_teamsWindow),
-            Calendar = (new HostedWindowPage(_calendarWindow), _teamsWindow.SelectCalendarTab),
+            Teams = _teamsPage,
+            Calendar = (_teamsPage.CalendarRequest, _teamsPage.SelectCalendarTab),
             Log = new LogPage(_logBuffer, _localizer),
 
             // Entering the sharing page reads the switches as they are now, like the question did.
@@ -704,7 +701,7 @@ public sealed class Plugin : IDalamudPlugin
         _goalMenu.Dispose();
         _goalActions.Dispose();
         _goalsPage.Dispose();
-        _teamsWindow.Dispose();
+        _teamsPage.Dispose();
         _dropWatcher.Dispose();
         _worldWatcher.Dispose();
         _weeklySource.HiddenRefreshCompleted -= OnHiddenRefreshCompleted;
@@ -1096,12 +1093,12 @@ public sealed class Plugin : IDalamudPlugin
 
     private void OpenCalendar()
     {
-        _calendarWindow.Open();
+        _teamsPage.OpenCalendar();
     }
 
     private void OpenTeams()
     {
-        _teamsWindow.IsOpen = true;
+        _teamsPage.Open();
         if (_config is { Enabled: true, TosAccepted: true, SyncTeams: true } && _store.HasKey)
         {
             _teamsService.RequestPoll();
