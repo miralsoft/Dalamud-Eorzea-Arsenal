@@ -3,9 +3,15 @@
 > The complete in-repo memory so an AI/contributor on another machine can continue without losing
 > context (R3). Keep this current **in the same commit** as the change it describes.
 
-_Last updated: 2026-11-29._
+_Last updated: 2026-12-19._
 
-## Status: 1.3.0 ready in `release/v1.3.0`, dated 2026-11-29; server 1.5.0 is live. 1.2.0 is the release players have until the tag.
+## Status: 2.0 planned in `release/v2.0.0` (local), the whole interface on ArsenalUI. 1.3.0 is the release players have (tag `v1.3.0`, 2026-11-29).
+
+2.0 is a redesign only; the concept and the operator's decisions of 2026-12-19 are in
+`docs/agents/ui-2-0-redesign.md`. Next: the frame cost before the first change, then step 1 on the
+operator's go. The foundation alignment to 6.2.0 runs on its own branch and joins `release/v2.0.0` later.
+
+## Previous: 1.3.0, the release of 2026-11-29, for server 1.5.
 
 1.3.0 brings what server 1.5 hands over in `BIS-Searcher/docs/plugin/prompt-1-5-overview.md`, one
 contract per piece: the armoire in the inventory sync, relics, the currency sync, times and polls, drop

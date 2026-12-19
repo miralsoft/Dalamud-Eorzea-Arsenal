@@ -1,0 +1,95 @@
+# 2.0: the whole interface on ArsenalUI
+
+Concept agreed with the operator on 2026-12-19. 2.0 is a redesign only: the plugin does what 1.3.0 does,
+and every change in this version can be checked by looking. New features wait for 2.1.
+
+## Why
+
+- The foundation binds it since 6.0.0 (`blueprints/dalamud-plugin.md`, sections 8 and 9): a plugin with
+  an interface builds it on ArsenalUI, in one main window with a navigation menu, and settings,
+  notices and the release notes are pages of that window. The 6.2.0 audit lists this as findings 34
+  and 35 (`foundation-compliance.md`).
+- 1.3.0 has seventeen windows and about 17,000 lines of hand-drawn interface. Players move windows
+  around and find them again; one window keeps one size, position, page and fold state.
+- ArsenalUI 1.1.0 already carries much of what this plugin needs, partly built from a survey of it
+  (ArsenalUI `docs/decisions.md`, 2026-12-13): `AccountConnect`, `SourcingSteps`, `AvailabilityGrid`,
+  `MitigationTimeline`, `StageTrack`, `GearSlots`, `MateriaSlots`, `RoleSlots`, `Calendar`,
+  `ConsentPanel`, `Currency`, `ItemLabel`, `ItemTooltip`, `WhatsNew`.
+
+## Decisions (operator, 2026-12-19)
+
+1. The page split below as proposed.
+2. Theme **Arsenal** only, no player choice, **no own accent colour**.
+3. No guided first-run introduction; the consent question stays a small dialog of its own.
+4. 2.0 is the redesign and nothing else.
+
+## Platform
+
+- ArsenalUI `[1.1.0]` exact, plus `ArsenalUI.GameUi` `[1.1.0]` for the launcher's minimap anchor and the
+  tooltip overlay beside the game's item tooltip. Both references in the plugin project only; the core
+  stays free of Dalamud and of ArsenalUI.
+- Dalamud.NET.Sdk 15 on both sides: no platform change.
+- Ship ArsenalUI's `LICENSE` and `COPYING`, keep its two DLLs separate, name it in the README (LGPL-3.0).
+- One `ArsenalUi` host, created in the plugin's constructor, disposed last; `ui.ClientState` set;
+  `ui.SetLanguage` follows the plugin's language setting; `ui.Textures` set for game icons.
+
+## The main window
+
+One `ArsenalWindow` with a navigation rail:
+
+| Page | Replaces | Content |
+|---|---|---|
+| Overview | `StatusWindow` (the menu) | connection, last push, open questions, quick actions |
+| Gear | `BisWindow`, `AdvisorWindow`, `PreviewWindow` | tabs "BiS" and "Advisor"; the preview in the side column |
+| Review | `ReviewWindow` | its own page; the rail shows the count of open decisions |
+| Goals | `GoalsWindow` | the four sections as today |
+| Relics | `RelicWindow` | stages as `StageTrack` |
+| Teams | `TeamsWindow`, `CalendarWindow` | today's tabs as tabs of the page, the calendar as one more tab |
+| History | `ReportWindow`, `LogWindow` | what went up, with the log |
+| Settings | `ConfigWindow` | the five tabs as sections, with the settings search |
+| What's new | `WhatsNewWindow` | `ar.WhatsNew` from `ReleaseNotes`; a dot on the entry while unread |
+
+On every page, the toolbar under the title bar: connection state, "Push now", the main switch. Folded,
+`DrawCompactStatus` shows the state in one line. A command palette (Ctrl+K) carries the actions. The
+text commands and `UiBuilder.OpenMainUi` / `OpenConfigUi` open the window on the matching page, through
+the same actions (blueprint section 8). A launcher icon at the minimap is new; the server info bar entry
+moves onto `ui.AddServerInfoEntry`.
+
+## What stays a window of its own, and why
+
+| Today | 2.0 | Why |
+|---|---|---|
+| `DevWindow` | small `ArsenalWindow` | developer build only, never part of a player's window |
+| `BisTooltip` / `GameTooltipBis` | `ArsenalOverlay` with `AddonAnchor` beside `ItemDetail` | sits beside a game window |
+| `ConsentWindow` | small `ArsenalWindow` | operator decision 3 |
+| `GoalQuantityWindow` | dialog in the main window | a single question |
+| `ImageWindow` | image view inside the Teams page | belongs to the logs tab |
+| `GoalContextMenu` | unchanged | game logic, not interface |
+
+These are recorded here as the reasons blueprint section 8 asks for.
+
+## How
+
+By ArsenalUI's `guide/migrating.md`, one step per commit, the plugin building, loading and reloading
+after each:
+
+0. **Frame cost before the first change** (operator, Dalamud's plugin statistics, the same views open
+   before and after), recorded here. Foundation finding 16; the first ArsenalUI migration skipped it.
+1. `release/v2.0.0` from `main`; package references, host, licence files, README. Nothing looks
+   different yet.
+2. The main window with its rail; the existing draw code of each window moves in as a page unchanged,
+   and the old windows go one at a time.
+3. Page by page onto components, smallest first: What's new, History, Relics; then Settings, Overview,
+   Goals; then Gear and Review; Teams last.
+4. Launcher, server info bar entry, tooltip overlay, command palette.
+5. Configuration: a new `WindowState`, the per-window settings dropped, version bumped and migrated.
+   A test that finds language keys nobody uses (foundation finding 33), because a move like this leaves
+   them behind. Release notes for 2.0, docs, the frame cost after.
+6. New help screenshots for the website: the set taken in November shows the 1.x windows.
+
+What ArsenalUI lacks is not rebuilt in the plugin: it becomes a prompt for the ArsenalUI repository,
+and any stopgap here is recorded with a pointer to that open item (blueprint section 9).
+
+## Open
+
+- The frame cost before the first change (step 0).
