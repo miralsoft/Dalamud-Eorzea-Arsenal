@@ -175,7 +175,7 @@ public sealed class BisPage : IMainPage
             .Where(c => _config.BisShowAllSets || c.GearIndex == currentIndex)
             .ToList();
 
-        if (_config.BisShoppingList)
+        if (View == BisViewMode.Shopping)
         {
             DrawShoppingList(ar, scoped);
             return;
@@ -191,7 +191,7 @@ public sealed class BisPage : IMainPage
         var shownAny = false;
         foreach (var role in RoleOrder)
         {
-            shownAny |= DrawRoleGroup(ar, role, scoped, currentIndex, label, _config.BisGridView);
+            shownAny |= DrawRoleGroup(ar, role, scoped, currentIndex, label, View == BisViewMode.Grid);
         }
 
         if (!shownAny && (_bis.Comparisons.Count > 0 || _bis.WithoutTarget.Count > 0))
@@ -236,21 +236,13 @@ public sealed class BisPage : IMainPage
         }
     }
 
+    /// <summary>The stored view, read defensively: a hand-edited config with an unknown value shows the list.</summary>
+    private BisViewMode View => Enum.IsDefined(_config.BisView) ? _config.BisView : BisViewMode.List;
+
     private void DrawToolbar(ArFrame ar)
     {
-        if (ar.Button(T(LocKeys.BisRefresh), ButtonKind.Tonal, enabled: !_bis.IsLoading && _store.HasKey && _config.Enabled))
-        {
-            _ = Task.Run(() => _bis.RefreshAsync(CancellationToken.None));
-        }
-
-        if (_bis.IsLoading)
-        {
-            ImGui.SameLine();
-            ar.Spinner(18f);
-            ImGui.SameLine();
-            ar.Caption(T(LocKeys.BisLoading));
-        }
-
+        // The set switch first, the refresh right of it: the same place the purchase advisor has its
+        // refresh, because it is the same kind of action (the in-game review of 2.0).
         var scope = _config.BisShowAllSets ? 1 : 0;
         ar.SegmentedControl("##bisScope", ref scope, [T(LocKeys.BisScopeCurrent), T(LocKeys.BisScopeAll)]);
         if ((scope == 1) != _config.BisShowAllSets)
@@ -260,35 +252,35 @@ public sealed class BisPage : IMainPage
         }
 
         ImGui.SameLine();
-        var shopping = _config.BisShoppingList;
-        ar.Checkbox(T(LocKeys.BisShoppingList), ref shopping);
-        if (shopping != _config.BisShoppingList)
+        if (ar.Button(T(LocKeys.BisRefresh), ButtonKind.Tonal, enabled: !_bis.IsLoading && _store.HasKey && _config.Enabled))
         {
-            _config.BisShoppingList = shopping;
-            if (shopping)
-            {
-                _config.BisGridView = false;
-            }
+            _ = Task.Run(() => _bis.RefreshAsync(CancellationToken.None));
+        }
 
+        ar.Tooltip(T(LocKeys.BisRefreshHint));
+        if (_bis.IsLoading)
+        {
+            ImGui.SameLine();
+            ar.Spinner(18f);
+            ImGui.SameLine();
+            ar.Caption(T(LocKeys.BisLoading));
+        }
+
+        // One choice for the three views. Two checkboxes said nothing about there being three views, and
+        // ticking one silently cleared the other.
+        var view = (int)View;
+        ar.SegmentedControl("##bisView", ref view, [T(LocKeys.BisViewList), T(LocKeys.BisShoppingList), T(LocKeys.BisGridView)]);
+        if (view != (int)View)
+        {
+            _config.BisView = (BisViewMode)view;
             _save();
         }
 
         ImGui.SameLine();
-        var grid = _config.BisGridView;
-        ar.Checkbox(T(LocKeys.BisGridView), ref grid);
-        if (grid != _config.BisGridView)
-        {
-            _config.BisGridView = grid;
-            if (grid)
-            {
-                _config.BisShoppingList = false;
-            }
-
-            _save();
-        }
+        ar.HelpMarker(T(LocKeys.BisViewHelp));
 
         // The per-slot filter only applies to the per-set list, not the shopping list or the grid.
-        if (_config.BisShoppingList || _config.BisGridView)
+        if (View != BisViewMode.List)
         {
             return;
         }
@@ -434,14 +426,21 @@ public sealed class BisPage : IMainPage
         // apart at all. That third one names no single cause any more: two sets sharing a job and a name
         // is one way in, a copy the server has not been told about is another, and a push that disagreed
         // with what was remembered is a third. Only the first is ended by renaming.
-        var reason = _bis.AmbiguousLive.Contains(set.GearIndex)
-            ? T(LocKeys.BisUnattributed)
+        // One short line in view; the longer why behind the "?", by the rule for explanations on these pages.
+        (string Reason, string? Help) why = _bis.AmbiguousLive.Contains(set.GearIndex)
+            ? (T(LocKeys.BisUnattributedShort), T(LocKeys.BisUnattributed))
             : JobMap.HasBisCatalogue(set.Job, _jobTable())
-                ? T(LocKeys.BisNoTarget)
-                : T(LocKeys.BisNoCatalogue);
+                ? (T(LocKeys.BisNoTarget), null)
+                : (T(LocKeys.BisNoCatalogue), T(LocKeys.BisNoCatalogueHint));
 
         ar.Heading($"#{index + 1} {set.Job}{name}");
-        ar.Paragraph(reason);
+        ar.Paragraph(why.Reason);
+        if (why.Help is { } help)
+        {
+            ImGui.SameLine();
+            ar.HelpMarker(help);
+        }
+
         ar.Divider();
     }
 
@@ -580,6 +579,8 @@ public sealed class BisPage : IMainPage
             if (open > 0)
             {
                 ar.Paragraph(_localizer.Get(open == 1 ? LocKeys.BisNeedsUnknownOne : LocKeys.BisNeedsUnknown, open));
+                ImGui.SameLine();
+                ar.HelpMarker(T(LocKeys.BisNeedsUnknownHint));
             }
             else
             {
@@ -612,6 +613,7 @@ public sealed class BisPage : IMainPage
             var owned = Math.Max(need.Owned, OwnedNow((int)need.Id));
             var itemId = (int)need.Id;
             var mark = owned >= need.Need ? GearMark.Done : GearMark.Short;
+            var count = GearCounts.Of(_localizer, owned, need.Need);
             var slots = need.For is { Count: > 0 } forSlots
                 ? string.Join(", ", forSlots.Select(s => _localizer.Get(SlotNames.LocKey(s))))
                 : null;
@@ -620,7 +622,7 @@ public sealed class BisPage : IMainPage
             if (BeginTooltip(ar))
             {
                 ar.Paragraph(_gearSource.GetItemName(itemId), ar.Style.AccentText);
-                GearMarks.Line(ar, mark, $"{owned}/{need.Need}");
+                GearMarks.Line(ar, mark, count);
                 if (slots is not null)
                 {
                     ar.Paragraph(slots);
@@ -637,7 +639,7 @@ public sealed class BisPage : IMainPage
             // Naming the slots turns a bare number into something actionable: "3× Twine" says little,
             // "for body, hands and feet" says what it is for.
             var suffix = slots is null ? string.Empty : $"   ·   {slots}";
-            ItemLine(ar, mark, $"{_gearSource.GetItemName(itemId)} · {owned}/{need.Need}{suffix}", itemId, $"##need{comparison.GearIndex}_{need.Id}");
+            ItemLine(ar, mark, $"{_gearSource.GetItemName(itemId)} · {count}{suffix}", itemId, $"##need{comparison.GearIndex}_{need.Id}");
             ImGui.EndGroup();
         }
     }
@@ -645,7 +647,7 @@ public sealed class BisPage : IMainPage
     /// <summary>The tomestone total, what is banked against it, and how many capped weeks are left.</summary>
     private void DrawTomeLine(ArFrame ar, int needed, int balance, int weeklyCap)
     {
-        var line = _localizer.Get(LocKeys.BisNeedsTomes, needed, balance);
+        var line = _localizer.Get(LocKeys.BisNeedsTomes, GearCounts.Of(_localizer, balance, needed));
         var missing = needed - balance;
         if (missing <= 0)
         {
@@ -739,14 +741,15 @@ public sealed class BisPage : IMainPage
 
     private void DrawShoppingItem(ArFrame ar, int itemId, string? source, int count = 0)
     {
-        // Materia rows (count > 0) show a quantity; gear rows show the item level + source.
+        // Materia rows (count > 0) say how many are needed, in the pages' one count form; gear rows show the
+        // item level + source.
         var detail = count > 0
-            ? string.Empty
+            ? $" · {GearCounts.Needed(_localizer, count)}"
             : $" · iLvl {_gearSource.GetItemLevel(itemId)}{(string.IsNullOrEmpty(source) ? string.Empty : $" · {SourceLabel(source)}")}";
 
         // One line per row here, so a goal is named at its end rather than below it.
         var goal = _goalActions.MarkFor(itemId) is { } mark ? $"  ·  {mark}" : string.Empty;
-        ar.ItemLabel(IconOf(itemId), $"{_gearSource.GetItemName(itemId)}{detail}{goal}", count > 0 ? count : null);
+        ar.ItemLabel(IconOf(itemId), $"{_gearSource.GetItemName(itemId)}{detail}{goal}");
         ItemActions(ar, itemId, $"##shop{itemId}");
     }
 
@@ -873,12 +876,12 @@ public sealed class BisPage : IMainPage
 
         if (slot.ExtraMateria.Count > 0)
         {
-            GearMarks.Line(ar, GearMark.Wrong, _localizer.Get(LocKeys.BisMateriaWrong, string.Join(", ", slot.ExtraMateria.Select(_gearSource.GetItemName))));
+            GearMarks.Line(ar, GearMark.Wrong, _localizer.Get(LocKeys.BisMateriaWrong, MateriaNames(slot.ExtraMateria)));
         }
 
         if (slot.MissingMateria.Count > 0)
         {
-            var names = string.Join(", ", slot.MissingMateria.Select(_gearSource.GetItemName));
+            var names = MateriaNames(slot.MissingMateria);
             if (slot.Status == SlotMatch.Match)
             {
                 GearMarks.Line(ar, GearMark.Partly, _localizer.Get(LocKeys.BisMateriaMissing, names));
@@ -903,7 +906,13 @@ public sealed class BisPage : IMainPage
         var sourceSuffix = string.IsNullOrEmpty(source) ? string.Empty : $" · {SourceLabel(source)}";
         var hq = piece?.Hq == true ? $" {T(LocKeys.BisHq)}" : string.Empty;
         var line = $"{slotName}: {_gearSource.GetItemName(slot.TargetItemId)}{hq} · iLvl {_gearSource.GetItemLevel(slot.TargetItemId)}{sourceSuffix}";
-        ItemLine(ar, SlotMark(slot), line, slot.TargetItemId, $"##slot{gearIndex}_{slot.Slot}", slot.CurrentItemId ?? 0);
+
+        // The materia of a piece that is not worn yet are its plan, not a difference to fix: they made the list
+        // heavy (a line of names under every wrong slot) and now sit in the line's hover. Only a difference on the
+        // worn piece stays in view.
+        var planned = !craft && slot.Status != SlotMatch.Match ? slot.MissingMateria : [];
+        GearMarks.Line(ar, SlotMark(slot), line);
+        ItemActions(ar, slot.TargetItemId, $"##slot{gearIndex}_{slot.Slot}", slot.CurrentItemId ?? 0, planned);
 
         ImGui.Indent(ar.Px(16f));
 
@@ -929,17 +938,16 @@ public sealed class BisPage : IMainPage
         {
             DrawMeldPlan(ar, slot, piece);
         }
-        else
+        else if (slot.Status == SlotMatch.Match)
         {
             if (slot.ExtraMateria.Count > 0)
             {
-                DrawMateria(ar, _localizer.Get(LocKeys.BisMateriaWrong, string.Empty), slot.ExtraMateria, GearMark.Wrong);
+                DrawMateria(ar, LocKeys.BisMateriaWrong, slot.ExtraMateria, GearMark.Wrong);
             }
 
             if (slot.MissingMateria.Count > 0)
             {
-                var key = slot.Status == SlotMatch.Match ? LocKeys.BisMateriaMissing : LocKeys.BisMateriaList;
-                DrawMateria(ar, _localizer.Get(key, string.Empty), slot.MissingMateria, slot.Status == SlotMatch.Match ? GearMark.Partly : null);
+                DrawMateria(ar, LocKeys.BisMateriaMissing, slot.MissingMateria, GearMark.Partly);
             }
         }
 
@@ -959,7 +967,12 @@ public sealed class BisPage : IMainPage
     }
 
     /// <summary>What an item line answers to: hover (how to get it), left-click (link in chat), right-click (menu).</summary>
-    private void ItemActions(ArFrame ar, int itemId, string id, int equippedItemId = 0)
+    /// <param name="ar">The frame scope.</param>
+    /// <param name="itemId">The item the line names.</param>
+    /// <param name="id">The id of its right-click menu.</param>
+    /// <param name="equippedItemId">The piece worn in its slot, or 0.</param>
+    /// <param name="materia">The piece's planned materia, named at the top of the hover; empty for none.</param>
+    private void ItemActions(ArFrame ar, int itemId, string id, int equippedItemId = 0, IReadOnlyList<int>? materia = null)
     {
         var clicked = ImGui.IsItemClicked(ImGuiMouseButton.Left);
         if (ImGui.IsItemHovered())
@@ -969,6 +982,11 @@ public sealed class BisPage : IMainPage
 
         if (BeginTooltip(ar))
         {
+            if (materia is { Count: > 0 })
+            {
+                ar.Paragraph(_localizer.Get(LocKeys.BisMateriaList, MateriaNames(materia)));
+            }
+
             DrawSourcingInTooltip(ar, itemId, equippedItemId);
             ar.Caption(T(LocKeys.BisItemHint));
             ar.EndRichTooltip();
@@ -1201,24 +1219,25 @@ public sealed class BisPage : IMainPage
         }
     }
 
-    /// <summary>A materia label followed by each materia's icon and name on the line.</summary>
-    private void DrawMateria(ArFrame ar, string label, IReadOnlyList<int> materiaItemIds, GearMark? mark)
+    /// <summary>
+    /// A materia difference on the worn piece, compact: the state and its label, then the materia as sockets.
+    /// The names are on the hover of the label and of each socket, so they stay one move away without filling
+    /// the list with a row of long names under every slot (the in-game review of 2.0).
+    /// </summary>
+    /// <param name="ar">The frame scope.</param>
+    /// <param name="labelKey">The label's key, with one placeholder for the names.</param>
+    /// <param name="materiaItemIds">The materia item ids.</param>
+    /// <param name="mark">The state the label is drawn in.</param>
+    private void DrawMateria(ArFrame ar, string labelKey, IReadOnlyList<int> materiaItemIds, GearMark mark)
     {
-        if (mark is { } state)
-        {
-            GearMarks.Line(ar, state, label.TrimEnd(), wrap: false);
-        }
-        else
-        {
-            ar.IconLabel(label.TrimEnd(), FontAwesomeIcon.Gem, color: ar.Style.TextSecondary);
-        }
-
-        foreach (var id in materiaItemIds)
-        {
-            ImGui.SameLine();
-            ar.ItemLabel(IconOf(id), _gearSource.GetItemName(id));
-        }
+        GearMarks.Line(ar, mark, _localizer.Get(labelKey, string.Empty).TrimEnd(), wrap: false);
+        ar.Tooltip(_localizer.Get(labelKey, MateriaNames(materiaItemIds)));
+        ImGui.SameLine();
+        ar.MateriaSlots([.. materiaItemIds.Select(m => new MateriaSlot(IconOf(m), _gearSource.GetItemName(m)))], 20f);
     }
+
+    /// <summary>The materia's names, in their order, for a hover.</summary>
+    private string MateriaNames(IReadOnlyList<int> materiaItemIds) => string.Join(", ", materiaItemIds.Select(_gearSource.GetItemName));
 
     private void DrawIcon(ArFrame ar, int itemId, float size)
     {

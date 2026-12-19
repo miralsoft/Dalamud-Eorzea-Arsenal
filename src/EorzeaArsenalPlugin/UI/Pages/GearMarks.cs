@@ -1,6 +1,7 @@
 using ArsenalUI;
 using Dalamud.Bindings.ImGui;
 using Dalamud.Interface;
+using EorzeaArsenal.Localization;
 
 namespace EorzeaArsenal.Plugin.UI.Pages;
 
@@ -76,4 +77,34 @@ internal static class GearMarks
         ImGui.SameLine(0f, 0f);
         ar.Paragraph(text, color);
     }
+}
+
+/// <summary>
+/// The one way the Gear pages write a count (the in-game review of 2.0 found "3/1", "0/2", "(0/1)", "x3" and
+/// "1×" side by side): have against need as "1 of 3", a count held as "3 owned", a count wanted as "3 needed".
+/// </summary>
+internal static class GearCounts
+{
+    /// <summary>
+    /// Have against need. The have is capped at the need: "3 of 1" read as nonsense, and what is held beyond the
+    /// need is not the question a have/need count answers (the stock list shows the full number).
+    /// </summary>
+    /// <param name="localizer">UI string resolver.</param>
+    /// <param name="have">How many are held.</param>
+    /// <param name="need">How many are needed.</param>
+    /// <returns>The count as text.</returns>
+    public static string Of(Localizer localizer, int have, int need) =>
+        localizer.Get(LocKeys.BisCountOf, Math.Clamp(have, 0, Math.Max(0, need)), need);
+
+    /// <summary>A count held, with no need to measure it against.</summary>
+    /// <param name="localizer">UI string resolver.</param>
+    /// <param name="count">How many are held.</param>
+    /// <returns>The count as text.</returns>
+    public static string Owned(Localizer localizer, int count) => localizer.Get(LocKeys.BisCountOwned, count);
+
+    /// <summary>A count wanted, with nothing held against it.</summary>
+    /// <param name="localizer">UI string resolver.</param>
+    /// <param name="count">How many are needed.</param>
+    /// <returns>The count as text.</returns>
+    public static string Needed(Localizer localizer, int count) => localizer.Get(LocKeys.BisCountNeeded, count);
 }

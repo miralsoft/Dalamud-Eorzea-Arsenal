@@ -15,7 +15,7 @@ namespace EorzeaArsenal.Plugin.Configuration;
 public sealed class PluginConfig : IPluginConfiguration
 {
     /// <summary>The current configuration schema version.</summary>
-    public const int CurrentVersion = 4;
+    public const int CurrentVersion = 5;
 
     /// <summary>
     /// The default production API base URL; always user-editable (P9). For local development,
@@ -245,11 +245,31 @@ public sealed class PluginConfig : IPluginConfiguration
     /// <summary>BiS window slot filter: 0 = all, 1 = incomplete only, 2 = materia issues only.</summary>
     public int BisFilter { get; set; }
 
-    /// <summary>BiS window: show the aggregated "shopping list" (still-needed items + materia) instead of per-set slots.</summary>
+    /// <summary>
+    /// How the Gear vs BiS page shows the sets: slot list, shopping list or grid. One value since config
+    /// version 5; before it the choice was spread over <see cref="BisShoppingList"/> and <see cref="BisGridView"/>.
+    /// </summary>
+    public BisViewMode BisView { get; set; } = BisViewMode.List;
+
+    /// <summary>
+    /// Legacy (config version 4 and older): the shopping-list checkbox. Only read by <see cref="Migrate"/> to
+    /// carry the choice into <see cref="BisView"/>, then cleared and no longer written.
+    /// </summary>
     public bool BisShoppingList { get; set; }
 
-    /// <summary>BiS window: render the character-screen-style icon grid instead of the per-slot list.</summary>
+    /// <summary>
+    /// Legacy (config version 4 and older): the grid checkbox. Only read by <see cref="Migrate"/> to carry the
+    /// choice into <see cref="BisView"/>, then cleared and no longer written.
+    /// </summary>
     public bool BisGridView { get; set; }
+
+    /// <summary>Keeps the legacy <see cref="BisShoppingList"/> out of the saved file (Newtonsoft's ShouldSerialize convention).</summary>
+    /// <returns>Always <see langword="false"/>.</returns>
+    public static bool ShouldSerializeBisShoppingList() => false;
+
+    /// <summary>Keeps the legacy <see cref="BisGridView"/> out of the saved file (Newtonsoft's ShouldSerialize convention).</summary>
+    /// <returns>Always <see langword="false"/>.</returns>
+    public static bool ShouldSerializeBisGridView() => false;
 
     /// <summary>BiS window: show "how to get it" sourcing (savage/tome routes) on a piece's hover.</summary>
     public bool BisShowSourcing { get; set; } = true;
@@ -353,8 +373,7 @@ public sealed class PluginConfig : IPluginConfiguration
         ShowWhatsNewOnUpdate = fresh.ShowWhatsNewOnUpdate;
         BisShowAllSets = fresh.BisShowAllSets;
         BisFilter = fresh.BisFilter;
-        BisShoppingList = fresh.BisShoppingList;
-        BisGridView = fresh.BisGridView;
+        BisView = fresh.BisView;
         BisShowSourcing = fresh.BisShowSourcing;
         Verbosity = fresh.Verbosity;
         WebAppUrl = fresh.WebAppUrl;
@@ -407,6 +426,18 @@ public sealed class PluginConfig : IPluginConfiguration
         if (Version < 4)
         {
             Version = 4;
+            changed = true;
+        }
+
+        // v4 → v5: the Gear vs BiS page got one view choice instead of two checkboxes. The checkboxes already
+        // excluded each other (ticking one cleared the other), so at most one is set; the shopping list is
+        // checked first only because the old page drew it in preference when both were.
+        if (Version < 5)
+        {
+            BisView = BisShoppingList ? BisViewMode.Shopping : BisGridView ? BisViewMode.Grid : BisViewMode.List;
+            BisShoppingList = false;
+            BisGridView = false;
+            Version = 5;
             changed = true;
         }
 

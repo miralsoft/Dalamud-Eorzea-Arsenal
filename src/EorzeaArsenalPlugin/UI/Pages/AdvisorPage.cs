@@ -239,6 +239,7 @@ public sealed class AdvisorPage : IMainPage
         ar.SegmentedControl("##advisorView", ref view, [T(LocKeys.AdvisorViewRecommendation), T(LocKeys.AdvisorViewPlan)]);
         _showPlanView = view == 1;
 
+        // The refresh right of the switch, named and placed as on the BiS page: the same kind of action.
         ImGui.SameLine();
         if (ar.Button(T(LocKeys.AdvisorRefresh), ButtonKind.Tonal))
         {
@@ -246,6 +247,8 @@ public sealed class AdvisorPage : IMainPage
             _holdings.Invalidate();
             _stockRequested.Clear();
         }
+
+        ar.Tooltip(T(LocKeys.AdvisorRefreshHint));
 
         // The ranking is the server's, not ours: it schedules purchases against the weekly cap, so a
         // client that re-sorted would show an order its own schedule no longer matches.
@@ -290,8 +293,15 @@ public sealed class AdvisorPage : IMainPage
         }
     }
 
-    private static string SetLabel(GearsetComparison set) =>
-        string.IsNullOrEmpty(set.Name) ? $"#{set.GearIndex} {set.Job}" : $"#{set.GearIndex} {set.Job} · {set.Name}";
+    /// <summary>
+    /// A set's name in the picker, numbered as the BiS page and the game's gearset list number it: the live
+    /// position, counted from one.
+    /// </summary>
+    private string SetLabel(GearsetComparison set)
+    {
+        var number = _bis.DisplayIndex(set) + 1;
+        return string.IsNullOrEmpty(set.Name) ? $"#{number} {set.Job}" : $"#{number} {set.Job} · {set.Name}";
+    }
 
     /// <summary>Resolves the set's identity, then renders whichever view is selected.</summary>
     private void DrawSetBody(ArFrame ar, GearsetComparison? comparison)
@@ -308,6 +318,8 @@ public sealed class AdvisorPage : IMainPage
         if (string.IsNullOrEmpty(set?.Target))
         {
             ar.Paragraph(T(LocKeys.AdvisorNoTarget));
+            ImGui.SameLine();
+            ar.HelpMarker(T(LocKeys.AdvisorNoTargetHint));
             return;
         }
 
@@ -378,6 +390,8 @@ public sealed class AdvisorPage : IMainPage
             if (open > 0)
             {
                 ar.Paragraph(_localizer.Get(open == 1 ? LocKeys.AdvisorNoStepsOne : LocKeys.AdvisorNoSteps, open));
+                ImGui.SameLine();
+                ar.HelpMarker(T(LocKeys.AdvisorNoStepsHint));
             }
             else
             {
@@ -422,7 +436,7 @@ public sealed class AdvisorPage : IMainPage
             : $"i{_gearSource.GetItemLevel(itemId)}";
         ar.Paragraph($"{KindLabel(best.Kind)}: {_gearSource.GetItemName(itemId)}  ·  {arrow}", ar.Style.AccentText);
 
-        var (whenText, whenMark) = WhenLabel(best.When);
+        var (whenText, whenMark) = WhenLabel(best);
         var cost = best.Cost > 0 ? $"{_localizer.Get(LocKeys.AdvisorCostTomes, best.Cost)} · " : string.Empty;
         GearMarks.Line(ar, whenMark, $"{cost}{whenText}");
         if (_goalActions.MarkFor(itemId) is { } goal)
@@ -457,13 +471,15 @@ public sealed class AdvisorPage : IMainPage
         var current = slots.Values.Where(s => s.Current is not null).Select(s => s.Current!.Ilvl).ToList();
         var target = slots.Values.Where(s => s.Bis is not null).Select(s => s.Bis!.Ilvl).ToList();
 
-        ar.KeyValue(T(LocKeys.AdvisorOnBis), $"{onBis}/{slots.Count}");
+        ar.KeyValue(T(LocKeys.AdvisorOnBis), GearCounts.Of(_localizer, onBis, slots.Count));
         if (current.Count > 0 && target.Count > 0)
         {
             ar.KeyValue(T(LocKeys.AdvisorAvgIlvl), string.Create(CultureInfo.CurrentCulture, $"{current.Average():0} → {target.Average():0}"));
         }
 
-        ar.Paragraph(_localizer.Get(LocKeys.AdvisorBalance, options.TomeBalance, options.WeeklyCap));
+        // The balance and the cap are facts of the same kind as the two above, so the same rows.
+        ar.KeyValue(T(LocKeys.AdvisorTomes), options.TomeBalance.ToString(CultureInfo.CurrentCulture));
+        ar.KeyValue(T(LocKeys.AdvisorWeeklyCap), options.WeeklyCap.ToString(CultureInfo.CurrentCulture));
     }
 
     /// <summary>
@@ -500,32 +516,45 @@ public sealed class AdvisorPage : IMainPage
             return;
         }
 
-        // Two columns, one per side of the character screen. The icons and the label share a cell so
-        // the text sits right after whatever was drawn: a slot that only shows what you wear does not
-        // leave a gap where a second icon would have been. A table, because the library's gear slots
-        // draw one piece per slot and no state, hover or menu.
-        if (!ImGui.BeginTable("##advisorgrid", 2, ImGuiTableFlags.PadOuterX))
+        // Four columns per side of the character screen: what you wear, the arrow, what it becomes, the label.
+        // Every row fills all four, the arrow and the second icon left empty where nothing changes, so the
+        // names in a column start at the same place whether a row has an arrow or not (the in-game review of
+        // 2.0). The three narrow columns size to their content; the labels take the rest. A table, because the
+        // library's gear slots draw one piece per slot and no state, hover or menu.
+        if (!ImGui.BeginTable("##advisorgrid", 8, ImGuiTableFlags.PadOuterX))
         {
             return;
+        }
+
+        for (var side = 0; side < 2; side++)
+        {
+            ImGui.TableSetupColumn($"worn{side}", ImGuiTableColumnFlags.WidthFixed);
+            ImGui.TableSetupColumn($"arrow{side}", ImGuiTableColumnFlags.WidthFixed);
+            ImGui.TableSetupColumn($"next{side}", ImGuiTableColumnFlags.WidthFixed);
+            ImGui.TableSetupColumn($"label{side}", ImGuiTableColumnFlags.WidthStretch);
         }
 
         foreach (var (left, right) in GridRows)
         {
             ImGui.TableNextRow();
-            DrawGridCell(ar, left, slots, planned);
-            DrawGridCell(ar, right, slots, planned);
+            DrawGridCells(ar, left, slots, planned);
+            DrawGridCells(ar, right, slots, planned);
         }
 
         ImGui.EndTable();
     }
 
-    private void DrawGridCell(ArFrame ar, string slot, Dictionary<string, AdvisorSlot> slots, IReadOnlyDictionary<string, long>? planned)
+    /// <summary>One slot as its four cells: worn icon, arrow, next icon, label; empty cells where there is nothing.</summary>
+    private void DrawGridCells(ArFrame ar, string slot, Dictionary<string, AdvisorSlot> slots, IReadOnlyDictionary<string, long>? planned)
     {
         ImGui.TableNextColumn();
         if (!slots.TryGetValue(slot, out var entry))
         {
-            // A slot this job does not fill (no off-hand): keep the row height, draw nothing.
+            // A slot this job does not fill (no off-hand): keep the row height, draw nothing else.
             ImGui.Dummy(new Vector2(ar.Px(TileSize)));
+            ImGui.TableNextColumn();
+            ImGui.TableNextColumn();
+            ImGui.TableNextColumn();
             return;
         }
 
@@ -536,20 +565,23 @@ public sealed class AdvisorPage : IMainPage
 
         // Both icons answer on hover: the left one is what you wear, the right one what it becomes.
         DrawItemIcon(ar, worn, TileSize, worn);
-        if (next > 0 && next != worn)
+        ImGui.TableNextColumn();
+        var changes = next > 0 && next != worn;
+        if (changes)
         {
-            ImGui.SameLine();
             DrawArrow(ar);
-            ImGui.SameLine();
+        }
+
+        ImGui.TableNextColumn();
+        if (changes)
+        {
             DrawItemIcon(ar, next, TileSize, worn);
         }
 
-        ImGui.SameLine();
-        ImGui.BeginGroup();
+        ImGui.TableNextColumn();
         var shown = next > 0 ? next : worn;
         var detail = shown > 0 ? $"i{_gearSource.GetItemLevel(shown)}" : "-";
         ItemLine(ar, SlotMark(slot, entry, slots, next), $"{_sourcing.SlotName(slot)}  ·  {detail}", shown, $"##grid{slot}", worn);
-        ImGui.EndGroup();
     }
 
     /// <summary>The "becomes" arrow, vertically centred against the icons beside it.</summary>
@@ -601,7 +633,7 @@ public sealed class AdvisorPage : IMainPage
         ImGui.SameLine();
         ImGui.BeginGroup();
 
-        var (whenText, whenMark) = WhenLabel(step.When);
+        var (whenText, whenMark) = WhenLabel(step);
         var head = $"{rank}. {_sourcing.SlotName(step.Slot)} · {KindLabel(step.Kind)}: " +
             $"{_gearSource.GetItemName(itemId)} · iLvl {_gearSource.GetItemLevel(itemId)}";
         ar.Paragraph(head, ar.Style.Text);
@@ -644,12 +676,13 @@ public sealed class AdvisorPage : IMainPage
         foreach (var material in step.Material ?? [])
         {
             // The server counts what it has stored; the game counts what is in the bags right now. The
-            // advice may have been computed before the last sync landed, so take the better number.
-            var owned = Math.Max(material.Owned, Owned((int)material.Id));
+            // advice may have been computed before the last sync landed, so take the better number. The
+            // same count decides the step's state above, so the two lines can never disagree.
+            var owned = AdvisorReadiness.Held(material, OwnedById);
             GearMarks.Line(
                 ar,
                 owned >= material.Count ? GearMark.Done : GearMark.Short,
-                $"{material.Count}× {_gearSource.GetItemName((int)material.Id)} ({owned}/{material.Count})");
+                $"{_gearSource.GetItemName((int)material.Id)} · {GearCounts.Of(_localizer, owned, material.Count)}");
             _goalActions.DrawContextPopup(material.Id, $"##stepmat{step.Slot}_{material.Id}");
         }
 
@@ -676,19 +709,33 @@ public sealed class AdvisorPage : IMainPage
             ItemLine(
                 ar,
                 owned >= need.Need ? GearMark.Done : GearMark.Short,
-                $"{_gearSource.GetItemName((int)need.Id)} · {owned}/{need.Need}",
+                $"{_gearSource.GetItemName((int)need.Id)} · {GearCounts.Of(_localizer, owned, need.Need)}",
                 (int)need.Id,
                 $"##need{need.Id}");
             ImGui.EndGroup();
         }
     }
 
-    private (string Text, GearMark Mark) WhenLabel(AdvisorWhen? when) => when switch
+    /// <summary>
+    /// When a step can be done, honestly: "now" with a check only when the tomestones, the books and every
+    /// material it consumes are there (<see cref="AdvisorReadiness"/>). The server's schedule alone said "now"
+    /// over a step whose glaze was still missing.
+    /// </summary>
+    private (string Text, GearMark Mark) WhenLabel(AdvisorStep step)
     {
-        { Week: { } weeks and > 0 } => (_localizer.Get(weeks == 1 ? LocKeys.AdvisorWhenWeeksOne : LocKeys.AdvisorWhenWeeks, weeks), GearMark.Short),
-        { Books: { } books and > 0 } => (_localizer.Get(books == 1 ? LocKeys.AdvisorWhenBooksOne : LocKeys.AdvisorWhenBooks, books), GearMark.Short),
-        _ => (T(LocKeys.AdvisorWhenNow), GearMark.Done),
-    };
+        var weeks = step.When?.Week ?? 0;
+        var books = step.When?.Books ?? 0;
+        return AdvisorReadiness.Of(step, OwnedById) switch
+        {
+            AdvisorWait.Weeks => (_localizer.Get(weeks == 1 ? LocKeys.AdvisorWhenWeeksOne : LocKeys.AdvisorWhenWeeks, weeks), GearMark.Short),
+            AdvisorWait.Books => (_localizer.Get(books == 1 ? LocKeys.AdvisorWhenBooksOne : LocKeys.AdvisorWhenBooks, books), GearMark.Short),
+            AdvisorWait.Material => (T(LocKeys.AdvisorWhenMaterial), GearMark.Short),
+            _ => (T(LocKeys.AdvisorWhenNow), GearMark.Done),
+        };
+    }
+
+    /// <summary>The owned count by a server item id, for the readiness rule.</summary>
+    private int OwnedById(long itemId) => Owned((int)itemId);
 
     private string KindLabel(string? kind) => kind switch
     {
@@ -733,8 +780,10 @@ public sealed class AdvisorPage : IMainPage
 
         if (plan is null)
         {
-            // Its own line, wrapped: beside the heading it ran out of the window.
+            // Its own line: beside the heading it ran out of the window. The how-to behind the "?".
             ar.Paragraph(T(LocKeys.AdvisorNoPlan));
+            ImGui.SameLine();
+            ar.HelpMarker(T(LocKeys.AdvisorNoPlanHint));
         }
 
         // The same grid as the recommendation, so switching views does not relearn the layout: only
@@ -855,7 +904,10 @@ public sealed class AdvisorPage : IMainPage
 
     private void DrawPlanActions(ArFrame ar, long characterId, string job, BisGearset set, AdvisorOptions options, AdvisorPlan? plan)
     {
-        if (ar.Button(T(LocKeys.AdvisorSave), ButtonKind.Fill, enabled: !_advisor.IsBusy && _draftDirty))
+        // Saving is the one primary action here. With no layout saved yet it is offered at once: keeping the
+        // recommendation as your own layout is a real choice, and greying the button out until a combo moved
+        // made it look like a disabled or secondary action next to "take the recommendation".
+        if (ar.Button(T(LocKeys.AdvisorSave), ButtonKind.Fill, enabled: !_advisor.IsBusy && (_draftDirty || plan is null)))
         {
             Save(characterId, job, set, new Dictionary<string, long>(_draft, StringComparer.Ordinal));
         }
@@ -960,7 +1012,7 @@ public sealed class AdvisorPage : IMainPage
 
     private void DrawStockRow(ArFrame ar, int itemId)
     {
-        ar.ItemLabel(IconOf(itemId), _gearSource.GetItemName(itemId), Owned(itemId));
+        ar.ItemLabel(IconOf(itemId), $"{_gearSource.GetItemName(itemId)} · {GearCounts.Owned(_localizer, Owned(itemId))}");
         ItemActions(ar, itemId, $"##stock{itemId}");
     }
 
@@ -1128,7 +1180,7 @@ public sealed class AdvisorPage : IMainPage
         var owned = Owned(itemId);
         if (owned > 0)
         {
-            GearMarks.Line(ar, GearMark.Owned, owned > 1 ? $"{T(LocKeys.AdvisorPlanOwned)} ({owned}×)" : T(LocKeys.AdvisorPlanOwned));
+            GearMarks.Line(ar, GearMark.Owned, GearCounts.Owned(_localizer, owned));
             return;
         }
 
@@ -1182,7 +1234,7 @@ public sealed class AdvisorPage : IMainPage
         ar.Divider(T(LocKeys.HoldingWhere));
         foreach (var stack in stacks)
         {
-            ar.KeyValue(StackLocation(stack), $"{stack.Qty}×");
+            ar.KeyValue(StackLocation(stack), stack.Qty.ToString(CultureInfo.CurrentCulture));
         }
     }
 
