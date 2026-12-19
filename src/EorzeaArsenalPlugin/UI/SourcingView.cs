@@ -7,6 +7,7 @@ using EorzeaArsenal.Core;
 using EorzeaArsenal.Localization;
 using EorzeaArsenal.Model;
 using EorzeaArsenal.Plugin.Services;
+using EorzeaArsenal.Plugin.UI.Pages;
 using ArStep = ArsenalUI.SourceStep;
 
 namespace EorzeaArsenal.Plugin.UI;
@@ -322,11 +323,11 @@ internal sealed class SourcingView
         var counted = _ownershipKnown ? costs.Count(c => c.Id is > 0) : 0;
         foreach (var cost in costs)
         {
-            var text = $"{cost.Count}× {ItemName(cost.Id, cost.Name)}";
-            if (counted > 1 && cost.Id is { } id && id > 0)
-            {
-                text += $" {Owned(id)}/{cost.Count}";
-            }
+            // One count form across the gear pages (GearCounts): "1 von 3" where the holding is known, else "495 nötig".
+            var count = counted > 1 && cost.Id is { } id && id > 0
+                ? GearCounts.Of(_localizer, Owned(id), (int)cost.Count)
+                : GearCounts.Needed(_localizer, (int)cost.Count);
+            var text = $"{ItemName(cost.Id, cost.Name)} · {count}";
 
             parts.Add(text);
         }
@@ -684,7 +685,7 @@ internal sealed class SourcingView
                     return verb;
                 }
 
-                return $"{verb} {headline.Count}× {ItemName(headline.Id, headline.Name)}";
+                return $"{verb} {ItemName(headline.Id, headline.Name)} · {GearCounts.Needed(_localizer, (int)headline.Count)}";
         }
     }
 

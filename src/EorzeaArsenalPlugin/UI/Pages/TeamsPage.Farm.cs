@@ -347,7 +347,7 @@ public sealed partial class TeamsPage
             var name = _world.LocalizedItemName(itemId) ?? entry.Name;
             if (!isSelf)
             {
-                parts.Add($"{entry.Count}× {name}");
+                parts.Add($"{name} · {GearCounts.Needed(_localizer, (int)entry.Count)}");
                 continue;
             }
 
@@ -357,7 +357,7 @@ public sealed partial class TeamsPage
             var shortBy = entry.Count - have;
             if (shortBy > 0)
             {
-                parts.Add($"{shortBy}× {name}");
+                parts.Add($"{name} · {GearCounts.Of(_localizer, (int)have, (int)entry.Count)}");
             }
         }
 
