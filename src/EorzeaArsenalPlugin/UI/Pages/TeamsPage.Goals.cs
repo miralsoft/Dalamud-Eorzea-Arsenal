@@ -1,0 +1,549 @@
+using System.Globalization;
+using ArsenalUI;
+using Dalamud.Bindings.ImGui;
+using Dalamud.Interface;
+using Dalamud.Utility;
+using EorzeaArsenal.Abstractions;
+using EorzeaArsenal.Core;
+using EorzeaArsenal.Localization;
+using EorzeaArsenal.Model;
+
+namespace EorzeaArsenal.Plugin.UI.Pages;
+
+/// <summary>
+/// The team's goals tab: the goals of the team (<c>team-goals</c>, <c>contract-team-goals.md</c>), each with its item,
+/// the first way's costs, where it comes from and "Noch gebraucht: 3 von 8", then every character with its state and
+/// the answers the reader may give; reached, closed and goals nobody counts for are folded below. Then what members
+/// show the team of their own goals. Every state and number is the server's; an answer's reply is the team's goals
+/// as they are now and replaces what was read.
+/// </summary>
+public sealed partial class TeamsPage
+{
+    private const float GoalIconSize = 32f;
+
+    /// <summary>
+    /// The team's goals tab: on a server with goals of a team (<c>team-goals</c>) first those, with every
+    /// character's state and the answers, then what members show the team of their own goals.
+    /// </summary>
+    private void DrawGoals(ArFrame ar)
+    {
+        var team = CurrentTeam();
+        if (team is null)
+        {
+            NoTeams(ar);
+            return;
+        }
+
+        // The main window's content scrolls; the tab draws no scroll region of its own.
+        var language = _localizer.Language == Localizer.German ? Localizer.German : Localizer.English;
+        if (_hasFeature(FeatureNames.TeamGoals))
+        {
+            ar.Heading(T(LocKeys.TeamGoalsSection));
+            DrawTeamGoalBoard(ar, team, language);
+            ar.Gap();
+            ar.Heading(T(LocKeys.SharedGoalsSection));
+        }
+
+        DrawSharedGoals(ar, team, language);
+    }
+
+    // --- The goals of the team ----------------------------------------------------------------------
+
+    private void DrawTeamGoalBoard(ArFrame ar, TeamSummary team, string language)
+    {
+        // Written elsewhere: read again, keeping what is shown until the new answer is there.
+        if (_teamGoalsChanged)
+        {
+            _teamGoalsChanged = false;
+            _teamGoalsSlot.Reset();
+        }
+
+        Ensure(_teamGoalsSlot, $"{team.Id.ToString(CultureInfo.InvariantCulture)}|{language}", ct => _goals.ReadTeamGoalsAsync(team.Id, language, ct));
+        if (_teamGoalsSlot.Loading && _teamGoalsSlot.Value is null)
+        {
+            Loading(ar);
+            return;
+        }
+
+        if (_teamGoalsSlot.Error is { } err)
+        {
+            Error(ar, err);
+            return;
+        }
+
+        if (_teamGoalsSlot.Value?.Data is not { } board)
+        {
+            return;
+        }
+
+        if (_teamGoalWidgets.Message is { } message)
+        {
+            ar.Callout(T(LocKeys.TeamGoalsSection), message, CalloutKind.Warning);
+        }
+
+        if (_boardMessage is { } boardMessage)
+        {
+            ar.Callout(T(LocKeys.TeamGoalsSection), boardMessage, _boardMessageGood ? CalloutKind.Success : CalloutKind.Warning);
+        }
+
+        var open = board.Goals.Where(g => !g.Closed && !g.Reached && g.Counted > 0).ToList();
+        var folded = board.Goals.Where(g => g.Closed || g.Reached || g.Counted == 0).ToList();
+        if (open.Count == 0 && folded.Count == 0)
+        {
+            ar.Caption(T(LocKeys.TeamGoalsNoneSet));
+            return;
+        }
+
+        var own = _ownCharacters();
+        var ownUsers = TeamGoalRules.OwnUsers(board.Goals, own);
+        foreach (var goal in open)
+        {
+            DrawTeamGoal(ar, team, board, goal, own, ownUsers, language);
+        }
+
+        if (folded.Count > 0 && ar.Section(T(LocKeys.TeamGoalReachedSection), defaultOpen: false))
+        {
+            foreach (var goal in folded)
+            {
+                DrawTeamGoal(ar, team, board, goal, own, ownUsers, language);
+            }
+        }
+    }
+
+    private void DrawTeamGoal(ArFrame ar, TeamSummary team, TeamGoalBoard board, TeamGoal goal, IReadOnlySet<long> own, IReadOnlySet<long> ownUsers, string language)
+    {
+        var teamId = team.Id;
+        var culture = German ? CultureInfo.GetCultureInfo("de-DE") : CultureInfo.GetCultureInfo("en-US");
+        var itemId = goal.Item?.Id ?? 0;
+        var name = GoalItemName(goal.Item?.Name, itemId);
+        ImGui.PushID(string.Create(CultureInfo.InvariantCulture, $"teamgoal{goal.Id}"));
+        using (ar.Card())
+        {
+            DrawGoalIcon(ar, itemId);
+            ImGui.SameLine();
+            ImGui.BeginGroup();
+            DrawGoalItemLink(ar, name, itemId);
+
+            if (goal.ToCollect)
+            {
+                ar.Caption(goal.Qty > 1 ? $"{T(LocKeys.GoalPurposeCollect)} · {goal.Qty.ToString("N0", culture)}" : T(LocKeys.GoalPurposeCollect));
+            }
+            else if (goal.Kind is null && goal.Qty > 1)
+            {
+                ar.Caption(_localizer.Get(LocKeys.TeamGoalQty, goal.Qty.ToString("N0", culture)));
+            }
+
+            // "Menge ändern" (team-goals-qty): an open goal to collect on something collected in numbers, for a reader
+            // who may manage the team's goals.
+            if (_hasFeature(FeatureNames.TeamGoalsQty) && TeamGoalRules.MayChangeQty(goal, board.MayManage, itemId > 0 && _countedInNumbers((uint)itemId)))
+            {
+                if (ar.Button(T(LocKeys.TeamGoalQtyChange), ButtonKind.Text, enabled: !_boardWriting))
+                {
+                    _quantity.AskTeamChange(name, team.Name ?? string.Empty, goal.Qty, quantity => ChangeTeamGoalQty(teamId, goal.Id, (int)quantity, name, language));
+                }
+            }
+
+            if (goal.Closed)
+            {
+                ar.Badge(T(LocKeys.TeamGoalClosed), BadgeState.Neutral, compact: true);
+            }
+            else if (goal.Reached)
+            {
+                ar.Badge(T(LocKeys.TeamGoalReached), BadgeState.Ok, compact: true);
+            }
+            else if (goal.Counted == 0)
+            {
+                ar.Badge(T(LocKeys.TeamGoalNobody), BadgeState.Neutral, compact: true);
+            }
+            else
+            {
+                ar.Badge(_localizer.Get(LocKeys.TeamGoalNeeded, goal.Needed.ToString(culture), goal.Counted.ToString(culture)), BadgeState.Wait, compact: true);
+            }
+
+            if (goal.Way is { Cost.Count: > 0 } way)
+            {
+                var costs = string.Join(", ", way.Cost.Select(c => $"{c.Count.ToString("N0", culture)} {GoalItemName(c.Name, c.Id)}"));
+                ar.Paragraph(_localizer.Get(LocKeys.TeamGoalCost, costs), ar.Style.TextMuted);
+            }
+
+            _teamGoalWidgets.DrawWhere(ar, goal);
+            _teamGoalWidgets.DrawSource(ar, GoalSourceRules.ForTeam(goal));
+            foreach (var participant in goal.Participants)
+            {
+                DrawTeamGoalParticipant(ar, teamId, board, goal, participant, own, ownUsers, name, culture);
+            }
+
+            ImGui.EndGroup();
+        }
+
+        ImGui.PopID();
+        ar.Gap();
+    }
+
+    private void DrawTeamGoalParticipant(
+        ArFrame ar,
+        long teamId,
+        TeamGoalBoard board,
+        TeamGoal goal,
+        TeamGoalParticipant participant,
+        IReadOnlySet<long> own,
+        IReadOnlySet<long> ownUsers,
+        string itemName,
+        CultureInfo culture)
+    {
+        var who = string.IsNullOrEmpty(participant.Member) || participant.Member == participant.Name
+            ? participant.Name ?? string.Empty
+            : $"{participant.Name} ({participant.Member})";
+        ImGui.AlignTextToFramePadding();
+        ImGui.Bullet();
+        ImGui.SameLine();
+        ImGui.TextUnformatted(who);
+        ImGui.SameLine();
+        _teamGoalWidgets.DrawState(ar, participant);
+
+        // While open: what is held of the costs, or a lock where the player keeps the numbers to themselves.
+        if (string.Equals(participant.State, TeamGoalStates.Open, StringComparison.Ordinal))
+        {
+            var parts = new List<string>();
+            if (goal.Qty > 1 && participant.Held is { } held)
+            {
+                parts.Add(_localizer.Get(LocKeys.GoalHeldOf, held.ToString("N0", culture), goal.Qty.ToString("N0", culture)));
+            }
+
+            foreach (var cost in participant.Progress?.Cost ?? [])
+            {
+                parts.Add($"{cost.Have.ToString("N0", culture)} / {cost.Need.ToString("N0", culture)} {GoalItemName(cost.Name, cost.Id)}");
+            }
+
+            if (parts.Count > 0)
+            {
+                ImGui.SameLine();
+                ar.Caption(string.Join("  ·  ", parts));
+            }
+
+            if (participant.CountsHidden)
+            {
+                ImGui.SameLine();
+                _teamGoalWidgets.DrawHidden(ar);
+            }
+        }
+
+        var mayAnswer = TeamGoalRules.MayAnswer(participant, board.MayManage, own, ownUsers);
+        _teamGoalWidgets.DrawAnswers(ar, teamId, goal, participant, mayAnswer, itemName, answered =>
+        {
+            // The reply is the team's goals as they are now: shown at once, no second read.
+            if (answered is not null)
+            {
+                _teamGoalsSlot.Value = new TeamGoalsResponse { Data = answered };
+            }
+            else
+            {
+                _teamGoalsSlot.Reset();
+            }
+        });
+    }
+
+    /// <summary>
+    /// Sends the new quantity of a goal (off the UI thread). The reply is the team's goals worked out for it and
+    /// replaces what is shown; a 409 or 403 makes the board read again, as for an answer.
+    /// </summary>
+    private void ChangeTeamGoalQty(long teamId, long goalId, int quantity, string itemName, string language)
+    {
+        _boardWriting = true;
+        _boardMessage = null;
+        _ = Task.Run(async () =>
+        {
+            try
+            {
+                var result = await _goals.SetTeamGoalQtyAsync(teamId, goalId, quantity, language, _boardCts.Token).ConfigureAwait(false);
+                if (result.IsSuccess)
+                {
+                    _boardMessageGood = true;
+                    var culture = German ? CultureInfo.GetCultureInfo("de-DE") : CultureInfo.GetCultureInfo("en-US");
+                    _boardMessage = _localizer.Get(LocKeys.TeamGoalQtyChanged, itemName, Math.Clamp(quantity, 1, TeamGoalLimits.MaxQty).ToString("N0", culture));
+                    if (result.Value?.Data is { } board)
+                    {
+                        _teamGoalsSlot.Value = new TeamGoalsResponse { Data = board };
+                    }
+                }
+                else
+                {
+                    _boardMessageGood = false;
+                    _boardMessage = result.Error?.Kind == ApiErrorKind.Conflict
+                        ? T(LocKeys.TeamGoalQtyConflict)
+                        : TeamGoalMessages.Describe(_localizer, result.Error, itemName);
+                }
+            }
+            catch (OperationCanceledException)
+            {
+                // closing down
+            }
+            catch (Exception ex)
+            {
+                _log.Error($"Team goal quantity failed: {ex.GetType().Name}.");
+            }
+            finally
+            {
+                _boardWriting = false;
+            }
+        });
+    }
+
+    // --- What members share --------------------------------------------------------------------------
+
+    /// <summary>
+    /// The goals the team's members share (server 1.5): per item its first way's costs, then each member who
+    /// wants it with what is done or what they hold of each cost. Read only; every number is the server's.
+    /// A number the member keeps to themselves shows a lock, never a 0.
+    /// </summary>
+    private void DrawSharedGoals(ArFrame ar, TeamSummary team, string language)
+    {
+        Ensure(_goalsSlot, $"{team.Id.ToString(CultureInfo.InvariantCulture)}|{language}", ct => _teams.GetSharedGoalsAsync(team.Id, language, ct));
+        if (_goalsSlot.Loading)
+        {
+            Loading(ar);
+            return;
+        }
+
+        if (_goalsSlot.Error is { } err)
+        {
+            Error(ar, err);
+            return;
+        }
+
+        if (_goalsSlot.Value?.Data is not { } goals)
+        {
+            return;
+        }
+
+        if (goals.Items.Count == 0)
+        {
+            ar.EmptyState(T(LocKeys.SharedGoalsSection), T(LocKeys.TeamGoalsNone), FontAwesomeIcon.Bullseye);
+            return;
+        }
+
+        var culture = _localizer.Language == Localizer.German ? CultureInfo.GetCultureInfo("de-DE") : CultureInfo.GetCultureInfo("en-US");
+        foreach (var entry in goals.Items)
+        {
+            var itemId = entry.Item?.Id ?? 0;
+            ImGui.PushID($"tg{itemId}");
+            using (ar.Card())
+            {
+                DrawGoalIcon(ar, itemId);
+                ImGui.SameLine();
+                ImGui.BeginGroup();
+                var name = GoalItemName(entry.Item?.Name, itemId);
+                ImGui.TextUnformatted(name);
+                _goalActions.DrawContextPopup(itemId, "##shareditem");
+                DrawSetFromShared(ar, team, entry, name, language);
+                if (entry.Way is { Cost.Count: > 0 } way)
+                {
+                    var costs = string.Join(", ", way.Cost.Select(c => $"{c.Count.ToString("N0", culture)} {GoalItemName(c.Name, c.Id)}"));
+                    ar.Paragraph(_localizer.Get(LocKeys.TeamGoalCost, costs), ar.Style.TextMuted);
+                }
+
+                foreach (var want in entry.Wanted)
+                {
+                    DrawGoalWant(ar, entry, want, culture);
+                }
+
+                ImGui.EndGroup();
+            }
+
+            ImGui.PopID();
+            ar.Gap();
+        }
+    }
+
+    private void DrawGoalWant(ArFrame ar, SharedGoalItem entry, SharedGoalWant want, CultureInfo culture)
+    {
+        var who = string.IsNullOrEmpty(want.Member) || want.Member == want.Character ? want.Character ?? string.Empty : $"{want.Character} ({want.Member})";
+        ImGui.AlignTextToFramePadding();
+        ImGui.Bullet();
+        ImGui.SameLine();
+        ImGui.TextUnformatted(who);
+        ImGui.SameLine();
+        if (want.Done is { } done)
+        {
+            ar.Badge(done.By switch
+            {
+                "hand" => T(LocKeys.GoalDoneHand),
+                "learned" => T(LocKeys.GoalDoneLearned),
+                "held" => T(LocKeys.GoalDoneHeld),
+                _ => string.Empty,
+            }, BadgeState.Ok, compact: true);
+            return;
+        }
+
+        if (want.Unused)
+        {
+            ar.Badge(T(LocKeys.GoalUnused), BadgeState.Ok, compact: true);
+            return;
+        }
+
+        // What the member holds of each cost, against what one costs: the server's numbers side by side. A cost
+        // the member hides is left out by the server; the lock says so instead of a 0.
+        var parts = new List<string>();
+        var hidden = false;
+        foreach (var cost in entry.Way?.Cost ?? [])
+        {
+            if (want.CostHave.FirstOrDefault(c => c.Id == cost.Id) is { } held)
+            {
+                parts.Add($"{held.Have.ToString("N0", culture)} / {cost.Count.ToString("N0", culture)} {GoalItemName(cost.Name, cost.Id)}");
+            }
+            else if (want.CountsHidden)
+            {
+                hidden = true;
+            }
+            else
+            {
+                parts.Add($"0 / {cost.Count.ToString("N0", culture)} {GoalItemName(cost.Name, cost.Id)}");
+            }
+        }
+
+        if (want.Qty > 1)
+        {
+            if (want.Held is { } count)
+            {
+                parts.Insert(0, _localizer.Get(LocKeys.GoalHeldOf, count.ToString("N0", culture), want.Qty.ToString("N0", culture)));
+            }
+            else
+            {
+                hidden = true;
+            }
+        }
+
+        if (parts.Count == 0 && hidden)
+        {
+            ar.Caption(T(LocKeys.TeamGoalStateOpen));
+            ImGui.SameLine();
+        }
+        else if (parts.Count > 0)
+        {
+            ar.Caption(string.Join("  ·  ", parts));
+            if (hidden)
+            {
+                ImGui.SameLine();
+            }
+        }
+
+        if (hidden)
+        {
+            _teamGoalWidgets.DrawHidden(ar);
+        }
+    }
+
+    /// <summary>
+    /// "Als Teamziel festlegen" beside an item members share: for a reader who may manage the team's goals, when the
+    /// item is no open goal of the team yet. Something collected in numbers asks how many first, starting from a
+    /// closed goal's old quantity.
+    /// </summary>
+    private void DrawSetFromShared(ArFrame ar, TeamSummary team, SharedGoalItem entry, string name, string language)
+    {
+        if (!_hasFeature(FeatureNames.TeamGoals) || _teamGoalsSlot.Value?.Data is not { } board)
+        {
+            return;
+        }
+
+        var itemId = entry.Item?.Id ?? 0;
+        if (!TeamGoalRules.MaySetFromShared(entry, board, itemId > 0 && _isCurrency((uint)itemId)))
+        {
+            return;
+        }
+
+        if (!ar.Button(T(LocKeys.GoalMenuTeam), ButtonKind.Tonal, enabled: !_boardWriting))
+        {
+            return;
+        }
+
+        var teamId = team.Id;
+        var teamName = team.Name ?? string.Empty;
+        if (_countedInNumbers((uint)itemId))
+        {
+            _quantity.AskForTeam(name, teamName, TeamGoalRules.StartQty(entry, board), quantity => AddTeamGoal(teamId, teamName, itemId, (int)quantity, name, language));
+        }
+        else
+        {
+            AddTeamGoal(teamId, teamName, itemId, 1, name, language);
+        }
+    }
+
+    /// <summary>
+    /// Sets a shared item as a goal of the team (off the UI thread). The reply is the team's goals and replaces what
+    /// is shown; a failure says why in the words of the context menu.
+    /// </summary>
+    private void AddTeamGoal(long teamId, string teamName, long itemId, int quantity, string itemName, string language)
+    {
+        _boardWriting = true;
+        _boardMessage = null;
+        _ = Task.Run(async () =>
+        {
+            try
+            {
+                var result = await _goals.AddTeamGoalAsync(teamId, itemId, quantity, language, _boardCts.Token).ConfigureAwait(false);
+                _boardMessageGood = result.IsSuccess;
+                _boardMessage = result.IsSuccess
+                    ? _localizer.Get(LocKeys.TeamGoalSet, itemName, teamName)
+                    : TeamGoalMessages.Describe(_localizer, result.Error, itemName);
+                if (result.IsSuccess && result.Value?.Data is { } board)
+                {
+                    _teamGoalsSlot.Value = new TeamGoalsResponse { Data = board };
+                }
+            }
+            catch (OperationCanceledException)
+            {
+                // closing down
+            }
+            catch (Exception ex)
+            {
+                _log.Error($"Team goal from a shared one failed: {ex.GetType().Name}.");
+            }
+            finally
+            {
+                _boardWriting = false;
+            }
+        });
+    }
+
+    // --- Goal helpers ------------------------------------------------------------------------------
+
+    /// <summary>An item's name as a link to its page on the website, with the goal entries on a right-click.</summary>
+    private void DrawGoalItemLink(ArFrame ar, string name, long itemId)
+    {
+        ar.Paragraph(name, ar.Style.AccentText);
+        if (ImGui.IsItemHovered())
+        {
+            ImGui.SetMouseCursor(ImGuiMouseCursor.Hand);
+        }
+
+        if (ImGui.IsItemClicked() && itemId > 0)
+        {
+            OpenApp($"/item/{itemId.ToString(CultureInfo.InvariantCulture)}");
+        }
+
+        _goalActions.DrawContextPopup(itemId, "##teamgoalitem");
+    }
+
+    private void DrawGoalIcon(ArFrame ar, long itemId)
+    {
+        var icon = itemId > 0 ? _data.GetExcelSheet<Lumina.Excel.Sheets.Item>()?.GetRowOrDefault((uint)itemId)?.Icon ?? 0 : 0;
+        if (icon == 0)
+        {
+            ImGui.Dummy(new System.Numerics.Vector2(ar.Px(GoalIconSize)));
+            return;
+        }
+
+        ar.GameIcon((uint)icon, GoalIconSize);
+    }
+
+    /// <summary>The server's name, or the game's where the server sends none (<c>#&lt;id&gt;</c>).</summary>
+    private string GoalItemName(string? name, long itemId)
+    {
+        if (!string.IsNullOrEmpty(name) && !name.StartsWith('#'))
+        {
+            return name;
+        }
+
+        return itemId > 0 ? _data.GetExcelSheet<Lumina.Excel.Sheets.Item>()?.GetRowOrDefault((uint)itemId)?.Name.ExtractText() ?? string.Empty : string.Empty;
+    }
+}
