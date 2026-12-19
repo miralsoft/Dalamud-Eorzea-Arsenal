@@ -109,7 +109,9 @@ A page is an `IMainPage` (`Draw(ArFrame)`, `OnShow`, `OnHide`); a 1.x window sti
 | What's new | done (`WhatsNewPage`) | library note cards; newest open, older folded; our four kinds as its sections |
 | Log | done (`LogPage`) | library log view; copied from our thread-safe buffer on the draw thread when its `Version` moves |
 | Relics | done (`RelicPage`) | `StageTrack` with the stage text as its hover, `JobBadge`, callouts; the next stage as a link |
-| Settings, Overview, Goals | open | |
+| Settings | done (`SettingsPage`) | one `SettingRow` per setting, the hint behind a `HelpMarker` beside the control (as 1.3.0 had it), `DependsOn` for dependent rows, search over all tabs, `AccountConnect` and `SecretField` for connecting, `ArmButton` for "restore defaults" |
+| Overview | done (`OverviewPage`) | status card, notices as callouts, a "to do" card only when something waits, actions; the 1.x menu's navigation is the rail's |
+| Goals | done (`GoalsPage`) | a card per goal with its game icon, costs as `Ingredient`, remove with `ArmButton`, share in a popover, "remove done" behind `ConfirmDialog`; the team widgets are still 1.x drawing until Teams |
 | Gear (BiS, Advisor, Preview), Review | open | |
 | Teams (with Calendar) | open | |
 

@@ -2748,4 +2748,10 @@ public static class LocKeys
 
     /// <summary>Main window, gear page: the tab with the preview of what will be sent.</summary>
     public const string GearTabPreview = "gear.tab.preview";
+
+    /// <summary>Settings page: the hint in the search field.</summary>
+    public const string SettingsSearchHint = "settings.search.hint";
+
+    /// <summary>Overview page: the card listing what waits for the player.</summary>
+    public const string OverviewToDo = "overview.todo";
 }

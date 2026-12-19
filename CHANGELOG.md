@@ -30,6 +30,11 @@ All notable changes to this project are documented here. The format is based on
   buffer on the draw thread); relics with the library's stage track and job badges, the next stage as a
   link to the website, warnings as callouts. A page is now an `IMainPage`; the 1.x windows still shown
   are wrapped in `HostedWindowPage`.
+- **Settings, Overview and Goals drawn with ArsenalUI**: settings as rows with the switch on the right and
+  the explanation behind a question mark, a search over every tab, connecting through the library's
+  account panel; the overview as status, notices, a "to do" list and the actions (the old menu buttons
+  are the rail now); goals as cards with game icons, costs with a tick or a clock, "remove" with a second
+  click and "remove done" behind a confirmation dialog.
 
 ## [1.3.0] - 2026-11-29
 

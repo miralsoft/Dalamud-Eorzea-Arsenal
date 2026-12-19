@@ -133,8 +133,8 @@ public sealed class Plugin : IDalamudPlugin
 
     /// <summary>The one main window of 2.0; its pages host the windows of 1.x while the migration runs.</summary>
     private readonly MainWindow _mainWindow;
-    private readonly ConfigWindow _configWindow;
-    private readonly StatusWindow _statusWindow;
+    private readonly SettingsPage _settingsPage;
+    private readonly OverviewPage _overviewPage;
     private readonly TeamsWindow _teamsWindow;
     private readonly CalendarWindow _calendarWindow;
     private readonly ImageWindow _imageWindow;
@@ -143,7 +143,7 @@ public sealed class Plugin : IDalamudPlugin
     private readonly RelicService _relicService;
     private readonly RelicPage _relicPage;
     private readonly GoalsService _goalsService;
-    private readonly GoalsWindow _goalsWindow;
+    private readonly GoalsPage _goalsPage;
     private readonly GoalContextMenu _goalMenu;
     private readonly GoalItemActions _goalActions;
     private readonly GoalQuantityWindow _goalQuantityWindow;
@@ -504,15 +504,21 @@ public sealed class Plugin : IDalamudPlugin
         _previewWindow = new PreviewWindow(_gearSource, _localizer, _log);
         _imageWindow = new ImageWindow(_teamsService, textureProvider, _localizer, _log);
         _reportWindow = new ReportWindow(_store, _localizer, api, _log, DescribeClient);
-        _statusWindow = new StatusWindow(_config, _store, _localizer, _sync, _gearsetMapping, _inventorySync, _weeklySync, RequestManualPush, RequestInventorySync, RequestWeeklySync, OpenConfig, OpenBis, OpenAdvisor, OpenLog, OpenReview, () => _review.Summary() ?? _sync.LastReview, () => OpenReport("Status"), OpenTeams, OpenCalendar, OpenPreview, OpenWhatsNew, () => _bisService.AmbiguousLive.Count, () => _currentCidHash, OpenRelics, () => _features.Has(FeatureNames.Relics), () => _waiting.Total,
-            () => (ReportsOffered() && !_config.ShareReports) ||
-                (CollectionOffered() && !_config.ReportCollection),
-            () => _consentWindow?.Ask(),
-            OpenGoals,
-            GoalsOffered);
+        _overviewPage = new OverviewPage(_config, _store, _localizer, _sync, _gearsetMapping, _inventorySync, _weeklySync, new OverviewActions
+        {
+            PushNow = RequestManualPush,
+            SyncInventory = RequestInventorySync,
+            SyncWeekly = RequestWeeklySync,
+            Open = page => _mainWindow.OpenOn(page),
+            ReviewWaiting = ReviewWaiting,
+            TeamsWaiting = () => _waiting.Total,
+            SharingOpen = () => (ReportsOffered() && !_config.ShareReports) || (CollectionOffered() && !_config.ReportCollection),
+            TwinCount = () => _bisService.AmbiguousLive.Count,
+            CurrentCharacter = () => _currentCidHash,
+        });
         _currencySync.Completed += OnCurrencyCompleted;
-        _goalsWindow = new GoalsWindow(_localizer, _goalsService, () => _currentCidHash, GoalsWriteOffered, WebAppBase, OpenExternalLink,
-            _gearSource.GetItemIconId, _gearSource.GetItemName, textureProvider, _log, OnGoalsChanged,
+        _goalsPage = new GoalsPage(_localizer, _goalsService, () => _currentCidHash, GoalsWriteOffered, WebAppBase, OpenExternalLink,
+            _gearSource.GetItemIconId, _gearSource.GetItemName, _log, OnGoalsChanged,
             () => GoalsWriteOffered() && _features.Has(FeatureNames.GoalsShareFromPlugin),
             () => GoalsWriteOffered() && _features.Has(FeatureNames.GoalsClearDone),
             _goalActions);
@@ -523,7 +529,7 @@ public sealed class Plugin : IDalamudPlugin
         _teamsWindow = new TeamsWindow(_config, _store, _localizer, _teamsService, textureProvider, dataManager, playerState, _worldActions, _obtainService, _holdingsService, () => ServerCharacterId(_currentCidHash), _log, Save, OpenConfig, OpenImage, OwnChatNotice, _features.Has, _waiting, _goalsService, OwnCharacterIds, _goalQuantityWindow,
             CountedInNumbers, IsCurrency, _goalActions);
         _calendarWindow = new CalendarWindow(_teamsService, _config, _store, _localizer, _log, OpenConfig);
-        _configWindow = new ConfigWindow(_config, _store, _localizer, _connection, api, _keyScopes, _log, Save, () => Localizer.Nearest(_pluginInterface.UiLanguage),
+        _settingsPage = new SettingsPage(_config, _store, _localizer, _connection, api, _keyScopes, _log, Save, () => Localizer.Nearest(_pluginInterface.UiLanguage),
             CollectionOffered,
             () => { if (CollectionActive() && !_collectionSync.FullSyncedWithin(CollectionFullPause)) { _collectionSync.Request(CollectionTrigger.Full); } },
             () => _collectionSync.FullSyncedWithin(CollectionFullPause),
@@ -549,12 +555,12 @@ public sealed class Plugin : IDalamudPlugin
             UnseenNotes = () => ReleaseNotes.HasUnseen(_config.LastSeenReleaseNotes),
         }, new MainPages
         {
-            Overview = new HostedWindowPage(_statusWindow),
+            Overview = _overviewPage,
             Bis = new HostedWindowPage(_bisWindow),
             Advisor = new HostedWindowPage(_advisorWindow),
             Preview = new HostedWindowPage(_previewWindow),
             Review = new HostedWindowPage(_reviewWindow),
-            Goals = new HostedWindowPage(_goalsWindow),
+            Goals = _goalsPage,
             Relics = _relicPage,
             Teams = new HostedWindowPage(_teamsWindow),
             Calendar = (new HostedWindowPage(_calendarWindow), _teamsWindow.SelectCalendarTab),
@@ -562,7 +568,7 @@ public sealed class Plugin : IDalamudPlugin
 
             // Entering the sharing page reads the switches as they are now, like the question did.
             Sharing = new HostedWindowPage(_consentWindow, _consentWindow.Ask),
-            Settings = new HostedWindowPage(_configWindow),
+            Settings = _settingsPage,
             WhatsNew = new WhatsNewPage(_config, _localizer, Save),
         });
 
@@ -670,7 +676,7 @@ public sealed class Plugin : IDalamudPlugin
         _relicPage.Dispose();
         _goalMenu.Dispose();
         _goalActions.Dispose();
-        _goalsWindow.Dispose();
+        _goalsPage.Dispose();
         _teamsWindow.Dispose();
         _dropWatcher.Dispose();
         _worldWatcher.Dispose();
@@ -684,7 +690,7 @@ public sealed class Plugin : IDalamudPlugin
         _chatGui.RemoveChatLinkHandler();
         _characterDirectory.Changed -= OnCharacterDirectoryChanged;
         _features.Changed -= OnFeaturesChanged;
-        _configWindow.Dispose();
+        _settingsPage.Dispose();
         _httpClient.Dispose();
         _shutdown.Dispose();
 
@@ -708,9 +714,9 @@ public sealed class Plugin : IDalamudPlugin
     private ClientLanguage GameNameLanguage() =>
         _localizer.Language == Localizer.German ? ClientLanguage.German : ClientLanguage.English;
 
-    private void OpenConfig() => _configWindow.IsOpen = true;
+    private void OpenConfig() => _mainWindow.OpenOn(MainPage.Settings);
 
-    private void OpenStatus() => _statusWindow.IsOpen = true;
+    private void OpenStatus() => _mainWindow.OpenOn(MainPage.Overview);
 
     private void OpenBis() => _bisWindow.IsOpen = true;
 
@@ -718,7 +724,7 @@ public sealed class Plugin : IDalamudPlugin
 
     private void OpenRelics() => _mainWindow.OpenOn(MainPage.Relics);
 
-    private void OpenGoals() => _goalsWindow.IsOpen = true;
+    private void OpenGoals() => _mainWindow.OpenOn(MainPage.Goals);
 
     /// <summary>How long after a full sync of the collection the button stays grey and turning it on sends nothing new.</summary>
     private static readonly TimeSpan CollectionFullPause = TimeSpan.FromMinutes(5);
