@@ -69,15 +69,13 @@ public sealed class MainWindowRules
 
 /// <summary>
 /// The one main window of 2.0 (blueprint section 8, <c>docs/agents/ui-2-0-redesign.md</c>): a navigation rail
-/// decides what it shows. While the migration runs, each page hosts a window of 1.x unchanged: the window is
-/// no longer registered with the window system, and this class opens, draws and closes it as its page comes
-/// and goes, so the window's own <c>OnOpen</c> and <c>OnClose</c> still mark the moments its reads hang on.
+/// decides what it shows. Each page, or each tab of a page, is an <see cref="IMainPage"/>: drawn with
+/// ArsenalUI, or, while the migration runs, a window of 1.x hosted unchanged (<see cref="HostedWindowPage"/>).
 /// </summary>
 /// <remarks>
-/// A hosted window that sets its own <c>IsOpen</c> while its page is not shown is asking to be shown: that
-/// is how every existing <c>Open()</c> keeps working without knowing about this window. One that clears it
-/// while shown has closed itself (a finished reconciliation, an answered consent question), and the window
-/// goes back to the overview.
+/// The page shown is told when it comes and goes (<see cref="IMainPage.OnShow"/>, <see cref="IMainPage.OnHide"/>),
+/// so the reads that hang on opening a view still happen. A page that asks for itself while hidden is opened;
+/// one that says it has finished sends the window back to the overview.
 /// </remarks>
 public sealed class MainWindow : ArsenalWindow
 {
@@ -86,9 +84,9 @@ public sealed class MainWindow : ArsenalWindow
     private readonly Action _save;
     private readonly MainWindowRules _rules;
     private readonly Dictionary<MainPage, PageEntry> _pages = [];
-    private readonly Dictionary<Window, (MainPage Page, int Tab, Action? After)> _requests = [];
+    private readonly Dictionary<IMainPage, (MainPage Page, int Tab, Action? After)> _requests = [];
     private readonly List<PageEntry> _shown = [];
-    private readonly HashSet<Window> _visible = [];
+    private readonly HashSet<IMainPage> _visible = [];
     private readonly List<(TitleButton Button, string TooltipKey, Func<bool>? Attention)> _buttons = [];
     private string _navSignature = string.Empty;
     private MainPage _current = MainPage.Overview;
@@ -100,8 +98,8 @@ public sealed class MainWindow : ArsenalWindow
     /// <param name="config">Live config, for the stored window state.</param>
     /// <param name="save">Persists the config.</param>
     /// <param name="rules">Which pages are offered.</param>
-    /// <param name="windows">The windows of 1.x the pages host.</param>
-    public MainWindow(ArsenalUi ui, Localizer localizer, PluginConfig config, Action save, MainWindowRules rules, HostedWindows windows)
+    /// <param name="pages">What each page shows.</param>
+    public MainWindow(ArsenalUi ui, Localizer localizer, PluginConfig config, Action save, MainWindowRules rules, MainPages pages)
         : base(ui, "Eorzea Arsenal", "main")
     {
         _localizer = localizer;
@@ -113,23 +111,20 @@ public sealed class MainWindow : ArsenalWindow
         SizeCondition = ImGuiCond.FirstUseEver;
         SizeConstraints = new WindowSizeConstraints { MinimumSize = new Vector2(760f, 480f) };
 
-        Add(MainPage.Overview, LocKeys.NavOverview, FontAwesomeIcon.Home, () => _rules.Connected(), [windows.Status], []);
+        Add(MainPage.Overview, LocKeys.NavOverview, FontAwesomeIcon.Home, () => _rules.Connected(), [pages.Overview], []);
         Add(MainPage.Gear, LocKeys.NavGear, FontAwesomeIcon.BalanceScale, () => _rules.Connected(),
-            [windows.Bis, windows.Advisor, windows.Preview], [LocKeys.BisOpen, LocKeys.AdvisorOpen, LocKeys.GearTabPreview]);
-        Add(MainPage.Review, LocKeys.NavReview, FontAwesomeIcon.QuestionCircle, () => _rules.Connected() && _rules.ReviewWaiting() is not null, [windows.Review], []);
-        Add(MainPage.Goals, LocKeys.GoalOpen, FontAwesomeIcon.Bullseye, () => _rules.Connected() && _rules.GoalsOffered(), [windows.Goals], []);
-        Add(MainPage.Relics, LocKeys.RelicOpen, FontAwesomeIcon.Gem, () => _rules.Connected() && _rules.RelicsOffered(), [windows.Relics], []);
-        Add(MainPage.Teams, LocKeys.TeamsOpen, FontAwesomeIcon.Users, () => _rules.Connected() && _rules.TeamsOffered(), [windows.Teams], []);
-        Add(MainPage.Log, LocKeys.OpenLog, FontAwesomeIcon.ClipboardList, () => true, [windows.Log], []);
-        Add(MainPage.Sharing, LocKeys.NavSharing, FontAwesomeIcon.ShieldAlt, () => _rules.Connected(), [windows.Consent], []);
-        Add(MainPage.Settings, LocKeys.NavSettings, FontAwesomeIcon.Cog, () => true, [windows.Config], []);
-        Add(MainPage.WhatsNew, LocKeys.WhatsNewOpen, FontAwesomeIcon.Gift, () => true, [windows.WhatsNew], []);
+            [pages.Bis, pages.Advisor, pages.Preview], [LocKeys.BisOpen, LocKeys.AdvisorOpen, LocKeys.GearTabPreview]);
+        Add(MainPage.Review, LocKeys.NavReview, FontAwesomeIcon.QuestionCircle, () => _rules.Connected() && _rules.ReviewWaiting() is not null, [pages.Review], []);
+        Add(MainPage.Goals, LocKeys.GoalOpen, FontAwesomeIcon.Bullseye, () => _rules.Connected() && _rules.GoalsOffered(), [pages.Goals], []);
+        Add(MainPage.Relics, LocKeys.RelicOpen, FontAwesomeIcon.Gem, () => _rules.Connected() && _rules.RelicsOffered(), [pages.Relics], []);
+        Add(MainPage.Teams, LocKeys.TeamsOpen, FontAwesomeIcon.Users, () => _rules.Connected() && _rules.TeamsOffered(), [pages.Teams], []);
+        Add(MainPage.Log, LocKeys.OpenLog, FontAwesomeIcon.ClipboardList, () => true, [pages.Log], []);
+        Add(MainPage.Sharing, LocKeys.NavSharing, FontAwesomeIcon.ShieldAlt, () => _rules.Connected(), [pages.Sharing], []);
+        Add(MainPage.Settings, LocKeys.NavSettings, FontAwesomeIcon.Cog, () => true, [pages.Settings], []);
+        Add(MainPage.WhatsNew, LocKeys.WhatsNewOpen, FontAwesomeIcon.Gift, () => true, [pages.WhatsNew], []);
 
         // The calendar is drawn by the Teams page as one of its tabs; asking for it opens that tab.
-        _requests[windows.Calendar] = (MainPage.Teams, 0, windows.Teams.SelectCalendarTab);
-
-        // Entering the sharing page reads the switches as they are now, like the question did.
-        _pages[MainPage.Sharing].OnEnter = windows.Consent.Ask;
+        _requests[pages.Calendar.Page] = (MainPage.Teams, 0, pages.Calendar.Select);
 
         RestoreState(new WindowState
         {
@@ -161,7 +156,6 @@ public sealed class MainWindow : ArsenalWindow
             2 => "Preview",
             _ => "BiS",
         },
-        MainPage.Settings => "Settings",
         _ => _current.ToString(),
     };
 
@@ -204,15 +198,15 @@ public sealed class MainWindow : ArsenalWindow
     /// <inheritdoc />
     public override void PreOpenCheck()
     {
-        // Runs every frame, also while the window is closed: the rail follows what is offered, a hosted
-        // window asking to be shown opens its page, and the hosted windows open and close with their page.
+        // Runs every frame, also while the window is closed: the rail follows what is offered, a page asking
+        // to be shown is opened, and the pages are told when they come and go.
         RefreshNavigation();
         TakeRequests();
         Sync();
     }
 
     /// <inheritdoc />
-    protected override void DrawCompactStatus(ArFrame ar) => ar.Caption(_localizer.Get(PageLabel(_current)));
+    protected override void DrawCompactStatus(ArFrame ar) => ar.Caption(_localizer.Get(_pages[_current].LabelKey));
 
     /// <inheritdoc />
     protected override void DrawContent(ArFrame ar)
@@ -231,25 +225,25 @@ public sealed class MainWindow : ArsenalWindow
             ar.Gap();
         }
 
-        var window = entry.Tabs[entry.Tab];
-        if (!_visible.Contains(window))
+        var page = entry.Tabs[entry.Tab];
+        if (!_visible.Contains(page))
         {
             Sync();
         }
 
-        window.Draw();
+        page.Draw(ar);
 
-        // A hosted window that cleared its own IsOpen has finished; the page it was on has nothing left.
-        if (_visible.Contains(window) && !window.IsOpen)
+        // A page that has finished (a reconciliation done, the consent question answered) has nothing left.
+        if (_visible.Contains(page) && page.Finished)
         {
-            _visible.Remove(window);
-            window.OnClose();
+            _visible.Remove(page);
+            page.OnHide();
             SelectPage(_shown.Exists(p => p.Id == MainPage.Overview) ? MainPage.Overview : _shown[0].Id);
             Sync();
         }
     }
 
-    private void Add(MainPage id, string labelKey, FontAwesomeIcon icon, Func<bool> offered, Window[] tabs, string[] tabKeys)
+    private void Add(MainPage id, string labelKey, FontAwesomeIcon icon, Func<bool> offered, IMainPage[] tabs, string[] tabKeys)
     {
         var entry = new PageEntry(id, labelKey, icon, offered, tabs, tabKeys);
         _pages[id] = entry;
@@ -258,8 +252,6 @@ public sealed class MainWindow : ArsenalWindow
             _requests[tabs[i]] = (id, i, null);
         }
     }
-
-    private string PageLabel(MainPage page) => _pages[page].LabelKey;
 
     /// <summary>Rebuilds the rail when what is offered or the language changed, keeping the page shown.</summary>
     private void RefreshNavigation()
@@ -316,47 +308,40 @@ public sealed class MainWindow : ArsenalWindow
         }
     }
 
-    /// <summary>A hosted window that set its own IsOpen while not shown asks for its page.</summary>
+    /// <summary>A page that asked for itself while not shown gets its page opened.</summary>
     private void TakeRequests()
     {
-        foreach (var (window, (page, tab, after)) in _requests)
+        foreach (var (page, (target, tab, after)) in _requests)
         {
-            if (_visible.Contains(window) || !window.IsOpen)
+            if (_visible.Contains(page) || !page.Requested)
             {
                 continue;
             }
 
-            // Shown again through Sync, which opens it properly; until then it is closed.
-            window.IsOpen = false;
-            OpenOn(page, tab);
+            // Shown through Sync, which opens it properly.
+            page.ClearRequest();
+            OpenOn(target, tab);
             after?.Invoke();
         }
     }
 
-    /// <summary>Opens the hosted window of the page and tab shown, and closes every other.</summary>
+    /// <summary>Shows the page and tab chosen, and hides every other.</summary>
     private void Sync()
     {
         var entry = _pages[_current];
         var wanted = IsOpen ? entry.Tabs[entry.Tab] : null;
-        foreach (var window in _visible.ToList())
+        foreach (var page in _visible.ToList())
         {
-            if (!ReferenceEquals(window, wanted))
+            if (!ReferenceEquals(page, wanted))
             {
-                _visible.Remove(window);
-                window.IsOpen = false;
-                window.OnClose();
+                _visible.Remove(page);
+                page.OnHide();
             }
         }
 
         if (wanted is not null && _visible.Add(wanted))
         {
-            if (entry.OnEnter is { } enter && entry.Tabs.Length == 1)
-            {
-                enter();
-            }
-
-            wanted.IsOpen = true;
-            wanted.OnOpen();
+            wanted.OnShow();
         }
     }
 
@@ -377,8 +362,8 @@ public sealed class MainWindow : ArsenalWindow
         _save();
     }
 
-    /// <summary>One page: its rail entry and the windows it hosts, one per tab.</summary>
-    private sealed class PageEntry(MainPage id, string labelKey, FontAwesomeIcon icon, Func<bool> offered, Window[] tabs, string[] tabKeys)
+    /// <summary>One page: its rail entry and what it shows, one per tab.</summary>
+    private sealed class PageEntry(MainPage id, string labelKey, FontAwesomeIcon icon, Func<bool> offered, IMainPage[] tabs, string[] tabKeys)
     {
         public MainPage Id { get; } = id;
 
@@ -388,55 +373,53 @@ public sealed class MainWindow : ArsenalWindow
 
         public Func<bool> Offered { get; } = offered;
 
-        public Window[] Tabs { get; } = tabs;
+        public IMainPage[] Tabs { get; } = tabs;
 
         public int Tab { get; set; }
-
-        public Action? OnEnter { get; set; }
 
         public IReadOnlyList<string> TabLabels(Localizer localizer) => [.. tabKeys.Select(localizer.Get)];
     }
 }
 
-/// <summary>The windows of 1.x the main window's pages host while the migration runs.</summary>
-public sealed class HostedWindows
+/// <summary>What each page of the main window shows.</summary>
+public sealed class MainPages
 {
-    /// <summary>The menu, now the overview.</summary>
-    public required StatusWindow Status { get; init; }
+    /// <summary>The overview.</summary>
+    public required IMainPage Overview { get; init; }
 
     /// <summary>Gear vs BiS.</summary>
-    public required BisWindow Bis { get; init; }
+    public required IMainPage Bis { get; init; }
 
     /// <summary>The purchase advisor.</summary>
-    public required AdvisorWindow Advisor { get; init; }
+    public required IMainPage Advisor { get; init; }
 
     /// <summary>The preview of what will be sent.</summary>
-    public required PreviewWindow Preview { get; init; }
+    public required IMainPage Preview { get; init; }
 
     /// <summary>The reconciliation.</summary>
-    public required ReviewWindow Review { get; init; }
+    public required IMainPage Review { get; init; }
 
     /// <summary>The goals.</summary>
-    public required GoalsWindow Goals { get; init; }
+    public required IMainPage Goals { get; init; }
 
     /// <summary>The relics.</summary>
-    public required RelicWindow Relics { get; init; }
+    public required IMainPage Relics { get; init; }
 
     /// <summary>The teams.</summary>
-    public required TeamsWindow Teams { get; init; }
+    public required IMainPage Teams { get; init; }
 
-    /// <summary>The calendar, drawn inside the teams.</summary>
-    public required CalendarWindow Calendar { get; init; }
+    /// <summary>The calendar: drawn inside the teams; asking for it opens that tab through <c>Select</c>.</summary>
+    public required (IMainPage Page, Action Select) Calendar { get; init; }
 
     /// <summary>The log.</summary>
-    public required LogWindow Log { get; init; }
+    public required IMainPage Log { get; init; }
 
-    /// <summary>The consent question, now the sharing page.</summary>
-    public required ConsentWindow Consent { get; init; }
+    /// <summary>What the plugin may send.</summary>
+    public required IMainPage Sharing { get; init; }
 
     /// <summary>The settings.</summary>
-    public required ConfigWindow Config { get; init; }
+    public required IMainPage Settings { get; init; }
 
     /// <summary>The release notes.</summary>
-    public required WhatsNewWindow WhatsNew { get; init; }
+    public required IMainPage WhatsNew { get; init; }
 }

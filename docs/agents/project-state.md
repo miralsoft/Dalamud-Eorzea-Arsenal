@@ -10,8 +10,9 @@ _Last updated: 2026-12-19._
 2.0 is a redesign only; the concept and the operator's decisions of 2026-12-19 are in
 `docs/agents/ui-2-0-redesign.md`. Frame cost before the change is recorded there. Steps 1 and 2 are done: ArsenalUI
 1.1.0 referenced with its host and licences, and one main window with a navigation rail whose pages host
-the 1.x windows unchanged (see "How the pages host the 1.x windows meanwhile" in the concept). Next: step 3,
-page by page onto ArsenalUI components, on the operator's go. The foundation alignment to 6.2.0 runs on its own branch and
+the 1.x windows unchanged (see "How the pages host the 1.x windows meanwhile" in the concept). Step 3, page by
+page onto ArsenalUI components, is under way: What's new, Log and Relics are drawn with ArsenalUI (see "Step
+3 progress" in the concept); next Settings, Overview, Goals, then Gear and Review, Teams last. The foundation alignment to 6.2.0 runs on its own branch and
 joins `release/v2.0.0` later.
 
 ## Previous: 1.3.0, the release of 2026-11-29, for server 1.5.

@@ -23,6 +23,14 @@ All notable changes to this project are documented here. The format is based on
   Settings, Log and What's new. The problem report, the goal quantity and the image view stay windows of
   their own until their step. Size, fold state and page are kept in `MainWindow` of the config.
 
+### Changed
+- **What's new, Log and Relics drawn with ArsenalUI** (step 3, the first pages): What's new as the
+  library's note cards, the newest release open, older ones folded, grouped into new, changed, fixed and
+  removed; the log in the library's log view with level filter and search (copied from the plugin's own
+  buffer on the draw thread); relics with the library's stage track and job badges, the next stage as a
+  link to the website, warnings as callouts. A page is now an `IMainPage`; the 1.x windows still shown
+  are wrapped in `HostedWindowPage`.
+
 ## [1.3.0] - 2026-11-29
 
 Requires server 1.5.

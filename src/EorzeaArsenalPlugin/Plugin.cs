@@ -23,6 +23,7 @@ using EorzeaArsenal.Plugin.Configuration;
 using EorzeaArsenal.Plugin.Gear;
 using EorzeaArsenal.Plugin.Services;
 using EorzeaArsenal.Plugin.UI;
+using EorzeaArsenal.Plugin.UI.Pages;
 using FFXIVClientStructs.FFXIV.Client.UI;
 
 namespace EorzeaArsenal.Plugin;
@@ -140,7 +141,7 @@ public sealed class Plugin : IDalamudPlugin
     private readonly BisWindow _bisWindow;
     private readonly AdvisorWindow _advisorWindow;
     private readonly RelicService _relicService;
-    private readonly RelicWindow _relicWindow;
+    private readonly RelicPage _relicPage;
     private readonly GoalsService _goalsService;
     private readonly GoalsWindow _goalsWindow;
     private readonly GoalContextMenu _goalMenu;
@@ -151,7 +152,6 @@ public sealed class Plugin : IDalamudPlugin
     // A goal was added or removed from the game: the tracked list grows and shrinks with the goals, so it is
     // read again on the next frame, and what the bags hold of the new goal is sent.
     private volatile bool _goalsChangedPending;
-    private readonly LogWindow _logWindow;
 #if EORZEA_ARSENAL_DEVTOOLS
 
     /// <summary>The developer window. Only exists in a build that defined the symbol.</summary>
@@ -161,7 +161,6 @@ public sealed class Plugin : IDalamudPlugin
     private readonly ReviewWindow _reviewWindow;
     private readonly ReviewService _review;
     private readonly KeyScopeService _keyScopes;
-    private readonly WhatsNewWindow _whatsNewWindow;
     private readonly ReportWindow _reportWindow;
     private bool _whatsNewPending;
     private bool _firstStartPending = true;
@@ -502,10 +501,8 @@ public sealed class Plugin : IDalamudPlugin
                 ProtocolConstants.PluginVersion,
                 [.. probes.Select(p => p.Run())]));
 #endif
-        _logWindow = new LogWindow(_logBuffer, _localizer);
         _previewWindow = new PreviewWindow(_gearSource, _localizer, _log);
         _imageWindow = new ImageWindow(_teamsService, textureProvider, _localizer, _log);
-        _whatsNewWindow = new WhatsNewWindow(_config, _localizer, Save);
         _reportWindow = new ReportWindow(_store, _localizer, api, _log, DescribeClient);
         _statusWindow = new StatusWindow(_config, _store, _localizer, _sync, _gearsetMapping, _inventorySync, _weeklySync, RequestManualPush, RequestInventorySync, RequestWeeklySync, OpenConfig, OpenBis, OpenAdvisor, OpenLog, OpenReview, () => _review.Summary() ?? _sync.LastReview, () => OpenReport("Status"), OpenTeams, OpenCalendar, OpenPreview, OpenWhatsNew, () => _bisService.AmbiguousLive.Count, () => _currentCidHash, OpenRelics, () => _features.Has(FeatureNames.Relics), () => _waiting.Total,
             () => (ReportsOffered() && !_config.ShareReports) ||
@@ -521,8 +518,8 @@ public sealed class Plugin : IDalamudPlugin
             _goalActions);
         _goalMenu = new GoalContextMenu(contextMenu, gameGui, _goalActions, _log);
         _relicService = new RelicService(api, _store, _store, _log);
-        _relicWindow = new RelicWindow(_localizer, _relicService, () => ServerCharacterId(_currentCidHash), () => _config.SyncInventory, WebAppBase, OpenExternalLink, OpenConfig, _log, _gearSource.GetItemName,
-            code => _gameJobs.FirstOrDefault(j => string.Equals(j.Code, code, StringComparison.OrdinalIgnoreCase)), textureProvider);
+        _relicPage = new RelicPage(_localizer, _relicService, () => ServerCharacterId(_currentCidHash), () => _config.SyncInventory, WebAppBase, OpenExternalLink, OpenConfig, _log, _gearSource.GetItemName,
+            code => _gameJobs.FirstOrDefault(j => string.Equals(j.Code, code, StringComparison.OrdinalIgnoreCase)));
         _teamsWindow = new TeamsWindow(_config, _store, _localizer, _teamsService, textureProvider, dataManager, playerState, _worldActions, _obtainService, _holdingsService, () => ServerCharacterId(_currentCidHash), _log, Save, OpenConfig, OpenImage, OwnChatNotice, _features.Has, _waiting, _goalsService, OwnCharacterIds, _goalQuantityWindow,
             CountedInNumbers, IsCurrency, _goalActions);
         _calendarWindow = new CalendarWindow(_teamsService, _config, _store, _localizer, _log, OpenConfig);
@@ -550,21 +547,23 @@ public sealed class Plugin : IDalamudPlugin
             GoalsOffered = GoalsOffered,
             ReviewWaiting = ReviewWaiting,
             UnseenNotes = () => ReleaseNotes.HasUnseen(_config.LastSeenReleaseNotes),
-        }, new HostedWindows
+        }, new MainPages
         {
-            Status = _statusWindow,
-            Bis = _bisWindow,
-            Advisor = _advisorWindow,
-            Preview = _previewWindow,
-            Review = _reviewWindow,
-            Goals = _goalsWindow,
-            Relics = _relicWindow,
-            Teams = _teamsWindow,
-            Calendar = _calendarWindow,
-            Log = _logWindow,
-            Consent = _consentWindow,
-            Config = _configWindow,
-            WhatsNew = _whatsNewWindow,
+            Overview = new HostedWindowPage(_statusWindow),
+            Bis = new HostedWindowPage(_bisWindow),
+            Advisor = new HostedWindowPage(_advisorWindow),
+            Preview = new HostedWindowPage(_previewWindow),
+            Review = new HostedWindowPage(_reviewWindow),
+            Goals = new HostedWindowPage(_goalsWindow),
+            Relics = _relicPage,
+            Teams = new HostedWindowPage(_teamsWindow),
+            Calendar = (new HostedWindowPage(_calendarWindow), _teamsWindow.SelectCalendarTab),
+            Log = new LogPage(_logBuffer, _localizer),
+
+            // Entering the sharing page reads the switches as they are now, like the question did.
+            Sharing = new HostedWindowPage(_consentWindow, _consentWindow.Ask),
+            Settings = new HostedWindowPage(_configWindow),
+            WhatsNew = new WhatsNewPage(_config, _localizer, Save),
         });
 
         // Report from where it went wrong. The label is what turns a report into something that can be
@@ -668,7 +667,7 @@ public sealed class Plugin : IDalamudPlugin
         _collectionSync.Dispose();
         _chatGui.LogMessage -= OnLogMessage;
         _achievementSync.Dispose();
-        _relicWindow.Dispose();
+        _relicPage.Dispose();
         _goalMenu.Dispose();
         _goalActions.Dispose();
         _goalsWindow.Dispose();
@@ -717,7 +716,7 @@ public sealed class Plugin : IDalamudPlugin
 
     private void OpenAdvisor() => _advisorWindow.IsOpen = true;
 
-    private void OpenRelics() => _relicWindow.IsOpen = true;
+    private void OpenRelics() => _mainWindow.OpenOn(MainPage.Relics);
 
     private void OpenGoals() => _goalsWindow.IsOpen = true;
 
@@ -804,7 +803,7 @@ public sealed class Plugin : IDalamudPlugin
     /// </summary>
     private void OnPluginLanguageChanged() => _ui.SetLanguage(_config.Language);
 
-    private void OpenLog() => _logWindow.IsOpen = true;
+    private void OpenLog() => _mainWindow.OpenOn(MainPage.Log);
 
     private void OpenPreview() => _previewWindow.Open();
 
@@ -882,7 +881,7 @@ public sealed class Plugin : IDalamudPlugin
         });
     }
 
-    private void OpenWhatsNew() => _whatsNewWindow.Open();
+    private void OpenWhatsNew() => _mainWindow.OpenOn(MainPage.WhatsNew);
 
     /// <summary>Opens the report window, noting which part of the plugin it was opened from.</summary>
     /// <param name="where">A stable label, e.g. <c>Advisor</c>.</param>
@@ -1949,7 +1948,7 @@ public sealed class Plugin : IDalamudPlugin
         if (_whatsNewPending && _clientState.IsLoggedIn)
         {
             _whatsNewPending = false;
-            _whatsNewWindow.Open();
+            _mainWindow.OpenOn(MainPage.WhatsNew);
         }
 
         // The first start (2.0): not connected, the main window comes up by itself once per session, in a

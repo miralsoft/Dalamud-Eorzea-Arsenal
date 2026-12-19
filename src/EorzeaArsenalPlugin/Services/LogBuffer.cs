@@ -33,6 +33,10 @@ public sealed class LogBuffer : ILog
 
     private readonly Lock _gate = new();
     private readonly Queue<LogEntry> _entries = new();
+    private long _version;
+
+    /// <summary>Grows with every change, so a view can tell it has to read the entries again.</summary>
+    public long Version => Interlocked.Read(ref _version);
 
     /// <inheritdoc />
     public void Info(string message) => Add(LogLevel.Info, message);
@@ -59,6 +63,7 @@ public sealed class LogBuffer : ILog
         lock (_gate)
         {
             _entries.Clear();
+            Interlocked.Increment(ref _version);
         }
     }
 
@@ -84,6 +89,7 @@ public sealed class LogBuffer : ILog
         lock (_gate)
         {
             _entries.Enqueue(new LogEntry(DateTime.Now, level, message));
+            Interlocked.Increment(ref _version);
             while (_entries.Count > Capacity)
             {
                 _entries.Dequeue();

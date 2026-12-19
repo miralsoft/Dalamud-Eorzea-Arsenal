@@ -99,6 +99,24 @@ it while shown has finished (a reconciliation done, the consent question answere
 to the overview. The rail is rebuilt when what is offered or the language changes, and the page is stored
 by name, because positions on the rail move. Step 3 replaces each hosted window by the page's own drawing.
 
+## Step 3 progress
+
+A page is an `IMainPage` (`Draw(ArFrame)`, `OnShow`, `OnHide`); a 1.x window still shown is wrapped in
+`HostedWindowPage`, which maps its `IsOpen` onto the request and finish signals.
+
+| Page | State | Notes |
+|---|---|---|
+| What's new | done (`WhatsNewPage`) | library note cards; newest open, older folded; our four kinds as its sections |
+| Log | done (`LogPage`) | library log view; copied from our thread-safe buffer on the draw thread when its `Version` moves |
+| Relics | done (`RelicPage`) | `StageTrack` with the stage text as its hover, `JobBadge`, callouts; the next stage as a link |
+| Settings, Overview, Goals | open | |
+| Gear (BiS, Advisor, Preview), Review | open | |
+| Teams (with Calendar) | open | |
+
+ArsenalUI gaps found so far (for a prompt to the ArsenalUI repository, not worked around here):
+- `LogView` draws each entry on one line and cuts long ones at the view's edge; our log lines are often
+  longer. Wrapping, or the full line on hover, would fix it. Until then "Copy" carries the full text.
+
 ## How
 
 By ArsenalUI's `guide/migrating.md`, one step per commit, the plugin building, loading and reloading
