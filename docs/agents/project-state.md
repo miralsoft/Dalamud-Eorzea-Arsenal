@@ -5,15 +5,19 @@
 
 _Last updated: 2026-12-19._
 
-## Status: 2.0 planned in `release/v2.0.0` (local), the whole interface on ArsenalUI. 1.3.0 is the release players have (tag `v1.3.0`, 2026-11-29).
+## Status: 2.0 built in `release/v2.0.0` (local), the whole interface on ArsenalUI; in-game check open. 1.3.0 is the release players have (tag `v1.3.0`, 2026-11-29).
 
-2.0 is a redesign only; the concept and the operator's decisions of 2026-12-19 are in
-`docs/agents/ui-2-0-redesign.md`. Frame cost before the change is recorded there. Steps 1 and 2 are done: ArsenalUI
-1.1.0 referenced with its host and licences, and one main window with a navigation rail whose pages host
-the 1.x windows unchanged (see "How the pages host the 1.x windows meanwhile" in the concept). Step 3, page by
-page onto ArsenalUI components, is under way: What's new, Log, Relics, Settings, Overview and Goals are drawn with
-ArsenalUI (see "Step 3 progress" in the concept); next Gear and Review, Teams last. The foundation alignment to 6.2.0 runs on its own branch and
-joins `release/v2.0.0` later.
+2.0 is a redesign only; the concept, the operator's decisions of 2026-12-19 and the state of every page are in
+`docs/agents/ui-2-0-redesign.md`. Done: ArsenalUI 1.1.0 with its host and licences; one main window with a
+navigation rail, a toolbar (state, push now, main switch), a command palette and the first start inside it;
+every page drawn with ArsenalUI (no 1.x window is left in it); the quantity question, problem report, image
+view and developer window as small `ArsenalWindow`s; the BiS overlay in the theme; a launcher icon and the
+server info bar entry on the library's; version 2.0.0 with its release notes (date set when it ships); a test
+that every text key is used, after removing fifty-two unused ones. The ArsenalUI gaps are collected in the
+concept and handed over in `docs/agents/prompts/arsenalui-gaps-2-0.md`.
+Open: the operator's look through every page in game, the frame cost after (same four views), new help
+screenshots for the website, the minimap anchor for the launcher (optional `ArsenalUI.GameUi`, later). The
+foundation alignment to 6.2.0 runs on its own branch and joins `release/v2.0.0` later.
 
 ## Previous: 1.3.0, the release of 2026-11-29, for server 1.5.
 

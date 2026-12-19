@@ -75,50 +75,75 @@ themselves (`ui.ClientState`).
 
 ## What stays a window of its own, and why
 
-| Today | 2.0 | Why |
+| 1.x | 2.0 | Why |
 |---|---|---|
 | `DevWindow` | small `ArsenalWindow` | developer build only, never part of a player's window |
-| `BisTooltip` / `GameTooltipBis` | `ArsenalOverlay` with `AddonAnchor` beside `ItemDetail` | sits beside a game window |
-| `GoalQuantityWindow` | dialog in the main window | a single question |
-| `ReportWindow` | drawer of the main window, opened from the bug button in its title bar | a form started from any page, labelled with that page |
-| `ImageWindow` | image view inside the Teams page | belongs to the logs tab |
+| `BisTooltip` / `GameTooltipBis` | its own overlay drawn in the theme (`ui.BeginFrame()`), positioning unchanged | sits beside the game's item tooltip |
+| `GoalQuantityWindow` | small `ArsenalWindow` | opened from the game's context menu, where the main window is usually closed |
+| `ReportWindow` | `ArsenalWindow`, opened from the bug button in the main window's title bar | a form started from any page, labelled with that page, kept beside it |
+| `ImageWindow` | `ArsenalWindow` | an image looked at beside the team page, at a size the player chooses |
 | `GoalContextMenu` | unchanged | game logic, not interface |
 
-These are recorded here as the reasons blueprint section 8 asks for. (The first draft had a "History" page
-for `ReportWindow` and `LogWindow`; `ReportWindow` is the problem report form, not a history, so the page
-is the log alone and the form goes into a drawer.)
+These are recorded here as the reasons blueprint section 8 asks for. The concept first had the quantity
+question as a dialog, the report form as a drawer and the image inside the Teams page; each became a small
+themed window for the reason in its row. (The first draft also had a "History" page for the report form and
+the log; the form is not a history, so the page is the log alone.)
 
-## How the pages host the 1.x windows meanwhile (step 2)
+## How the pages hosted the 1.x windows meanwhile (step 2)
 
-`MainWindow` holds each 1.x window of a page without registering it with the window system, and draws it
-as the page's content. In `PreOpenCheck`, every frame and also while closed, it opens the hosted window of
-the page shown (`IsOpen = true`, then its own `OnOpen`) and closes every other (`OnClose`), so the reads
-that hang on opening a view still happen. A hosted window that sets its own `IsOpen` while its page is not
-shown is taken as a request for its page: every existing `Open()` keeps working unchanged. One that clears
-it while shown has finished (a reconciliation done, the consent question answered) and the window returns
-to the overview. The rail is rebuilt when what is offered or the language changes, and the page is stored
-by name, because positions on the rail move. Step 3 replaces each hosted window by the page's own drawing.
+`MainWindow` held each 1.x window of a page without registering it, drew it as the page's content, and
+opened and closed it with its page in `PreOpenCheck`, so the reads that hang on opening a view still happened.
+A hosted window that set its own `IsOpen` while hidden asked for its page; one that cleared it while shown had
+finished. The rail is rebuilt when what is offered or the language changes, and the page is stored by name,
+because positions on the rail move. Since step 3 every page draws itself and the wrapper is gone; the same two
+signals live on `IMainPage` (`Requested`, `Finished`), and each page offers its own `Open()`/`Request()`.
 
-## Step 3 progress
+## Step 3 and 4: done
 
-A page is an `IMainPage` (`Draw(ArFrame)`, `OnShow`, `OnHide`); a 1.x window still shown is wrapped in
-`HostedWindowPage`, which maps its `IsOpen` onto the request and finish signals.
+A page is an `IMainPage` (`Draw(ArFrame)`, `OnShow`, `OnHide`, `Requested`, `Finished`).
 
-| Page | State | Notes |
+| Page | Class | Notes |
 |---|---|---|
-| What's new | done (`WhatsNewPage`) | library note cards; newest open, older folded; our four kinds as its sections |
-| Log | done (`LogPage`) | library log view; copied from our thread-safe buffer on the draw thread when its `Version` moves |
-| Relics | done (`RelicPage`) | `StageTrack` with the stage text as its hover, `JobBadge`, callouts; the next stage as a link |
-| Settings | done (`SettingsPage`) | one `SettingRow` per setting, the hint behind a `HelpMarker` beside the control (as 1.3.0 had it), `DependsOn` for dependent rows, search over all tabs, `AccountConnect` and `SecretField` for connecting, `ArmButton` for "restore defaults" |
-| Overview | done (`OverviewPage`) | status card, notices as callouts, a "to do" card only when something waits, actions; the 1.x menu's navigation is the rail's |
-| Goals | done (`GoalsPage`) | a card per goal with its game icon, costs as `Ingredient`, remove with `ArmButton`, share in a popover, "remove done" behind `ConfirmDialog`; the team widgets are still 1.x drawing until Teams |
-| Gear (BiS, Advisor, Preview), Review | open | |
-| Teams (with Calendar) | open | |
+| Overview | `OverviewPage` | status card, notices as callouts, a "to do" card only when something waits, actions |
+| Gear | `BisPage`, `AdvisorPage`, `PreviewPage` | `GameTile`, state marks with their own icons (`GearMarks`), `SourcingSteps` for where an item comes from; the slot grids stay stock tables (gap 3) |
+| Reconciliation | `ReviewPage` | one decision at a time with `Pagination` and "3 of 8"; the two sets compared in a stock table with `GameTile` and a `Badge` per differing slot |
+| Goals | `GoalsPage` | a card per goal, costs as `Ingredient`, remove with `ArmButton`, share in a popover, "remove done" behind `ConfirmDialog` |
+| Relics | `RelicPage` | `StageTrack`, `JobBadge`, callouts |
+| Teams | `TeamsPage` (partials), `TeamsCalendarTab`, `TeamsTimesTab`, `TeamGoalParts` | ten tabs with `ar.Tabs`, `MitigationTimeline`, `Calendar`, the line-up in `ar.Table`; the calendar opened from outside through its own request |
+| Log | `LogPage` | the library's log view, copied from our buffer on the draw thread |
+| Sharing | `SharingPage` | the library's consent panel |
+| Settings | `SettingsPage` | `SettingRow`s with the hint behind a `HelpMarker`, search over all tabs, `AccountConnect`, `SecretField`, `ArmButton` |
+| What's new | `WhatsNewPage` | the library's note cards |
 
-ArsenalUI gaps found so far (for a prompt to the ArsenalUI repository, not worked around here):
-- `LogView` draws each entry on one line and cuts long ones at the view's edge; our log lines are often
-  longer. Wrapping, or the full line on hover, would fix it. Until then "Copy" carries the full text.
+Step 4: a toolbar on every page (state, "Push now", the main switch), the state in the folded bar, a command
+palette (Ctrl+K), a launcher icon (`LauncherLayout` in the config, a switch on the display tab) and the server
+info bar entry on the library's `ServerInfoEntry`. The launcher has no minimap anchor yet: that needs the
+optional `ArsenalUI.GameUi` package, left for a later version.
 
+Changed on purpose by the move: the "mit display" setting is gone (the timeline always shows icons with the
+name on hover); "Not tonight" asks in a `ConfirmDialog`; the 1.15 and 1.2 text scales of single windows are
+gone (the advisor's and the events' own scale settings stay); zebra rows in the event list are gone.
+
+## ArsenalUI gaps
+
+Collected while converting, for a prompt to the ArsenalUI repository (`docs/agents/prompts/arsenalui-gaps-2-0.md`);
+each was solved here with stock ImGui inside the frame or a workaround named in the code, never a look-alike:
+
+1. `LogView` cuts long lines at its edge (no wrap, no full line on hover).
+2. `Section` shows its title as given, `##` suffix included; the identity has to go on the ID stack.
+3. No per-slot state, hover or context menu in `GearSlots`, and no two-set comparison.
+4. `BeginRichTooltip` does not lift an open card's width limit; `SourcingSteps` has no "done" state without a
+   count, only one count per step, no "no longer obtainable", and takes an auto-sizing tooltip's width.
+5. `ListItem` with a game icon leaves the icon as the last item (hover and right-click hit it), its title is its
+   id, and its text does not wrap; no standalone state icon for a wrapping line.
+6. Menus have no submenus; `Combo`'s label eats `SetNextItemWidth`.
+7. `Carousel` has a fixed height without scrolling, wraps from last to first, and its index cannot be set.
+8. `Button` has no icon or description; `Badge` has no "partly" state; `ConfirmDialog` cannot grey its confirm
+   button while a call runs; `ArmButton` has no `enabled`; `Callout` requires a title.
+9. `Tabs` neither wraps nor scrolls (ten German tabs on a narrow window).
+10. `MitigationTimeline` cannot show times before the pull, has no colour per mechanic, and its hover does not wrap.
+11. `Calendar`'s month cannot be reset or limited from outside; no public colour sequence for marks.
+12. `AvailabilityGrid` has no read-only mode.
 ## How
 
 By ArsenalUI's `guide/migrating.md`, one step per commit, the plugin building, loading and reloading

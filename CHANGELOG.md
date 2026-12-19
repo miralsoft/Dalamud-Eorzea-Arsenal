@@ -41,6 +41,15 @@ Built in `release/v2.0.0`: the whole interface on ArsenalUI, a redesign and noth
   every page with the state, "Push now" and the main switch, the state in the folded bar, and a command
   palette (Ctrl+K) with the actions and every page. New: a launcher icon on the screen (with a switch on
   the display tab); the server info bar entry moves onto the library's.
+- **Gear, Reconciliation, Teams and Sharing drawn with ArsenalUI**, the last pages: BiS, advisor and preview
+  with game tiles, state marks with their own icons and the library's sourcing steps; the reconciliation one
+  decision at a time with the two sets side by side; the teams with ten library tabs, the mitigation
+  timeline, the calendar and the line-up table; sharing on the library's consent panel. The BiS overlay
+  beside the game's tooltip draws in the theme. No 1.x window is left in the main window.
+
+### Removed
+- The "mit display" setting: the mitigation timeline always shows icons, with the name on hover.
+- Fifty-two text keys no code used any more, and a test now fails for any such key.
 
 ## [1.3.0] - 2026-11-29
 
