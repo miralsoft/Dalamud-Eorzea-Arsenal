@@ -1,15 +1,26 @@
+using System.Numerics;
 using ArsenalUI;
 using Dalamud.Bindings.ImGui;
 using Dalamud.Interface;
+using EorzeaArsenal.Core;
 using EorzeaArsenal.Gear;
 using EorzeaArsenal.Localization;
 using EorzeaArsenal.Model;
 
 namespace EorzeaArsenal.Plugin.UI.Pages;
 
-/// <summary>The who-needs-what farm: per member and set, what is still to get and how.</summary>
+/// <summary>
+/// The who-needs-what farm: who still needs what, and where it comes from (operator, 2.0 review). Per member and
+/// set one folded line with what is left; unfolded only the pieces that need something done, the finished ones
+/// and those only waiting to be put on folded into a line each. A second view lists the drops by fight.
+/// </summary>
 public sealed partial class TeamsPage
 {
+    private const float FarmTooltipWidth = 420f;
+
+    // 0 = by member, 1 = by boss. Not remembered: the member view is where the tab starts.
+    private int _farmView;
+
     private void DrawFarm(ArFrame ar)
     {
         var team = CurrentTeam();
@@ -43,43 +54,63 @@ public sealed partial class TeamsPage
         // base step too. One prefetch per newly-seen target id; the service caches for the session.
         PrefetchFarmObtain(entries);
 
-        // The colours of the steps mean the same thing here as everywhere else in the plugin, but a farm row
-        // mixes your own character with other people's, so say once what they stand for.
-        ar.Paragraph(T(LocKeys.TeamsFarmLegend), ar.Style.TextMuted);
-        ar.Divider();
+        var view = _farmView;
+        if (ar.SegmentedControl("##farmview", ref view, [T(LocKeys.TeamsFarmByMember), T(LocKeys.TeamsFarmByBoss)]))
+        {
+            _farmView = view;
+        }
+
+        ar.Gap();
 
         // The main window's content scrolls; the list draws no scroll region of its own.
-        foreach (var entry in entries.OrderByDescending(e => e.IsCore))
+        var rows = entries.OrderByDescending(e => e.IsCore).Select(FarmRowOf).ToList();
+        if (_farmView == 1)
         {
-            ImGui.PushID($"farm_{entry.SharedBy}_{entry.CharacterId}_{entry.Job}");
-            DrawFarmEntry(ar, entry);
+            DrawFarmByBoss(ar, rows);
+            return;
+        }
+
+        foreach (var row in rows)
+        {
+            ImGui.PushID($"farm_{row.Entry.SharedBy}_{row.Entry.CharacterId}_{row.Entry.RosterEntryId}_{row.Entry.Job}_{row.Entry.Name}");
+            DrawFarmEntry(ar, row);
             ImGui.PopID();
-            ar.Divider();
         }
     }
 
-    private void DrawFarmEntry(ArFrame ar, FarmEntry entry)
+    /// <summary>What one member's set needs, sorted: the pieces still to get, those only to put on, those on BiS.</summary>
+    private FarmRow FarmRowOf(FarmEntry entry)
     {
         var who = entry.CharacterName ?? entry.Member ?? "?";
-        ar.Badge(entry.IsCore ? T(LocKeys.TeamsCore) : T(LocKeys.TeamsSubstitute), BadgeState.Neutral, compact: true);
-        ImGui.SameLine();
-        ImGui.TextUnformatted($"{who}  ·  {entry.Job}  ·  {entry.Name}");
+        var job = JobName(entry.Job);
+        var whoAndJob = string.IsNullOrEmpty(job) ? who : $"{who} · {job}";
 
-        if (entry.Target is not { Count: > 0 } target)
-        {
-            ar.Caption(T(LocKeys.TeamsTargetNone));
-            return;
-        }
+        // The set's name only where it says something the job does not: a set named after its job said the job
+        // twice ("DRK · Dunkelritter"), and an empty one left a stray "·" at the end.
+        var title = SetNameAddsSomething(entry.Name, entry.Job) ? $"{whoAndJob} · {entry.Name!.Trim()}" : whoAndJob;
 
         // Only the player's own row may be measured against what the plugin can see. For everyone
         // else the requirement is shown, but never a have/need: see DrawMemberNeeds.
         var isSelf = _myCharacterId() is { } me && entry.CharacterId == me;
+        if (entry.Target is not { Count: > 0 } target)
+        {
+            return new FarmRow(entry, whoAndJob, title, isSelf, false, [], [], []);
+        }
 
+        var onBis = target
+            .Where(kv => kv.Value.Id != 0 && IsTargetWorn(entry, kv.Key, kv.Value.Id))
+            .Select(kv => kv.Key)
+            .OrderBy(_sourcing.SlotName, StringComparer.CurrentCultureIgnoreCase)
+            .ToList();
         var notWorn = target
             .Where(kv => kv.Value.Id != 0 && !IsTargetWorn(entry, kv.Key, kv.Value.Id))
-            .Select(kv => (Slot: kv.Key, Item: kv.Value, Sourcing: EnrichedSourcing(kv.Value), Equipped: EquippedId(entry, kv.Key)))
-            .OrderBy(m => SourcingView.SourceRank(m.Sourcing.Source))
-            .ThenBy(m => _sourcing.SlotName(m.Slot), StringComparer.CurrentCultureIgnoreCase)
+            .Select(kv =>
+            {
+                var (source, routes) = EnrichedSourcing(kv.Value);
+                return new FarmPiece(kv.Key, kv.Value, source, routes, EquippedId(entry, kv.Key));
+            })
+            .OrderBy(p => SourcingView.SourceRank(p.Source))
+            .ThenBy(p => _sourcing.SlotName(p.Slot), StringComparer.CurrentCultureIgnoreCase)
             .ToList();
 
         // "Not worn" is not the same as "still to farm": a piece can be sitting in a bag, or the
@@ -87,20 +118,121 @@ public sealed partial class TeamsPage
         // player's own character the plugin can additionally see the bags themselves.
         if (isSelf)
         {
-            PrefetchFarmHoldings(notWorn.Select(m => m.Item.Id));
+            PrefetchFarmHoldings(notWorn.Select(p => p.Item.Id));
         }
 
-        var owned = notWorn.Where(m => HasPiece(entry, m.Slot, m.Item.Id, isSelf)).ToList();
-        var missing = notWorn.Where(m => !HasPiece(entry, m.Slot, m.Item.Id, isSelf)).ToList();
+        var owned = notWorn.Where(p => HasPiece(entry, p.Slot, p.Item.Id, isSelf)).ToList();
+        var missing = notWorn.Where(p => !HasPiece(entry, p.Slot, p.Item.Id, isSelf)).ToList();
+        return new FarmRow(entry, whoAndJob, title, isSelf, true, missing, owned, onBis);
+    }
 
-        if (missing.Count == 0 && owned.Count == 0)
+    /// <summary>
+    /// One member's set as a folded section: the title, and at its right what is left ("5 fehlen · 6 nur
+    /// anlegen"). Unfolded: what the missing pieces cost, a line per missing piece, then one line each for the
+    /// pieces only to put on and those already on BiS.
+    /// </summary>
+    private void DrawFarmEntry(ArFrame ar, FarmRow row)
+    {
+        var state = !row.HasTarget
+            ? T(LocKeys.TeamsTargetNone).TrimEnd('.')
+            : CountsText.Farm(row.Missing.Count, row.Owned.Count, _localizer) ?? T(LocKeys.TeamsComplete);
+        var summary = row.Entry.IsCore ? state : $"{T(LocKeys.TeamsSubstitute)} · {state}";
+        if (!ar.Section(row.Title, defaultOpen: false, badge: summary) || !row.HasTarget)
         {
-            ar.Badge(T(LocKeys.TeamsComplete), BadgeState.Ok, compact: true);
             return;
         }
 
-        DrawMemberNeeds(ar, missing, owned.Count, isSelf);
-        DrawFarmMissing(ar, missing, owned, isSelf);
+        if (row.Missing.Count > 0)
+        {
+            DrawMemberNeeds(ar, row.Missing, row.IsSelf);
+            DrawFarmMissing(ar, row.Missing, row.IsSelf);
+        }
+
+        if (row.Owned.Count > 0)
+        {
+            var slots = string.Join(", ", row.Owned.Select(p => _sourcing.SlotName(p.Slot)));
+            GearMarks.Line(ar, GearMark.Owned, _localizer.Get(row.IsSelf ? LocKeys.TeamsFarmJustEquip : LocKeys.TeamsFarmAlreadyHas, slots));
+        }
+
+        if (row.OnBis.Count > 0)
+        {
+            GearMarks.Line(ar, GearMark.Done, _localizer.Get(LocKeys.TeamsFarmOnBis, string.Join(", ", row.OnBis.Select(_sourcing.SlotName))));
+        }
+
+        ar.Gap();
+    }
+
+    /// <summary>
+    /// The drops by fight, from what is already loaded: per fight who still needs which piece from it. Pieces
+    /// whose way is not a drop (tomestones, crafting) are not listed here; the member view shows them.
+    /// </summary>
+    private void DrawFarmByBoss(ArFrame ar, List<FarmRow> rows)
+    {
+        var byFight = new SortedDictionary<string, List<(FarmRow Row, string Slot)>>(StringComparer.CurrentCultureIgnoreCase);
+        foreach (var row in rows)
+        {
+            foreach (var piece in row.Missing)
+            {
+                foreach (var fight in _sourcing.DropPlaces(piece.Source, piece.Routes))
+                {
+                    if (!byFight.TryGetValue(fight, out var list))
+                    {
+                        byFight[fight] = list = [];
+                    }
+
+                    list.Add((row, piece.Slot));
+                }
+            }
+        }
+
+        if (byFight.Count == 0)
+        {
+            ar.EmptyState(T(LocKeys.TeamsFarmByBoss), T(LocKeys.TeamsFarmNoDrops), FontAwesomeIcon.Dragon);
+            return;
+        }
+
+        foreach (var (fight, needs) in byFight)
+        {
+            ar.Heading(fight);
+            foreach (var member in needs.GroupBy(n => n.Row))
+            {
+                var slots = string.Join(", ", member.Select(n => _sourcing.SlotName(n.Slot)));
+                GearMarks.Line(ar, GearMark.Wrong, $"{member.Key.WhoAndJob}: {slots}");
+            }
+
+            ar.Gap();
+        }
+    }
+
+    /// <summary>A job's name in the player's language from its code, or the code where the library does not know it.</summary>
+    private string JobName(string? code)
+    {
+        if (string.IsNullOrWhiteSpace(code))
+        {
+            return string.Empty;
+        }
+
+        var job = ArsenalUI.Core.Game.Jobs.All.FirstOrDefault(j => string.Equals(j.Abbreviation, code.Trim(), StringComparison.OrdinalIgnoreCase));
+        return job?.Name(_localizer.Language) ?? code.Trim();
+    }
+
+    /// <summary>Whether a set's name says more than its job: not empty, not the code, not the job's name in either language.</summary>
+    private static bool SetNameAddsSomething(string? setName, string? code)
+    {
+        if (string.IsNullOrWhiteSpace(setName))
+        {
+            return false;
+        }
+
+        var name = setName.Trim();
+        if (string.Equals(name, code?.Trim(), StringComparison.OrdinalIgnoreCase))
+        {
+            return false;
+        }
+
+        var job = ArsenalUI.Core.Game.Jobs.All.FirstOrDefault(j => string.Equals(j.Abbreviation, code?.Trim(), StringComparison.OrdinalIgnoreCase));
+        return job is null
+            || (!string.Equals(name, job.NameEn, StringComparison.OrdinalIgnoreCase) && !string.Equals(name, job.NameDe, StringComparison.OrdinalIgnoreCase));
     }
 
     private static long EquippedId(FarmEntry entry, string slot) =>
@@ -186,29 +318,22 @@ public sealed partial class TeamsPage
     }
 
     /// <summary>
-    /// The one-line summary under a member: how many pieces are still missing and what they cost in
-    /// materials and tokens.
+    /// The line over a member's missing pieces: what they cost in materials and tokens.
     /// </summary>
     /// <param name="ar">The frame scope.</param>
     /// <param name="missing">The member's still-missing pieces.</param>
-    /// <param name="ownedCount">Pieces already owned and only waiting to be put on (own character only).</param>
     /// <param name="isSelf">
     /// Whether this row is the player's own character. Only then is the cost measured against what is
     /// held: the plugin can see nobody else's bags, retainers or tomestones, so for a teammate it
     /// states the full requirement instead of subtracting the player's own stock from it.
     /// </param>
-    private void DrawMemberNeeds(
-        ArFrame ar,
-        List<(string Slot, FarmSlot Item, (string? Source, List<FarmRoute>? Routes) Sourcing, long Equipped)> missing,
-        int ownedCount,
-        bool isSelf)
+    private void DrawMemberNeeds(ArFrame ar, List<FarmPiece> missing, bool isSelf)
     {
         // Sum the farmable cost items (materials + tokens, not the tier's tomestone) across every piece.
         var needed = new Dictionary<long, (string Name, int Count)>();
-        foreach (var m in missing)
+        foreach (var piece in missing)
         {
-            var primary = SourcingView.PrimaryRoute(m.Sourcing.Source, m.Sourcing.Routes);
-            CollectNeeds(primary, needed, depth: 0);
+            CollectNeeds(SourcingView.PrimaryRoute(piece.Source, piece.Routes), needed, depth: 0);
         }
 
         if (isSelf)
@@ -236,13 +361,6 @@ public sealed partial class TeamsPage
             }
         }
 
-        ar.Badge($"{T(LocKeys.TeamsMissing)}: {missing.Count}", BadgeState.Wait, compact: true);
-        if (ownedCount > 0)
-        {
-            ImGui.SameLine();
-            ar.Badge(_localizer.Get(LocKeys.TeamsFarmJustEquipCount, ownedCount), BadgeState.Ok, compact: true);
-        }
-
         if (parts.Count == 0)
         {
             return;
@@ -250,12 +368,18 @@ public sealed partial class TeamsPage
 
         // Word it as the set's requirement, not as their shortfall. The numbers are identical for
         // everyone; what differs is the stock, and that is exactly what cannot be seen here: saying
-        // "still missing" about a teammate would be a claim the plugin has no basis for.
-        var label = isSelf ? string.Empty : $"{T(LocKeys.TeamsNeedsRequires)} ";
-        var stock = isSelf ? string.Empty : $" ({T(LocKeys.TeamsStockUnknown)})";
+        // "still missing" about a teammate would be a claim the plugin has no basis for. Why, behind the "?".
+        var list = string.Join(", ", parts);
+        if (isSelf)
+        {
+            ar.Paragraph(list, ar.Style.TextMuted);
+            return;
+        }
 
-        // Wrapped: a set needing tomestones, twine and glaze ran out of the window on one line.
-        ar.Paragraph($"{label}{string.Join(", ", parts)}{stock}", ar.Style.TextMuted);
+        ImGui.AlignTextToFramePadding();
+        ar.Caption($"{T(LocKeys.TeamsNeedsRequires)}: {list}");
+        ImGui.SameLine();
+        ar.HelpMarker(T(LocKeys.TeamsStockUnknown));
     }
 
     private static void CollectNeeds(FarmRoute? route, Dictionary<long, (string Name, int Count)> into, int depth)
@@ -283,66 +407,42 @@ public sealed partial class TeamsPage
         }
     }
 
-    /// <summary>Renders the still-missing pieces as slot, source and steps in three columns (R8: display only).</summary>
-    /// <param name="ar">The frame scope.</param>
-    /// <param name="missing">Pieces still to get.</param>
-    /// <param name="owned">Pieces already held, listed apart because they need no farming at all.</param>
-    /// <param name="isSelf">Whether this row is the player's own character (only then may stock be judged).</param>
+    /// <summary>
+    /// The still-missing pieces, one line each: the mark of a piece not held (the same as on Gear vs BiS), the
+    /// slot, where it comes from in small text, and the steps to get it (every way on hover).
+    /// </summary>
     /// <remarks>
-    /// Columns by position rather than <c>ar.Table</c>: the steps cell is drawn by the shared sourcing view, with
-    /// its hover and a right-click menu on it, which a library row (itself a clickable item) would swallow.
+    /// Columns by position rather than <c>ar.Table</c>: the steps cell has its hover and a right-click menu on
+    /// it, which a library row (itself a clickable item) would swallow.
     /// </remarks>
-    private void DrawFarmMissing(
-        ArFrame ar,
-        List<(string Slot, FarmSlot Item, (string? Source, List<FarmRoute>? Routes) Sourcing, long Equipped)> missing,
-        List<(string Slot, FarmSlot Item, (string? Source, List<FarmRoute>? Routes) Sourcing, long Equipped)> owned,
-        bool isSelf)
+    private void DrawFarmMissing(ArFrame ar, List<FarmPiece> missing, bool isSelf)
     {
         var left = ImGui.GetCursorPosX();
-        var source = left + ar.Px(140f);
+        var source = left + ar.Px(170f);
         var how = source + ar.Px(110f);
-        ar.Caption(T(LocKeys.TeamsFarmColSlot));
-        ImGui.SameLine(source);
-        ar.Caption(T(LocKeys.TeamsFarmColSource));
-        ImGui.SameLine(how);
-        ar.Caption(T(LocKeys.TeamsFarmColHow));
-
-        // Pieces already in a bag come first and say so: sending someone farming for something
-        // they own is the one wrong answer this list can give.
-        foreach (var (slot, _, sourcing, _) in owned)
+        foreach (var piece in missing)
         {
-            ImGui.PushID($"own_{slot}");
+            ImGui.PushID(piece.Slot);
             ImGui.AlignTextToFramePadding();
-            ImGui.TextUnformatted(_sourcing.SlotName(slot));
+            ar.IconLabel(_sourcing.SlotName(piece.Slot), GearMarks.Icon(GearMark.Wrong), color: GearMarks.Color(ar, GearMark.Wrong));
             ImGui.SameLine(source);
-            ar.Badge(_sourcing.SourceBadge(sourcing.Source).Label, BadgeState.Neutral, compact: true);
-            ImGui.SameLine(how);
-            ar.Badge(T(isSelf ? LocKeys.TeamsFarmJustEquip : LocKeys.TeamsFarmAlreadyHas), BadgeState.Ok, compact: true);
-            ImGui.PopID();
-        }
-
-        foreach (var (slot, item, sourcing, equipped) in missing)
-        {
-            ImGui.PushID(slot);
             ImGui.AlignTextToFramePadding();
-            ImGui.TextUnformatted(_sourcing.SlotName(slot));
-            ImGui.SameLine(source);
-            ar.Badge(_sourcing.SourceBadge(sourcing.Source).Label, BadgeState.Neutral, compact: true);
+            ar.Caption(_sourcing.SourceLabel(piece.Source));
             ImGui.SameLine(how);
-            DrawFarmHow(sourcing.Source, sourcing.Routes, equipped, isSelf);
+            var rightClicked = DrawFarmHow(ar, piece, isSelf);
 
             // Right-click the piece: pin its vendor on the map (when the route has one) and the goal entries,
             // as the game's context menu offers them. Opened only where at least one of them applies.
-            var mapTarget = _sourcing.HasMapTarget(sourcing.Routes);
-            if (ImGui.IsItemClicked(ImGuiMouseButton.Right) && (mapTarget || _goalActions.HasEntries(item.Id)))
+            var mapTarget = _sourcing.HasMapTarget(piece.Routes);
+            if (rightClicked && (mapTarget || _goalActions.HasEntries(piece.Item.Id)))
             {
                 ImGui.OpenPopup("##farmctx");
             }
 
             if (ar.BeginMenu("##farmctx"))
             {
-                _sourcing.DrawMapMenuItem(sourcing.Routes);
-                _goalActions.DrawMenuItems(item.Id, separatorFirst: mapTarget);
+                _sourcing.DrawMapMenuItem(ar, piece.Routes);
+                _goalActions.DrawMenuItems(piece.Item.Id, separatorFirst: mapTarget);
                 ar.EndMenu();
             }
 
@@ -350,16 +450,36 @@ public sealed partial class TeamsPage
         }
     }
 
-    /// <summary>The "how to get it" cell: the steps in one line, the full checklist on hover.</summary>
-    private void DrawFarmHow(string? source, List<FarmRoute>? routes, long equippedItemId, bool isSelf)
+    /// <summary>The "how to get it" cell: the steps in one line, every way in the library's sourcing steps on hover.</summary>
+    /// <returns>Whether the cell was right-clicked, read before the hover opens a tooltip window.</returns>
+    private bool DrawFarmHow(ArFrame ar, FarmPiece piece, bool isSelf)
     {
         ImGui.BeginGroup();
-        _sourcing.DrawCompact(source, routes, equippedItemId, isSelf);
+        _sourcing.DrawCompact(ar, piece.Source, piece.Routes, piece.Equipped, isSelf);
         ImGui.EndGroup();
+        var rightClicked = ImGui.IsItemClicked(ImGuiMouseButton.Right);
 
-        if (routes is { Count: > 0 } && ImGui.IsItemHovered())
+        if (piece.Routes is { Count: > 0 } routes && ar.BeginRichTooltip(FarmTooltipWidth))
         {
-            _sourcing.DrawTooltip(source, routes, equippedItemId, isSelf);
+            ImGui.Dummy(new Vector2(ar.Px(FarmTooltipWidth), 0f));
+            _sourcing.Draw(ar, piece.Source, routes, piece.Equipped, ownershipKnown: isSelf);
+            ar.EndRichTooltip();
         }
+
+        return rightClicked;
     }
+
+    /// <summary>One piece of a set that is not worn: its slot, its target, where it comes from and what is worn now.</summary>
+    private sealed record FarmPiece(string Slot, FarmSlot Item, string? Source, List<FarmRoute>? Routes, long Equipped);
+
+    /// <summary>One member's set in the farm, worked out once per frame from the server's row.</summary>
+    private sealed record FarmRow(
+        FarmEntry Entry,
+        string WhoAndJob,
+        string Title,
+        bool IsSelf,
+        bool HasTarget,
+        List<FarmPiece> Missing,
+        List<FarmPiece> Owned,
+        List<string> OnBis);
 }

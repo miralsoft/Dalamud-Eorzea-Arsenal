@@ -829,3 +829,38 @@ the progress value beside the bar are left to ArsenalUI 1.2.0.
 - Relics: finished jobs fold under "n Jobs fertig" (a tree node, closed) below the open ones, the "fertig"
   badge gone; "4 von 21 Jobs fertig" is the progress meter's label (body size, on the bar's existing
   line); intro and click hint behind a "?" after the legend. Groups still start folded.
+
+## Done in feat/2-0-review-pages-teams (2026-12-19)
+
+Teams only, content and structure on ArsenalUI 1.1.0; nothing that 1.2.0 brings (spacing, centre line,
+hand cursor, link icons, legend, calendar size, timeline, scrollbars) was built by hand.
+
+- Header: the written-out missing roles under the picker are gone (the picker entry says it once; no clock
+  badge); a tab's "Gespeichert." stands beside what it answered. Separation from the tabs waits for 1.2.0.
+- Kalender: no second refresh and website link; the header's link opens the website calendar at the
+  picked day. The day's dates use the same answer choice and counts as Termine.
+- Termine: answers as one segmented control per date, none chosen without an answer, past dates show their
+  answer as text; one line per date; counts without zero parts (`CountsText.Answers`), the full breakdown
+  on hover; one website link per event instead of per row.
+- Zeiten: poll answers are buttons (filled = own answer, a click on it takes it back); counts like Termine;
+  "Heute nicht" under the heading "Heute Abend" with a "?"; the core at the start without zero parts
+  (`CountsText.AtStart`); "Noch ohne Zeiten: 5 von 5 Mitgliedern" / "Noch hat niemand Zeiten eingetragen.";
+  deleting an own absence is a button with a confirmation.
+- Aufstellung: role icons (the role slots' symbols and colours) in front of Tank/Heiler/DPS; jobs and "Fehlt
+  im Stamm" as job icons; "3 im Stamm · Ziel 2"; the next open date as a card with its open positions inside;
+  the position column hidden while nobody has one; the invitation link below the table, quiet.
+- Inhalte: no bracket tags, no "[1]"; notes are buttons that unfold their text; drops with item icons where
+  the server sends an item id (upgrade materials; slot drops have none). Mit plan: "Mana Burst · Raidwide".
+- Ziele: participants as a table (character, state, progress, answer) with equal answer buttons (the shared
+  `TeamGoalParts.DrawAnswers` now draws every answer as a tonal button, also on the goals page); shared items
+  that are already an open team goal are not repeated; shared wants as a table too.
+- Farm: per member and set a folded section with "5 fehlen · 6 nur anlegen" (`CountsText.Farm`); unfolded
+  only the missing pieces (Gear vs BiS cross, source as small text, steps in theme colours, every way in the
+  library's sourcing steps on hover), pieces to put on and pieces on BiS as one line each; view "Nach Boss"
+  from the loaded routes; job named once, no stray "·", sentences uppercase, fights in the link colour, the
+  colour legend in words removed (the 1.2.0 legend component can bring a symbol legend back).
+- FFLogs: one table row per report with date, kills (green), wipes (red), a marker per fight (tick killed,
+  cross only wiped, counts on hover) and an FFLogs button. The guild name is not in the API data: the
+  connection label stays "Guild #…" until the server sends a name.
+- Abwesenheit: table with "Bearbeiten" / "Löschen" buttons (delete confirms), "Gilt nur für <Team>." with a
+  "?" on absences for all teams, the note beside the dates in the form, "Gespeichert." beside the button.

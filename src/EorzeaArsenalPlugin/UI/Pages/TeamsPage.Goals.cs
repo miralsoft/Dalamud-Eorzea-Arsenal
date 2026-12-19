@@ -36,15 +36,15 @@ public sealed partial class TeamsPage
 
         // The main window's content scrolls; the tab draws no scroll region of its own.
         var language = _localizer.Language == Localizer.German ? Localizer.German : Localizer.English;
-        if (_hasFeature(FeatureNames.TeamGoals))
+        var teamGoals = _hasFeature(FeatureNames.TeamGoals);
+        if (teamGoals)
         {
             ar.Heading(T(LocKeys.TeamGoalsSection));
             DrawTeamGoalBoard(ar, team, language);
             ar.Gap();
-            ar.Heading(T(LocKeys.SharedGoalsSection));
         }
 
-        DrawSharedGoals(ar, team, language);
+        DrawSharedGoals(ar, team, language, teamGoals);
     }
 
     // --- The goals of the team ----------------------------------------------------------------------
@@ -168,43 +168,101 @@ public sealed partial class TeamsPage
 
             _teamGoalWidgets.DrawWhere(ar, goal);
             _teamGoalWidgets.DrawSource(ar, GoalSourceRules.ForTeam(goal));
-            foreach (var participant in goal.Participants)
-            {
-                DrawTeamGoalParticipant(ar, teamId, board, goal, participant, own, ownUsers, name, culture);
-            }
-
             ImGui.EndGroup();
+
+            if (goal.Participants.Count > 0)
+            {
+                ar.Gap();
+                DrawTeamGoalParticipants(ar, teamId, board, goal, own, ownUsers, name, culture);
+            }
         }
 
         ImGui.PopID();
         ar.Gap();
     }
 
-    private void DrawTeamGoalParticipant(
+    /// <summary>
+    /// Every character of a goal as a row of a table, as on the line-up: the character, its state, what it holds,
+    /// and the answers the reader may give in one column of equal buttons (2.0 review). The answer column only
+    /// where somebody may be answered for.
+    /// </summary>
+    private void DrawTeamGoalParticipants(
         ArFrame ar,
         long teamId,
         TeamGoalBoard board,
         TeamGoal goal,
-        TeamGoalParticipant participant,
         IReadOnlySet<long> own,
         IReadOnlySet<long> ownUsers,
         string itemName,
         CultureInfo culture)
     {
-        var who = string.IsNullOrEmpty(participant.Member) || participant.Member == participant.Name
-            ? participant.Name ?? string.Empty
-            : $"{participant.Name} ({participant.Member})";
-        ImGui.AlignTextToFramePadding();
-        ImGui.Bullet();
-        ImGui.SameLine();
-        ImGui.TextUnformatted(who);
-        ImGui.SameLine();
-        _teamGoalWidgets.DrawState(ar, participant);
+        var answerable = goal.Participants
+            .Select(p => (Participant: p, Answers: TeamGoalRules.Answers(goal, p, TeamGoalRules.MayAnswer(p, board.MayManage, own, ownUsers)).Count > 0))
+            .ToList();
+        var actions = answerable.Exists(a => a.Answers);
+        var columns = new List<TableColumn>(4)
+        {
+            new(T(LocKeys.TeamsLineupColName), 1.4f) { Sortable = false },
+            new(T(LocKeys.TeamsLineupColStatus), 1f) { Sortable = false },
+            new(T(LocKeys.TeamGoalColProgress), 1.6f) { Sortable = false },
+        };
+        if (actions)
+        {
+            columns.Add(new(T(LocKeys.TeamGoalColActions), 1.9f) { Sortable = false });
+        }
 
-        // While open: what is held of the costs, or a lock where the player keeps the numbers to themselves.
+        var sort = -1;
+        var ascending = true;
+        using var table = ar.Table("##participants", columns, ref sort, ref ascending);
+        foreach (var (participant, mayBeAnswered) in answerable)
+        {
+            table.Row();
+            table.Cell(Who(participant.Name, participant.Member));
+            var (text, state, by) = _teamGoalWidgets.StateOf(participant);
+            table.CellBadge(text, state);
+            ProgressCell(ar, table, goal, participant, by, culture);
+
+            if (!actions)
+            {
+                continue;
+            }
+
+            if (!mayBeAnswered)
+            {
+                table.Cell(string.Empty);
+                continue;
+            }
+
+            using (table.CellContent())
+            {
+                _teamGoalWidgets.DrawAnswers(ar, teamId, goal, participant, mayAnswer: true, itemName, OnAnswered, sameLine: false);
+            }
+        }
+    }
+
+    /// <summary>The reply to an answer is the team's goals as they are now: shown at once, no second read.</summary>
+    private void OnAnswered(TeamGoalBoard? answered)
+    {
+        if (answered is not null)
+        {
+            _teamGoalsSlot.Value = new TeamGoalsResponse { Data = answered };
+        }
+        else
+        {
+            _teamGoalsSlot.Reset();
+        }
+    }
+
+    /// <summary>
+    /// What a character holds while the goal is open (or a lock where it keeps the numbers to itself), and who
+    /// gave an answer once there is one.
+    /// </summary>
+    private void ProgressCell(ArFrame ar, TableScope table, TeamGoal goal, TeamGoalParticipant participant, string? by, CultureInfo culture)
+    {
+        var parts = new List<string>();
+        var hidden = false;
         if (string.Equals(participant.State, TeamGoalStates.Open, StringComparison.Ordinal))
         {
-            var parts = new List<string>();
             if (goal.Qty > 1 && participant.Held is { } held)
             {
                 parts.Add(_localizer.Get(LocKeys.GoalHeldOf, held.ToString("N0", culture), goal.Qty.ToString("N0", culture)));
@@ -215,33 +273,44 @@ public sealed partial class TeamsPage
                 parts.Add($"{cost.Have.ToString("N0", culture)} / {cost.Need.ToString("N0", culture)} {GoalItemName(cost.Name, cost.Id)}");
             }
 
-            if (parts.Count > 0)
-            {
-                ImGui.SameLine();
-                ar.Caption(string.Join("  ·  ", parts));
-            }
-
-            if (participant.CountsHidden)
-            {
-                ImGui.SameLine();
-                _teamGoalWidgets.DrawHidden(ar);
-            }
+            hidden = participant.CountsHidden;
         }
 
-        var mayAnswer = TeamGoalRules.MayAnswer(participant, board.MayManage, own, ownUsers);
-        _teamGoalWidgets.DrawAnswers(ar, teamId, goal, participant, mayAnswer, itemName, answered =>
+        if (by is not null)
         {
-            // The reply is the team's goals as they are now: shown at once, no second read.
-            if (answered is not null)
-            {
-                _teamGoalsSlot.Value = new TeamGoalsResponse { Data = answered };
-            }
-            else
-            {
-                _teamGoalsSlot.Reset();
-            }
-        });
+            parts.Add(by);
+        }
+
+        CountsCell(ar, table, parts, hidden);
     }
+
+    /// <summary>A cell of counts: the text, a lock beside it where some are hidden, or the lock alone.</summary>
+    private void CountsCell(ArFrame ar, TableScope table, List<string> parts, bool hidden)
+    {
+        if (!hidden)
+        {
+            table.CellMuted(string.Join(" · ", parts));
+            return;
+        }
+
+        if (parts.Count == 0)
+        {
+            table.CellIcon(FontAwesomeIcon.Lock, T(LocKeys.TeamGoalHidden));
+            return;
+        }
+
+        using (table.CellContent())
+        {
+            ImGui.AlignTextToFramePadding();
+            ar.Caption(string.Join(" · ", parts));
+            ImGui.SameLine();
+            _teamGoalWidgets.DrawHidden(ar);
+        }
+    }
+
+    /// <summary>"Name (Player)", or the name alone where the two are the same.</summary>
+    private static string Who(string? name, string? member) =>
+        string.IsNullOrEmpty(member) || member == name ? name ?? string.Empty : $"{name} ({member})";
 
     /// <summary>
     /// Sends the new quantity of a goal (off the UI thread). The reply is the team's goals worked out for it and
@@ -293,20 +362,26 @@ public sealed partial class TeamsPage
 
     /// <summary>
     /// The goals the team's members share (server 1.5): per item its first way's costs, then each member who
-    /// wants it with what is done or what they hold of each cost. Read only; every number is the server's.
-    /// A number the member keeps to themselves shows a lock, never a 0.
+    /// wants it with what is done or what they hold of each cost, as a table like the team goals above. Read
+    /// only; every number is the server's. A number the member keeps to themselves shows a lock, never a 0.
     /// </summary>
-    private void DrawSharedGoals(ArFrame ar, TeamSummary team, string language)
+    /// <remarks>
+    /// An item that is an open goal of the team already is left out here: the team goal above lists the same
+    /// people with the same numbers, and the second card repeated it (2.0 review).
+    /// </remarks>
+    private void DrawSharedGoals(ArFrame ar, TeamSummary team, string language, bool withHeading)
     {
         Ensure(_goalsSlot, $"{team.Id.ToString(CultureInfo.InvariantCulture)}|{language}", ct => _teams.GetSharedGoalsAsync(team.Id, language, ct));
         if (_goalsSlot.Loading)
         {
+            Heading();
             Loading(ar);
             return;
         }
 
         if (_goalsSlot.Error is { } err)
         {
+            Heading();
             Error(ar, err);
             return;
         }
@@ -318,12 +393,24 @@ public sealed partial class TeamsPage
 
         if (goals.Items.Count == 0)
         {
+            Heading();
             ar.EmptyState(T(LocKeys.SharedGoalsSection), T(LocKeys.TeamGoalsNone), FontAwesomeIcon.Bullseye);
             return;
         }
 
+        var teamGoalItems = _teamGoalsSlot.Value?.Data?.Goals
+            .Where(g => !g.Closed && g.Item?.Id is > 0)
+            .Select(g => g.Item!.Id)
+            .ToHashSet() ?? [];
+        var shown = goals.Items.Where(e => !teamGoalItems.Contains(e.Item?.Id ?? 0)).ToList();
+        if (shown.Count == 0)
+        {
+            return;
+        }
+
+        Heading();
         var culture = _localizer.Language == Localizer.German ? CultureInfo.GetCultureInfo("de-DE") : CultureInfo.GetCultureInfo("en-US");
-        foreach (var entry in goals.Items)
+        foreach (var entry in shown)
         {
             var itemId = entry.Item?.Id ?? 0;
             ImGui.PushID($"tg{itemId}");
@@ -342,44 +429,72 @@ public sealed partial class TeamsPage
                     ar.Paragraph(_localizer.Get(LocKeys.TeamGoalCost, costs), ar.Style.TextMuted);
                 }
 
-                foreach (var want in entry.Wanted)
-                {
-                    DrawGoalWant(ar, entry, want, culture);
-                }
-
                 ImGui.EndGroup();
+
+                if (entry.Wanted.Count > 0)
+                {
+                    ar.Gap();
+                    DrawGoalWants(ar, entry, culture);
+                }
             }
 
             ImGui.PopID();
             ar.Gap();
         }
+
+        void Heading()
+        {
+            if (withHeading)
+            {
+                ar.Heading(T(LocKeys.SharedGoalsSection));
+            }
+        }
     }
 
-    private void DrawGoalWant(ArFrame ar, SharedGoalItem entry, SharedGoalWant want, CultureInfo culture)
+    /// <summary>The members who want a shared item, as a table: who, their state, what they hold.</summary>
+    private void DrawGoalWants(ArFrame ar, SharedGoalItem entry, CultureInfo culture)
     {
-        var who = string.IsNullOrEmpty(want.Member) || want.Member == want.Character ? want.Character ?? string.Empty : $"{want.Character} ({want.Member})";
-        ImGui.AlignTextToFramePadding();
-        ImGui.Bullet();
-        ImGui.SameLine();
-        ImGui.TextUnformatted(who);
-        ImGui.SameLine();
+        TableColumn[] columns =
+        [
+            new(T(LocKeys.TeamsLineupColName), 1.4f) { Sortable = false },
+            new(T(LocKeys.TeamsLineupColStatus), 1f) { Sortable = false },
+            new(T(LocKeys.TeamGoalColProgress), 1.6f) { Sortable = false },
+        ];
+        var sort = -1;
+        var ascending = true;
+        using var table = ar.Table("##wants", columns, ref sort, ref ascending);
+        foreach (var want in entry.Wanted)
+        {
+            table.Row();
+            table.Cell(Who(want.Character, want.Member));
+            DrawGoalWant(ar, table, entry, want, culture);
+        }
+    }
+
+    /// <summary>The state and the progress cells of one member who wants a shared item.</summary>
+    private void DrawGoalWant(ArFrame ar, TableScope table, SharedGoalItem entry, SharedGoalWant want, CultureInfo culture)
+    {
         if (want.Done is { } done)
         {
-            ar.Badge(done.By switch
+            table.CellBadge(done.By switch
             {
                 "hand" => T(LocKeys.GoalDoneHand),
                 "learned" => T(LocKeys.GoalDoneLearned),
                 "held" => T(LocKeys.GoalDoneHeld),
                 _ => string.Empty,
-            }, BadgeState.Ok, compact: true);
+            }, BadgeState.Ok);
+            table.Cell(string.Empty);
             return;
         }
 
         if (want.Unused)
         {
-            ar.Badge(T(LocKeys.GoalUnused), BadgeState.Ok, compact: true);
+            table.CellBadge(T(LocKeys.GoalUnused), BadgeState.Ok);
+            table.Cell(string.Empty);
             return;
         }
+
+        table.CellBadge(T(LocKeys.TeamGoalStateOpen), BadgeState.Wait);
 
         // What the member holds of each cost, against what one costs: the server's numbers side by side. A cost
         // the member hides is left out by the server; the lock says so instead of a 0.
@@ -413,24 +528,7 @@ public sealed partial class TeamsPage
             }
         }
 
-        if (parts.Count == 0 && hidden)
-        {
-            ar.Caption(T(LocKeys.TeamGoalStateOpen));
-            ImGui.SameLine();
-        }
-        else if (parts.Count > 0)
-        {
-            ar.Caption(string.Join("  ·  ", parts));
-            if (hidden)
-            {
-                ImGui.SameLine();
-            }
-        }
-
-        if (hidden)
-        {
-            _teamGoalWidgets.DrawHidden(ar);
-        }
+        CountsCell(ar, table, parts, hidden);
     }
 
     /// <summary>

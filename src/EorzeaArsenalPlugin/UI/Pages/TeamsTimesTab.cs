@@ -30,6 +30,7 @@ public sealed class TeamsTimesTab
     private const long PollsMinGapMs = 10_000;
     private const long PulseGapMs = 10_000;
     private const string NotTonightConfirm = "##notTonight";
+    private const string DeleteConfirm = "##deleteMyAbsence";
 
     private readonly Localizer _localizer;
     private readonly TeamsService _teams;
@@ -63,6 +64,10 @@ public sealed class TeamsTimesTab
     private volatile bool _busy;
     private volatile string? _message;
     private long _confirmNotTonight; // 0 = every team, else the team
+
+    // The own absence whose deletion waits for its confirmation, and its dates for the question.
+    private long _confirmDelete;
+    private string _confirmDeleteText = string.Empty;
 
     /// <summary>Creates the tab.</summary>
     /// <param name="localizer">UI string resolver.</param>
@@ -122,7 +127,9 @@ public sealed class TeamsTimesTab
 
         if (_message is { } message)
         {
-            ar.Callout(T(LocKeys.TeamsTabTimes), message, CalloutKind.Warning);
+            // A write that went through says so in the success colour, not as a warning.
+            var saved = string.Equals(message, T(LocKeys.TeamsSaved), StringComparison.Ordinal);
+            ar.Callout(T(LocKeys.TeamsTabTimes), message, saved ? CalloutKind.Success : CalloutKind.Warning);
         }
 
         // The main window's content scrolls; the tab draws no scroll region of its own.
@@ -392,7 +399,7 @@ public sealed class TeamsTimesTab
         }
 
         ImGui.SameLine();
-        if (ar.Button(T(LocKeys.TimesWebsite), ButtonKind.Text))
+        if (ar.Button(T(LocKeys.TeamsOpenWeb), ButtonKind.Text))
         {
             _openApp($"/teams/{poll.TeamId}/zeiten?poll={poll.Id}");
         }
@@ -423,9 +430,14 @@ public sealed class TeamsTimesTab
         ImGui.SameLine();
         ImGui.TextUnformatted(OptionText(option));
 
+        // The counts that are not zero, written as on the events tab.
         var counts = option.Counts ?? new PollCounts();
-        ImGui.SameLine();
-        ar.Caption(_localizer.Get(LocKeys.TimesCounts, counts.Yes, counts.Maybe, counts.No));
+        if (CountsText.Answers(counts.Yes, counts.Maybe, counts.No, 0, _localizer) is { } line)
+        {
+            ImGui.SameLine();
+            ar.Caption(line);
+        }
+
         if (option.Best)
         {
             ImGui.SameLine();
@@ -446,12 +458,11 @@ public sealed class TeamsTimesTab
             return;
         }
 
-        var suggested = AvailabilityRules.SuggestedAnswer(option.MyFit);
-        AnswerButton(ar, poll, option, AvailabilityRules.Yes, LocKeys.TimesYes, suggested);
+        AnswerButton(ar, poll, option, AvailabilityRules.Yes, LocKeys.TimesYes);
         ImGui.SameLine();
-        AnswerButton(ar, poll, option, AvailabilityRules.Maybe, LocKeys.TimesMaybe, suggested);
+        AnswerButton(ar, poll, option, AvailabilityRules.Maybe, LocKeys.TimesMaybe);
         ImGui.SameLine();
-        AnswerButton(ar, poll, option, AvailabilityRules.No, LocKeys.TimesNo, suggested);
+        AnswerButton(ar, poll, option, AvailabilityRules.No, LocKeys.TimesNo);
 
         if (FitText(option.MyFit) is { } fit)
         {
@@ -463,15 +474,15 @@ public sealed class TeamsTimesTab
     }
 
     /// <summary>
-    /// One of the three answers. The player's own answer is filled; the answer the times
-    /// suggest has a quiet fill while it is not chosen, the others none. A click on the chosen answer takes it back.
+    /// One of the three answers, each a real button (2.0 review: not bare links). The player's own answer is
+    /// filled, the others quiet; what the times suggest is said in words beside them. A click on the chosen
+    /// answer takes it back, which a choice of three could not offer.
     /// </summary>
-    private void AnswerButton(ArFrame ar, Poll poll, PollOption option, string answer, string labelKey, string? suggested)
+    private void AnswerButton(ArFrame ar, Poll poll, PollOption option, string answer, string labelKey)
     {
         var mine = string.Equals(option.Mine, answer, StringComparison.Ordinal);
-        var kind = mine ? ButtonKind.Fill : suggested == answer ? ButtonKind.Tonal : ButtonKind.Text;
         var label = T(labelKey);
-        if (ar.Button($"{label}##{answer}", kind, enabled: !_busy))
+        if (ar.Button($"{label}##{answer}", mine ? ButtonKind.Fill : ButtonKind.Tonal, enabled: !_busy))
         {
             AnswerMany(poll.TeamId, poll.Id, [(option.Id, mine ? null : answer)]);
         }
@@ -574,6 +585,12 @@ public sealed class TeamsTimesTab
 
     private void DrawNotTonight(ArFrame ar, long teamId)
     {
+        // Under a heading of their own, with what a press does behind the question mark: between the polls and
+        // the own times the two buttons stood without saying what they belong to (2.0 review).
+        ar.Heading(T(LocKeys.TimesTonight));
+        ImGui.SameLine();
+        ar.HelpMarker(T(LocKeys.TimesTonightHint));
+
         // A press tells the schedule managers, and the team's channel too, so it asks once before it goes.
         if (ar.Button(T(LocKeys.TimesNotTonight), ButtonKind.Tonal, enabled: !_busy))
         {
@@ -684,14 +701,29 @@ public sealed class TeamsTimesTab
             ImGui.AlignTextToFramePadding();
             ImGui.TextUnformatted(AbsenceText(absence, times));
             ImGui.SameLine();
-            if (ar.Button(T(LocKeys.TeamsAbsenceDelete), ButtonKind.Text, enabled: !_busy))
-            {
-                DeleteAbsence(absence.Id);
-            }
 
+            // A button, and it asks first: a deleted absence is gone, and the events it covered read again.
+            var clicked = ar.Button(T(LocKeys.TeamsAbsenceDelete), ButtonKind.Tonal, enabled: !_busy);
             ImGui.PopID();
+            if (clicked)
+            {
+                _confirmDelete = absence.Id;
+                _confirmDeleteText = DateRange(absence);
+                ar.OpenConfirm(DeleteConfirm);
+            }
+        }
+
+        if (ar.ConfirmDialog(DeleteConfirm, T(LocKeys.TeamsAbsenceDelete), _localizer.Get(LocKeys.TeamsAbsenceDeleteAsk, _confirmDeleteText), T(LocKeys.TeamsAbsenceDelete), destructive: true) == ConfirmResult.Confirmed
+            && !_busy && _confirmDelete != 0)
+        {
+            DeleteAbsence(_confirmDelete);
+            _confirmDelete = 0;
         }
     }
+
+    /// <summary>An absence's dates, "30.12. - 02.01." or the one day.</summary>
+    private string DateRange(Absence absence) =>
+        absence.FromDate == absence.ToDate ? DateText(absence.FromDate) : $"{DateText(absence.FromDate)} - {DateText(absence.ToDate)}";
 
     private string WeekText(WeekPlan week) => week.Source switch
     {
@@ -703,8 +735,7 @@ public sealed class TeamsTimesTab
 
     private string AbsenceText(Absence absence, MyAvailability times)
     {
-        var dates = absence.FromDate == absence.ToDate ? DateText(absence.FromDate) : $"{DateText(absence.FromDate)} - {DateText(absence.ToDate)}";
-        var parts = new List<string> { dates };
+        var parts = new List<string> { DateRange(absence) };
         if (!string.IsNullOrEmpty(absence.FromTime) && !string.IsNullOrEmpty(absence.ToTime))
         {
             parts.Add(AbsenceRules.RunsPastMidnight(absence.FromTime, absence.ToTime)
@@ -718,15 +749,15 @@ public sealed class TeamsTimesTab
         }
 
         parts.Add(absence.TeamId is null or 0
-            ? $"[{T(LocKeys.TeamsAbsenceAllTeams)}]"
-            : $"[{times.Teams.FirstOrDefault(t => t.Id == absence.TeamId)?.Name ?? $"#{absence.TeamId}"}]");
+            ? T(LocKeys.TeamsAbsenceAllTeams)
+            : times.Teams.FirstOrDefault(t => t.Id == absence.TeamId)?.Name ?? $"#{absence.TeamId}");
 
         if (!string.IsNullOrWhiteSpace(absence.Note))
         {
-            parts.Add($"({absence.Note})");
+            parts.Add(absence.Note);
         }
 
-        return string.Join("  ", parts);
+        return string.Join(" · ", parts);
     }
 
     private void DeleteAbsence(long absenceId)
@@ -780,19 +811,24 @@ public sealed class TeamsTimesTab
         else
         {
             ar.Paragraph($"{ev.Title ?? $"#{ev.EventId}"}   ·   {DayAndDate(ev.Date)} {Hours(ev.Time, ev.EndTime)}", ar.Style.Text);
-            if (AvailabilityRules.AtStart(shownWeek, ev) is { } counts)
+            // The parts that are not zero; the core's size is their sum, so it is not said again beside them.
+            if (AvailabilityRules.AtStart(shownWeek, ev) is { } counts && CountsText.AtStart(counts, _localizer) is { } parts)
             {
-                ar.Paragraph(_localizer.Get(LocKeys.TimesEveningCounts, counts.Can, counts.Maybe, counts.Unclear, counts.Cannot, counts.Size), ar.Style.TextMuted);
+                ar.Paragraph(_localizer.Get(LocKeys.TimesEveningCore, parts), ar.Style.TextMuted);
             }
         }
 
+        // Counted over every member, not the core, and it says so: "of 4 in the core" beside "5 of 5" read as
+        // two numbers for the same group.
         if (shownWeek.Missing is { Count: > 0 } missing)
         {
-            var line = _localizer.Get(LocKeys.TimesMissing, missing.Count, missing.Of);
-            ar.Paragraph(missing.Names is { Count: > 0 } names ? $"{line}: {string.Join(", ", names)}" : line, ar.Style.TextMuted);
+            var line = missing.Count >= missing.Of
+                ? T(LocKeys.TimesMissingAll)
+                : _localizer.Get(LocKeys.TimesMissing, missing.Count, missing.Of);
+            ar.Paragraph(missing.Names is { Count: > 0 } names ? $"{line.TrimEnd('.')}: {string.Join(", ", names)}" : line, ar.Style.TextMuted);
         }
 
-        if (ar.Button($"{T(LocKeys.TimesWebsite)}##evening", ButtonKind.Text))
+        if (ar.Button($"{T(LocKeys.TeamsOpenWeb)}##evening", ButtonKind.Text))
         {
             _openApp($"/teams/{teamId}/zeiten");
         }

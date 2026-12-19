@@ -10,6 +10,14 @@ namespace EorzeaArsenal.Plugin.UI.Pages;
 /// <summary>The content hub (bosses, drops, resources) and the FFLogs tab.</summary>
 public sealed partial class TeamsPage
 {
+    private const float DropIconGap = 16f;
+
+    // Notes whose text was unfolded or folded by hand, against the setting's default for every note.
+    private readonly HashSet<long> _notesToggled = [];
+
+    private int _logsSort = -1;
+    private bool _logsAscending = true;
+
     // --- Content hub ------------------------------------------------------------------------------
 
     private void DrawContent(ArFrame ar)
@@ -61,6 +69,10 @@ public sealed partial class TeamsPage
         }
     }
 
+    /// <summary>
+    /// Each boss on a line with its drops after it: an upgrade material with its item icon where the server
+    /// names the item, the others as text. In the order of the floors, without "[1]" before every name.
+    /// </summary>
     private void DrawBosses(ArFrame ar, List<BossEntry>? bosses)
     {
         if (bosses is not { Count: > 0 })
@@ -69,22 +81,45 @@ public sealed partial class TeamsPage
         }
 
         ar.Caption(T(LocKeys.TeamsBosses));
-        foreach (var boss in bosses)
+        var german = _localizer.Language == Localizer.German;
+        var nameWidth = bosses.Max(b => ImGui.CalcTextSize(b.Name ?? string.Empty).X) + ar.Px(DropIconGap);
+        var left = ImGui.GetCursorPosX();
+        foreach (var boss in bosses.OrderBy(b => b.Floor ?? int.MaxValue))
         {
-            var floor = boss.Floor is { } f ? $"[{f}] " : string.Empty;
-            ImGui.TextUnformatted($"{floor}{boss.Name}");
-            if (boss.Drops is { Count: > 0 })
+            ImGui.AlignTextToFramePadding();
+            ImGui.TextUnformatted(boss.Name ?? string.Empty);
+            var first = true;
+            foreach (var drop in boss.Drops ?? [])
             {
-                var german = _localizer.Language == Localizer.German;
-                var drops = string.Join(", ", boss.Drops.Select(d => d.Text(german)));
-                ImGui.SameLine();
-                ar.Caption($"· {drops}");
+                if (first)
+                {
+                    ImGui.SameLine(left + nameWidth);
+                    first = false;
+                }
+                else
+                {
+                    ImGui.SameLine(0f, ar.Px(DropIconGap));
+                }
+
+                var text = drop.Text(german);
+                if (drop.ItemId is { } itemId && ItemIcon(itemId) is > 0 and var icon)
+                {
+                    ar.IconLabel(text, gameIcon: icon, color: ar.Style.TextSecondary);
+                }
+                else
+                {
+                    ImGui.TextColored(ImGui.ColorConvertU32ToFloat4(ar.Style.TextSecondary), text);
+                }
             }
         }
 
         ar.Gap();
     }
 
+    /// <summary>
+    /// The resources, each a button of the same kind (a note too, which unfolds its text below it), its type in
+    /// front as the setting asks: icon, text or both, never as a bracketed tag.
+    /// </summary>
     private void DrawResources(ArFrame ar, long teamId, List<ResourceEntry>? resources)
     {
         if (resources is not { Count: > 0 })
@@ -93,19 +128,28 @@ public sealed partial class TeamsPage
         }
 
         ar.Caption(T(LocKeys.TeamsResources));
+        var left = ImGui.GetCursorPosX();
+        var tagWidth = resources.Max(r => TagWidth(ar, r)) + ar.Px(ar.Style.SpaceUnit * 3f);
         foreach (var res in resources.OrderBy(r => r.Sort))
         {
             ImGui.PushID($"res_{res.Id}");
             ImGui.AlignTextToFramePadding();
             DrawResourceTag(ar, res);
-            ImGui.SameLine();
+            ImGui.SameLine(left + tagWidth);
 
             if (res.Kind == "note")
             {
-                ImGui.TextUnformatted(res.Title ?? string.Empty);
-                if (_config.TeamsShowNotes && !string.IsNullOrEmpty(res.Body))
+                // Shown by default as the setting says; a click folds or unfolds it.
+                var open = _config.TeamsShowNotes != _notesToggled.Contains(res.Id);
+                if (ar.Button($"{res.Title}##note{res.Id}", open ? ButtonKind.Fill : ButtonKind.Tonal) && !_notesToggled.Add(res.Id))
                 {
-                    ar.Paragraph(res.Body, ar.Style.TextMuted);
+                    _notesToggled.Remove(res.Id);
+                }
+
+                if (open && !string.IsNullOrEmpty(res.Body))
+                {
+                    using var indent = ImRaii.PushIndent(tagWidth);
+                    ar.Paragraph(res.Body, ar.Style.TextSecondary);
                 }
             }
             else if (res.IsImage)
@@ -138,6 +182,19 @@ public sealed partial class TeamsPage
         }
     }
 
+    /// <summary>The width a resource's type takes in front of it, per the display setting.</summary>
+    private float TagWidth(ArFrame ar, ResourceEntry res)
+    {
+        var icon = ImGui.GetTextLineHeight() + ar.Px(ar.Style.SpaceUnit * 2f);
+        var label = ImGui.CalcTextSize(T(ResourceKind(res).LabelKey)).X;
+        return _config.TeamsResourceDisplay switch
+        {
+            1 => icon,
+            2 => label,
+            _ => icon + label,
+        };
+    }
+
     /// <summary>Renders a resource's type as an icon and/or text label, per the display setting.</summary>
     private void DrawResourceTag(ArFrame ar, ResourceEntry res)
     {
@@ -152,12 +209,12 @@ public sealed partial class TeamsPage
 
             // 2 = text only.
             case 2:
-                ar.Caption($"[{T(labelKey)}]");
+                ar.Caption(T(labelKey));
                 break;
 
             // 0 = icon and text.
             default:
-                ar.IconLabel($"[{T(labelKey)}]", icon);
+                ar.IconLabel(T(labelKey), icon, color: ar.Style.TextMuted);
                 break;
         }
     }
@@ -205,6 +262,8 @@ public sealed partial class TeamsPage
             return;
         }
 
+        // The server's label for what is linked. For a guild linked by its id it carries no name ("Guild #…");
+        // the name would have to come from the server, the plugin does not look it up.
         if (ar.Button($"{connection.Label ?? "FFLogs"}##conn", ButtonKind.Tonal) && !string.IsNullOrEmpty(connection.Url))
         {
             OpenExternal(connection.Url);
@@ -217,35 +276,73 @@ public sealed partial class TeamsPage
             return;
         }
 
-        ar.Divider();
+        ar.Gap();
+        DrawReports(ar, reports);
+    }
 
-        // The main window's content scrolls; the list draws no scroll region of its own.
-        foreach (var report in reports)
+    /// <summary>
+    /// One compact row per report: the date in its own column, the kills in green and the wipes in red (each in
+    /// the singular or the plural, a zero left out), every fight as a small marker (a tick once it died, a cross
+    /// while it only wiped, the counts on hover), and the report on FFLogs. In the server's order: no sorting.
+    /// </summary>
+    private void DrawReports(ArFrame ar, List<LogReport> reports)
+    {
+        TableColumn[] columns =
+        [
+            new(T(LocKeys.TeamsLogsColDate), 0.8f) { Sortable = false },
+            new(T(LocKeys.TeamsFflogsReport), 1.6f) { Sortable = false },
+            new(T(LocKeys.TeamsLogsColKills), 0.7f) { Sortable = false },
+            new(T(LocKeys.TeamsLogsColWipes), 0.7f) { Sortable = false },
+            new(string.Empty, 0.7f) { Sortable = false },
+            new(T(LocKeys.TeamsLogsColFights), 2.6f) { Sortable = false },
+        ];
+
+        string? open = null;
+        using (var table = ar.Table("##fflogs", columns, ref _logsSort, ref _logsAscending))
         {
-            ImGui.PushID($"rep_{report.Code}");
-            ImGui.TextUnformatted(report.Title ?? report.Zone ?? report.Code ?? "?");
-            ImGui.SameLine();
-            ar.Caption(UnixDate(report.StartTime));
-
-            ImGui.AlignTextToFramePadding();
-            ImGui.TextUnformatted(KillsWipes(report.Kills, report.Wipes));
-            ImGui.SameLine();
-            if (ar.Button($"{T(LocKeys.TeamsFflogsReport)}##r{report.Code}", ButtonKind.Text) && !string.IsNullOrEmpty(report.Code))
+            foreach (var report in reports)
             {
-                OpenExternal($"https://www.fflogs.com/reports/{report.Code}");
-            }
-
-            if (report.Bosses is { Count: > 0 })
-            {
-                using var indent = ImRaii.PushIndent();
-                foreach (var boss in report.Bosses)
+                table.Row();
+                table.Cell(UnixDate(report.StartTime));
+                table.Cell(report.Title ?? report.Zone ?? report.Code ?? "?");
+                table.Cell(report.Kills > 0 ? Kills(report.Kills) : string.Empty, ar.Style.Ok.Text);
+                table.Cell(report.Wipes > 0 ? Wipes(report.Wipes) : string.Empty, ar.Style.Miss.Text);
+                if (table.CellButton("FFLogs") && !string.IsNullOrEmpty(report.Code))
                 {
-                    ar.Caption($"{boss.Name}  ·  {KillsWipes(boss.Kills, boss.Wipes)}");
+                    open = report.Code;
+                }
+
+                if (report.Bosses is not { Count: > 0 } bosses)
+                {
+                    table.Cell(string.Empty);
+                    continue;
+                }
+
+                using (table.CellContent())
+                {
+                    var first = true;
+                    foreach (var boss in bosses)
+                    {
+                        if (!first)
+                        {
+                            ImGui.SameLine();
+                        }
+
+                        first = false;
+                        ar.Badge(boss.Name ?? "?", boss.Kills > 0 ? BadgeState.Ok : BadgeState.Miss, compact: true);
+                        ar.Tooltip(KillsWipes(boss.Kills, boss.Wipes));
+                    }
                 }
             }
+        }
 
-            ar.Divider();
-            ImGui.PopID();
+        if (open is not null)
+        {
+            OpenExternal($"https://www.fflogs.com/reports/{open}");
         }
     }
+
+    private string Kills(int kills) => kills == 1 ? T(LocKeys.TeamsKillsOne) : _localizer.Get(LocKeys.TeamsKillsMany, kills);
+
+    private string Wipes(int wipes) => wipes == 1 ? T(LocKeys.TeamsWipesOne) : _localizer.Get(LocKeys.TeamsWipesMany, wipes);
 }

@@ -196,7 +196,7 @@ public sealed partial class TeamsPage : IMainPage, IDisposable
         _config = config;
         _store = store;
         _localizer = localizer;
-        _sourcing = new SourcingView(localizer, world, obtain, holdings);
+        _sourcing = new SourcingView(localizer, world, obtain, holdings, ItemIcon);
         _obtain = obtain;
         _world = world;
         _holdings = holdings;
@@ -294,7 +294,7 @@ public sealed partial class TeamsPage : IMainPage, IDisposable
         var tabs = new List<TeamsTab>
         {
             new(LocKeys.TeamsTabEvents, "termine", DrawEvents),
-            new(LocKeys.TeamsCalendarOpen, "kalender", _calendar.Draw),
+            new(LocKeys.TeamsCalendarOpen, "kalender", DrawCalendar),
         };
 
         // Times and polls (server 1.5): only where the server lists them, so an older server never shows
@@ -374,6 +374,16 @@ public sealed partial class TeamsPage : IMainPage, IDisposable
         _activeQuery = string.Empty;
         tab.Draw(ar);
         ar.Gap();
+    }
+
+    /// <summary>
+    /// The calendar tab. It has no buttons of its own: the header's refresh and website link serve it, the link
+    /// opening the website's calendar at the day picked here.
+    /// </summary>
+    private void DrawCalendar(ArFrame ar)
+    {
+        _calendar.Draw(ar);
+        _activeQuery = _calendar.WebQuery;
     }
 
     // --- Header: team picker + refresh + help + open-in-web ---------------------------------------
@@ -458,18 +468,9 @@ public sealed partial class TeamsPage : IMainPage, IDisposable
             OpenApp("/hilfe/plugin-sync");
         }
 
-        // Written out for the team that is selected, and only while something is missing: a team that has
-        // everything it needs gets no line at all, as the contract asks.
-        if (CurrentTeam() is { } selected && LineupText.MissingDetail(selected.LineupSummary, _localizer) is { } need)
-        {
-            ar.Badge(need, BadgeState.Wait);
-        }
-
-        if (_actionMessage is { } msg)
-        {
-            ar.Caption(msg);
-        }
-
+        // What the selected team still needs is said once, in its entry of the picker. The written-out line
+        // that stood below said the same again (2.0 review). A tab's own outcome ("Saved.") is shown beside
+        // what it answered, not up here.
         ar.Gap();
     }
 
@@ -559,6 +560,10 @@ public sealed partial class TeamsPage : IMainPage, IDisposable
 
     // --- Helpers ----------------------------------------------------------------------------------
 
+    /// <summary>The game's icon of an item, or 0 where the id is unknown.</summary>
+    private uint ItemIcon(long itemId) =>
+        itemId is > 0 and <= uint.MaxValue ? _data.GetExcelSheet<Lumina.Excel.Sheets.Item>()?.GetRowOrDefault((uint)itemId)?.Icon ?? 0u : 0u;
+
     private CultureInfo Culture() => German ? new CultureInfo("de-DE") : CultureInfo.InvariantCulture;
 
     private string LocalDate(string? iso) =>
@@ -567,9 +572,7 @@ public sealed partial class TeamsPage : IMainPage, IDisposable
             : iso ?? string.Empty;
 
     /// <summary>"1 Kill · 3 Wipes": each count as its own singular/plural pair.</summary>
-    private string KillsWipes(int kills, int wipes) =>
-        $"{(kills == 1 ? T(LocKeys.TeamsKillsOne) : _localizer.Get(LocKeys.TeamsKillsMany, kills))} · " +
-        (wipes == 1 ? T(LocKeys.TeamsWipesOne) : _localizer.Get(LocKeys.TeamsWipesMany, wipes));
+    private string KillsWipes(int kills, int wipes) => $"{Kills(kills)} · {Wipes(wipes)}";
 
     private string UnixDate(long unixSeconds)
     {
