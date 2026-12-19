@@ -763,3 +763,28 @@ sentence. One rule, set in ArsenalUI as a "value" text style, so it is the same 
 - ArsenalUI, not the plugin (in the 1.2.0 prompt): the command palette shows at most ten rows
   (`MaxPaletteRows`), the rest only through typing (B15); settings search cannot hide non-row blocks
   or empty sections (C23).
+
+## Done in feat/2-0-review-pages-a (2026-12-19, on ArsenalUI 1.1.0)
+
+Content, text, structure and logic only; spacing, centre line, hand cursor, link icons, legend frame and
+the progress value beside the bar are left to ArsenalUI 1.2.0.
+
+- Review: the full-page confirm step is a modal `ConfirmDialog` naming the action and the set ("Set
+  endgültig löschen?", "Nicht mehr vom Plugin verwalten?", "Sets zuordnen?", "Zuordnungen übernehmen?"),
+  the danger button only for a delete; "Beiseitelegen" and "Wieder fragen" go out without asking. Cards:
+  job badge and name first, one callout (question card: the server's answer; set card: verdict as title,
+  advice as text), then the actions (filled where the answer is clear: a vouched-for link or new set, the
+  advisor's verb, so a delete for an exact copy), then the evidence. "Warum gefragt" behind a "?". Counts
+  show only non-zero parts; the head drops the name where the advice names the set and the whole line
+  over an exact copy. Plain colours instead of yellow/green text; pin badge neutral. "Zeile" gone from
+  every review text, "Neu lesen" is "Aktualisieren", "Webseite" everywhere. "Ausrüstung zeigen" on
+  set-aside cards. Header: one neutral "n Entscheidungen" badge, only while something waits.
+- Goals: open, still missing and done goals as cards; "Teilen" and "Ziel entfernen" as tonal buttons in
+  one row at the bottom of the card; "Geteilt mit: ..." / "Nicht geteilt" on the card; "Gebraucht für:
+  ..." as body text; every open goal shows a state line ("Noch nicht gelernt", "Noch nicht im Besitz",
+  "Im Besitz: x von y"), an item to learn says "Zum Lernen" or "Zum Sammeln"; "Erledigte entfernen" tonal
+  under the list, only for two or more (or where the card's own remove is not offered); the source note
+  behind a "?"; the missing badge under a cost row instead of beside it (it ran off the card).
+- Relics: finished jobs fold under "n Jobs fertig" (a tree node, closed) below the open ones, the "fertig"
+  badge gone; "4 von 21 Jobs fertig" is the progress meter's label (body size, on the bar's existing
+  line); intro and click hint behind a "?" after the legend. Groups still start folded.
