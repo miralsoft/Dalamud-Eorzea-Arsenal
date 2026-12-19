@@ -11,7 +11,8 @@ using EorzeaArsenal.Model;
 namespace EorzeaArsenal.Plugin.UI;
 
 /// <summary>
-/// What the goals view and the team's goals tab share for goals of a team (<c>team-goals</c>): the answer buttons
+/// 1.x drawing, used only by <see cref="TeamsWindow"/> until it is removed; the pages use
+/// <see cref="Pages.TeamGoalParts"/>. What the goals view and the team's goals tab share for goals of a team (<c>team-goals</c>): the answer buttons
 /// ("Habe ich schon", "Kein Interesse", "Zurücknehmen"), the line where a goal comes from, the state of a character
 /// and the lock for hidden numbers. "Habe ich schon" on a goal to learn asks for a second click (agreed with the
 /// operator, 2026-11-29). One answer at a time; the outcome of a failed one stays as a message.
@@ -272,23 +273,4 @@ internal sealed class TeamGoalWidgets : IDisposable
         _cts.Cancel();
         _cts.Dispose();
     }
-}
-
-/// <summary>The player's sentence for a goal of the team that could not be set or answered, from the contract's answers.</summary>
-internal static class TeamGoalMessages
-{
-    /// <summary>Describes a failed write on a goal of the team.</summary>
-    /// <param name="localizer">UI string resolver.</param>
-    /// <param name="error">The error.</param>
-    /// <param name="name">The item's name.</param>
-    /// <returns>The sentence.</returns>
-    public static string Describe(Localizer localizer, ApiError? error, string name) => error?.Kind switch
-    {
-        ApiErrorKind.Forbidden => localizer.Get(LocKeys.TeamGoalForbidden),
-        ApiErrorKind.Conflict => localizer.Get(LocKeys.TeamGoalConflict),
-        ApiErrorKind.BadRequest or ApiErrorKind.Validation => localizer.Get(LocKeys.TeamGoalUnknown, name),
-        ApiErrorKind.NotFound => localizer.Get(LocKeys.TeamGoalNotFound),
-        ApiErrorKind.RateLimited => localizer.Get(LocKeys.GoalBusy),
-        _ => localizer.Get(LocKeys.TeamGoalFailed, error?.StatusCode?.ToString(CultureInfo.InvariantCulture) ?? error?.Kind.ToString() ?? "?"),
-    };
 }

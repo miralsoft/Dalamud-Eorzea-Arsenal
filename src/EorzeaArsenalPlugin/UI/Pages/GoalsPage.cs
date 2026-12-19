@@ -33,7 +33,7 @@ public sealed class GoalsPage : IMainPage, IDisposable
     private readonly Func<bool> _shareOffered;
     private readonly Func<bool> _clearOffered;
     private readonly GoalItemActions _goalActions;
-    private readonly TeamGoalWidgets _teamGoals;
+    private readonly TeamGoalParts _teamGoals;
     private readonly CancellationTokenSource _cts = new();
     private volatile string? _message;
     private volatile bool _writing;
@@ -82,7 +82,7 @@ public sealed class GoalsPage : IMainPage, IDisposable
         _shareOffered = shareOffered;
         _clearOffered = clearOffered;
         _goalActions = goalActions;
-        _teamGoals = new TeamGoalWidgets(localizer, goals, webAppBase, openLink, log);
+        _teamGoals = new TeamGoalParts(localizer, goals, webAppBase, openLink, log);
     }
 
     private string T(string key) => _localizer.Get(key);
@@ -258,7 +258,7 @@ public sealed class GoalsPage : IMainPage, IDisposable
                 }
 
                 // Nothing to pay: where the item comes from, as the server says it (goals-source).
-                _teamGoals.DrawSource(GoalSourceRules.ForOwn(goal));
+                _teamGoals.DrawSource(ar, GoalSourceRules.ForOwn(goal));
                 ImGui.EndGroup();
             }
 
@@ -315,14 +315,14 @@ public sealed class GoalsPage : IMainPage, IDisposable
                     ar.Caption(T(LocKeys.TeamGoalQty, Number(goal.Qty)));
                 }
 
-                _teamGoals.DrawWhere(goal);
-                _teamGoals.DrawSource(GoalSourceRules.ForTeam(goal));
+                _teamGoals.DrawWhere(ar, goal);
+                _teamGoals.DrawSource(ar, GoalSourceRules.ForTeam(goal));
 
                 // The character is the reader's own: it may always answer for it.
                 if (goal.Participants.FirstOrDefault() is { } me)
                 {
-                    _teamGoals.DrawState(me);
-                    _teamGoals.DrawAnswers(teamId, goal, me, mayAnswer: true, Name(goal.Item?.Name, itemId), _ => { });
+                    _teamGoals.DrawState(ar, me);
+                    _teamGoals.DrawAnswers(ar, teamId, goal, me, mayAnswer: true, Name(goal.Item?.Name, itemId), _ => { });
                     if (string.Equals(me.State, TeamGoalStates.Open, StringComparison.Ordinal))
                     {
                         foreach (var cost in me.Progress?.Cost ?? [])

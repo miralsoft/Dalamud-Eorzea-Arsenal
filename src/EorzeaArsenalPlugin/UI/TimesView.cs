@@ -10,7 +10,8 @@ using EorzeaArsenal.Model;
 namespace EorzeaArsenal.Plugin.UI;
 
 /// <summary>
-/// The "Zeiten" tab of the Teams window (server 1.5): open polls answered with three buttons and from the
+/// 1.x drawing, used only by <see cref="TeamsWindow"/> until it is removed; the Teams page uses
+/// <see cref="Pages.TeamsTimesTab"/>. The "Zeiten" tab of the Teams window (server 1.5): open polls answered with three buttons and from the
 /// player's own times, "not tonight", the player's times read-only (the plan of this week and the next,
 /// the absences) and the team's next evening in numbers. Painting plans, the rhythm and settling polls stay
 /// on the website, which a link opens.
