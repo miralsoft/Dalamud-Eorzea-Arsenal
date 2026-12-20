@@ -204,6 +204,10 @@ Built in `release/v2.0.0`: the whole interface on ArsenalUI, a redesign and noth
 
 - **Farm**: the tab starts with the view by boss, the view by member comes second.
 
+- **Gear vs BiS legend**: the top of the slot list and the grid explains the marks before the pieces: on BiS,
+  right piece with materia or HQ missing, other piece or empty. The legends of the advisor, the farm, the
+  calendar and the relics draw their marks from the same states as the lines they explain.
+
 ### Fixed
 - **Mitigation plan**: the vertical timeline no longer adds a second scrollbar to a window large enough for it.
 - **Mitigation plan**: an action's description shows its values again ("Dauer: 10 Sekunden" instead of

@@ -913,6 +913,15 @@ public static class LocKeys
     /// <summary>Gear vs BiS: what the three views show, behind the "?" after the view choice.</summary>
     public const string BisViewHelp = "bis.view.help";
 
+    /// <summary>Gear vs BiS legend: the piece is the BiS piece and complete.</summary>
+    public const string BisLegendOnBis = "bis.legend.onbis";
+
+    /// <summary>Gear vs BiS legend: the right piece, its materia or high quality not yet.</summary>
+    public const string BisLegendPartly = "bis.legend.partly";
+
+    /// <summary>Gear vs BiS legend: another piece or an empty slot.</summary>
+    public const string BisLegendWrong = "bis.legend.wrong";
+
     /// <summary>Gear vs BiS: what the refresh button does, on hover.</summary>
     public const string BisRefreshHint = "bis.refresh.hint";
 

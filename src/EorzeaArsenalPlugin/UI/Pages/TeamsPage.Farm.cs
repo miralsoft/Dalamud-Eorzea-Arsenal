@@ -95,9 +95,9 @@ public sealed partial class TeamsPage
     /// </summary>
     private LegendEntry[] FarmLegend(ArFrame ar) =>
     [
-        new(LegendSymbol.Cross, T(LocKeys.TeamsFarmLegendMissing), ar.Style.Miss.Text),
-        new(LegendSymbol.Clock, T(LocKeys.TeamsFarmLegendEquip), ar.Style.Wait.Text),
-        new(LegendSymbol.Check, T(LocKeys.TeamsFarmLegendOnBis), ar.Style.Ok.Text),
+        LegendEntry.FromState(BadgeState.Miss, T(LocKeys.TeamsFarmLegendMissing)),
+        LegendEntry.FromState(BadgeState.Wait, T(LocKeys.TeamsFarmLegendEquip)),
+        LegendEntry.FromState(BadgeState.Ok, T(LocKeys.TeamsFarmLegendOnBis)),
     ];
 
     /// <summary>What one member's set needs, sorted: the pieces still to get, those only to put on, those on BiS.</summary>

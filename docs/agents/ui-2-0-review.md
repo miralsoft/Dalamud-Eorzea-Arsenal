@@ -1419,3 +1419,10 @@ the BiS slot rows, the Kaufberater's "Jetzt am besten" and its steps.
   taller than the window; no gap after the vertical timeline. Done.
 - Gear vs BiS: a legend at the top for the marks (the half diamond was not understood). Needs
   legend entries from states from ArsenalUI (item 44, widened with the operator); the legend follows with preview 3.
+
+## Done with ArsenalUI 1.3.0-preview.3 (lead)
+
+Pinned `[1.3.0-preview.3]`. Gear vs BiS has a legend at the top (slot list and grid) from `LegendEntry.FromState`
+(on BiS, partly, wrong). The legends that explain states now use `FromState` / `FromStage`: Kaufberater, Farm,
+calendar event status, relic stages. The team dots of the calendar and the mechanic swatches of the Mit-Plan stay
+plain symbols (no state).

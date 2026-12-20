@@ -164,6 +164,19 @@ public sealed class BisPage : IMainPage
             ar.Callout(status.Text, status.Kind);
         }
 
+        // What the marks before the pieces mean, drawn from the states themselves (2.0 review; ArsenalUI 1.3). The
+        // shopping list carries counts, not these marks.
+        if (View != BisViewMode.Shopping)
+        {
+            ar.Space();
+            ar.Legend(
+            [
+                LegendEntry.FromState(GearMarks.State(GearMark.Done), T(LocKeys.BisLegendOnBis)),
+                LegendEntry.FromState(GearMarks.State(GearMark.Partly), T(LocKeys.BisLegendPartly)),
+                LegendEntry.FromState(GearMarks.State(GearMark.Wrong), T(LocKeys.BisLegendWrong)),
+            ]);
+        }
+
         ar.Divider();
 
         var currentIndex = _gearSource.GetCurrentGearsetIndex();

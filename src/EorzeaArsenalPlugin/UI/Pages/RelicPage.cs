@@ -208,9 +208,9 @@ public sealed class RelicPage : IMainPage, IDisposable
     {
         ar.Legend(
         [
-            new LegendEntry(LegendSymbol.Filled, T(LocKeys.RelicLegendHeld), ar.Style.House.Fill),
-            new LegendEntry(LegendSymbol.Check, T(LocKeys.RelicLegendTicked), ar.Style.HouseText),
-            new LegendEntry(LegendSymbol.Outlined, T(LocKeys.RelicLegendMissing)),
+            LegendEntry.FromStage(StageState.Held, T(LocKeys.RelicLegendHeld)),
+            LegendEntry.FromStage(StageState.Ticked, T(LocKeys.RelicLegendTicked)),
+            LegendEntry.FromStage(StageState.Missing, T(LocKeys.RelicLegendMissing)),
         ]);
         ImGui.SameLine();
         ar.HelpMarker($"{T(LocKeys.RelicLegendHint)}\n\n{T(LocKeys.RelicReminder)}");

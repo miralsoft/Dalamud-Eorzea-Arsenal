@@ -641,10 +641,10 @@ public sealed class AdvisorPage : IMainPage
     /// </summary>
     private void DrawLegend(ArFrame ar) => ar.Legend(
     [
-        new LegendEntry(LegendSymbol.Check, T(LocKeys.AdvisorOnBis)),
-        new LegendEntry(LegendSymbol.Owned, T(LocKeys.AdvisorLegendOwned)),
-        new LegendEntry(LegendSymbol.Clock, T(LocKeys.AdvisorLegendNext)),
-        new LegendEntry(LegendSymbol.Best, T(LocKeys.AdvisorLegendBest)),
+        LegendEntry.FromState(BadgeState.Ok, T(LocKeys.AdvisorOnBis)),
+        LegendEntry.FromState(BadgeState.Owned, T(LocKeys.AdvisorLegendOwned)),
+        LegendEntry.FromState(BadgeState.Wait, T(LocKeys.AdvisorLegendNext)),
+        LegendEntry.FromState(BadgeState.Best, T(LocKeys.AdvisorLegendBest)),
     ]);
 
     /// <summary>
