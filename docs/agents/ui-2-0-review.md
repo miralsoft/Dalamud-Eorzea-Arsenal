@@ -1518,3 +1518,14 @@ plain symbols (no state).
   ArsenalUI keeps a heading while a row under it (up to the next heading of the same level) matched last frame,
   as it does for cards, so a result reads "Übertragung" / "Wann übertragen wird" / the row; gaps, spaces and
   help markers outside rows are left out while searching. The plugin already draws each tab under its name.
+- Settings search: the proposal above agreed by the operator (headings stay while a row under them matches;
+  gaps, spaces, help markers outside rows go while searching). ArsenalUI prompt.
+
+### Was ist neu, Problem melden, Log, Schnellsuche
+- Fine for the operator.
+- Lead:
+  - Was ist neu: an opened older version (1.3.0) starts its card with an empty strip above "Neu" (the card's
+    heading is left out, its room is not). ArsenalUI (`WhatsNew` folded rows; to discuss).
+  - Problem melden: "Noch 10 Zeichen, dann kann es los" is incomplete German. Plugin text, e.g. "Noch 10
+    Zeichen, dann kannst du senden" (EN already "...then it can be sent").
+  - Release: the 2.0.0 note's date (19.12.2026) becomes the real release date.
