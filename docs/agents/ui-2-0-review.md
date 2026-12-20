@@ -1426,3 +1426,11 @@ Pinned `[1.3.0-preview.3]`. Gear vs BiS has a legend at the top (slot list and g
 (on BiS, partly, wrong). The legends that explain states now use `FromState` / `FromStage`: Kaufberater, Farm,
 calendar event status, relic stages. The team dots of the calendar and the mechanic swatches of the Mit-Plan stay
 plain symbols (no state).
+
+## Round 4: full walk-through after preview 3 (operator, 2026-12-20). Collect only.
+
+### Übersicht
+- Aktionen: the two sync buttons in one width, so the status dots and texts after them start on one line.
+  ArsenalUI: `Button` takes no width; needs a width or an equal-width button column (to discuss).
+- Zu tun: hover works. With the hover, the chevron should go back to the row's far right end. ArsenalUI
+  (`ListItem`, item 18 had kept it within a readable line of the text; to discuss).
