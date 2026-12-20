@@ -342,3 +342,14 @@ so item 61's margin does not hide it). On the calendar tab: the month block fill
 under it, and the page scrolls sideways by the flow's gap. Expected: decide before moving the cursor (from
 `GetItemRectMax()` plus the gap against the right edge), or restore `CursorMaxPos.x` when the block wraps, so a
 wrapped block never widens the content.
+
+## Added after preview 15 (item 68)
+
+## 68 A compact badge first on a line sits above the text after it
+
+In the plugin's calendar day a past date reads `[Vergangen]  Deine Antwort: Ja  (?)`: a compact `Badge`, then
+`RowText`, then a `HelpMarker`, on one line that starts with the badge. The badge stands higher than the text and
+the "?" after it (they are aligned to the frame padding, the badge to the line's top). In the dates list the same
+three line up, because the line already holds controls of a control's height. Expected: as item 11 did for
+`JobBadge` and `StageTrack`, a badge takes a line as high as a control and stands on its centre, so badge, text and
+"?" share one centre line whether or not a control comes before them.

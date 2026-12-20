@@ -1636,3 +1636,6 @@ The page and block height diagnostics are removed (scroll jump confirmed gone).
   content by the gap; also the Teams header's `AlignEnd`).
 - Pinned `[1.3.0-preview.15]`: item 66 used (`CalendarOptions { DimPast = true }` on the team calendar), item 67
   automatic (no sideways scrollbar from a wrapped flow block or end-aligned group).
+- Calendar day, past date: the "Vergangen" badge sits higher than "Deine Antwort: Ja" and the "?". In the dates
+  list they line up (the line holds controls there). ArsenalUI item 68. Otherwise past dates, dimmed days and the
+  gone scrollbar are fine for the operator.
