@@ -1,4 +1,3 @@
-using System.Globalization;
 using System.Numerics;
 using ArsenalUI;
 using Dalamud.Bindings.ImGui;
@@ -48,9 +47,6 @@ public sealed class MainWindowRules
 {
     /// <summary>Whether a key is connected; without one only the pages usable without it are offered.</summary>
     public required Func<bool> Connected { get; init; }
-
-    /// <summary>A line for the log at debug level, for the page-height diagnostic (2.0 review, round 4).</summary>
-    public Action<string>? Debug { get; init; }
 
     /// <summary>Whether the teams are switched on.</summary>
     public required Func<bool> TeamsOffered { get; init; }
@@ -111,6 +107,9 @@ public sealed class MainWindow : ArsenalWindow
     private readonly List<(TitleButton Button, string TooltipKey, Func<bool>? Attention)> _buttons = [];
     private string _navSignature = string.Empty;
     private MainPage _current = MainPage.Overview;
+
+    /// <summary>The page shown, by name, for a report's context.</summary>
+    internal string CurrentPageName => _current.ToString();
     private MainPage? _pendingPage;
 
     /// <summary>Creates the window.</summary>
@@ -311,7 +310,6 @@ public sealed class MainWindow : ArsenalWindow
         }
 
         page.Draw(ar);
-        MeasurePageHeight(page);
 
         // A page that has finished (a reconciliation done, the consent question answered) has nothing left.
         if (_visible.Contains(page) && page.Finished)
@@ -489,26 +487,6 @@ public sealed class MainWindow : ArsenalWindow
         public string? GroupKey { get; init; }
 
         public IReadOnlyList<string> TabLabels(Localizer localizer) => [.. tabKeys.Select(localizer.Get)];
-    }
-
-    // Temporary diagnostic (2.0 review, round 4): the scrollbar of a long page jumped a little while scrolling fast,
-    // so the page's height seems to change between frames. Logged at debug level when it does; removed once the cause
-    // is known.
-    private object? _measuredPage;
-    private float _measuredHeight;
-
-    private void MeasurePageHeight(object page)
-    {
-        var height = ImGui.GetScrollMaxY();
-        if (ReferenceEquals(page, _measuredPage) && MathF.Abs(height - _measuredHeight) > 0.5f)
-        {
-            _rules.Debug?.Invoke(string.Create(
-                CultureInfo.InvariantCulture,
-                $"Page height changed on {page.GetType().Name}: {_measuredHeight:0.0} -> {height:0.0} (scroll {ImGui.GetScrollY():0})."));
-        }
-
-        _measuredPage = page;
-        _measuredHeight = height;
     }
 }
 

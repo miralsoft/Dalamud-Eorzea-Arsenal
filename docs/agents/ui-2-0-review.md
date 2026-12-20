@@ -1608,3 +1608,11 @@ until the scroll jump is checked in game.
 - Errors while drawing a page: the operator wants the plugin's own error page instead of Dalamud's red panel.
   Agreed: ArsenalUI item 63 (the library closes its open scopes and draws an error page in the content area with
   "Erneut versuchen", "Problem melden", "Details kopieren"); the plugin then logs once and wires the report.
+
+## Done with ArsenalUI 1.3.0-preview.13 (lead)
+
+Pinned `[1.3.0-preview.13]` (items 59 to 63 answered). Automatic: settings search no longer throws (59), buttons
+in narrow cells wrap or show their icon (60), no sideways scrollbar of a few pixels (61), links wrap (62).
+Plugin: the error page (63) is wired: `PageFailed` logs once, `ReportProblem` opens the report window as a bug
+with the subject and the error's first line filled in (`ReportWindow.OpenForError`, key `ReportPageFailedSubject`).
+The page and block height diagnostics are removed (scroll jump confirmed gone).

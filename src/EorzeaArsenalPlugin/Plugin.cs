@@ -475,7 +475,6 @@ public sealed class Plugin : IDalamudPlugin
             () => _features.Has(FeatureNames.TeamGoals), IsCurrency, _log);
 
         _bisPage = new BisPage(_config, _store, _localizer, _bisService, _gearSource, _obtainService, _worldActions, _holdingsService, _advisorService, ServerCharacterId, Save, LinkItemInChat, () => _jobTable.Current, OpenExternalLink, _goalActions);
-        _bisPage.Debug = _log.Debug;
         _advisorPage = new AdvisorPage(_config, _store, _localizer, _bisService, _advisorService, _trackedItems, _holdingsService, _obtainService, _gearSource, _worldActions, ServerCharacterId, LinkItemInChat, _goalActions);
 #if EORZEA_ARSENAL_DEVTOOLS
         // Named once, used twice: each probe is a button, and "Everything" is all of them in order. A
@@ -549,7 +548,6 @@ public sealed class Plugin : IDalamudPlugin
         _mainWindow = new MainWindow(_ui, _localizer, _config, Save, new MainWindowRules
         {
             Connected = () => _store.HasKey,
-            Debug = _log.Debug,
             TeamsOffered = () => _config.SyncTeams,
             RelicsOffered = () => _features.Has(FeatureNames.Relics),
             GoalsOffered = GoalsOffered,
@@ -587,6 +585,12 @@ public sealed class Plugin : IDalamudPlugin
             WhatsNew = new WhatsNewPage(_config, _localizer, Save),
         });
         _teamsPage.Toast = (text, good) => _mainWindow.ShowToast(text, good ? ToastKind.Success : ToastKind.Error);
+
+        // A page that throws while it is drawn shows ArsenalUI's error page instead of Dalamud's panel (2.0 review,
+        // ArsenalUI 1.3): logged once per failure, and "Problem melden" opens the report with what went wrong.
+        _mainWindow.PageFailed += (_, e) =>
+            _log.Error($"Page {_mainWindow.CurrentPageName} failed to draw: {e.Failure.Error.GetType().Name}: {e.Failure.Error.Message}\n{e.Failure.Error.StackTrace}");
+        _mainWindow.ReportProblem = failure => _reportWindow.OpenForError(_mainWindow.CurrentPageName, failure.Error);
 
         // Report from where it went wrong. The label is what turns a report into something that can be
         // acted on: "it does not work" from the Advisor is a different search than the same sentence

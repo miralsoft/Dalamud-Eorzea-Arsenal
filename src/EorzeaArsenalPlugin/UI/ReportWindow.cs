@@ -87,6 +87,28 @@ public sealed class ReportWindow : ArsenalWindow
     private string? _where;
 
     /// <summary>
+    /// Opens the window for a page that failed to draw (ArsenalUI's error page): a bug report, the subject and the first
+    /// line naming what went wrong, for the player to add what they did. Nothing is sent until they send it.
+    /// </summary>
+    /// <param name="where">The page that failed.</param>
+    /// <param name="error">What it threw.</param>
+    public void OpenForError(string where, Exception error)
+    {
+        ArgumentNullException.ThrowIfNull(error);
+        Open(where);
+        _kind = ContactKinds.Bug;
+        if (_subject.Length == 0)
+        {
+            _subject = T(LocKeys.ReportPageFailedSubject);
+        }
+
+        if (_message.Length == 0)
+        {
+            _message = $"{error.GetType().Name}: {error.Message}\n\n";
+        }
+    }
+
+    /// <summary>
     /// Asks once what the inbox currently accepts. A topic that has been switched off would otherwise
     /// still be offered, and the player's report would fail with a 503 through no fault of theirs.
     /// </summary>

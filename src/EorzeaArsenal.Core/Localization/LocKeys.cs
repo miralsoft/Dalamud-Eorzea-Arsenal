@@ -1982,6 +1982,9 @@ public static class LocKeys
     /// <summary>Report form: {0} more characters needed.</summary>
     public const string ReportCharsLeftMany = "report.charsleft.many";
 
+    /// <summary>Report window: the subject when a page failed to draw.</summary>
+    public const string ReportPageFailedSubject = "report.pagefailed.subject";
+
     /// <summary>Report form: the subject is still empty.</summary>
     public const string ReportNeedSubject = "report.needsubject";
 

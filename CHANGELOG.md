@@ -228,6 +228,11 @@ Built in `release/v2.0.0`: the whole interface on ArsenalUI, a redesign and noth
   "Gespeichert." as a short message at the bottom of the main window instead of a line at the top; a refusal
   stays where it happened.
 
+- **Error page**: a page that fails to draw shows an error page in the plugin's look instead of Dalamud's red
+  panel, with "Erneut versuchen", "Problem melden" (opens the report with what went wrong) and "Details
+  kopieren"; the rest of the window stays usable. Links such as a relic's next stage wrap instead of running off
+  the page.
+
 ### Fixed
 - **Mitigation plan**: the vertical timeline no longer adds a second scrollbar to a window large enough for it.
 - **Mitigation plan**: an action's description shows its values again ("Dauer: 10 Sekunden" instead of
