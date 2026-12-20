@@ -26,6 +26,11 @@ in game, every gap handed over (`docs/agents/prompts/arsenalui-1-3-0.md` items 4
 prerelease `[1.3.0-preview.16]` with everything adopted (round 4 closed by the operator 2026-12-20). Left:
 ArsenalUI 1.3.0 published on nuget.org, then the switch below; the frame cost (same four views), new help
 screenshots, the release date of the 2.0.0 note, the release.
+**Next session (operator, 2026-12-20):** one pass in game for the English help screenshots and every function
+together, against the dev server (the operator switched the plugin to dev), from
+`docs/agents/test-and-screenshots-2-0.md` (first start without a connection, every page, errors on purpose). The
+lead's code sweep (stale workaround comments, CHANGELOG and release notes against what ships, the diff against
+1.3.0) and the dev probe come after, when the operator asks.
 **Before the release:** while testing ArsenalUI 1.3 the plugin may pin a local prerelease `[1.3.0-preview.N]`
 from `../local-feed` through an untracked `nuget.config`; switch back to `[1.3.0]` from nuget.org and delete
 that `nuget.config` before 2.0 is pushed (CI cannot see the local feed).
