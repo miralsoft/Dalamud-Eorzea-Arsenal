@@ -1244,3 +1244,10 @@ Known from the operator: the account panel changes in ArsenalUI 1.3; What's new 
 - Log: `ILog.Debug` (default no-op), `LogLevel.Debug` in the buffer and the page filter, Dalamud debug only
   at verbose; the weekly refresh internals moved there.
 - Counts: goal tooltip hints and "Zuordnungen übernehmen" in "x von y".
+
+## Done in fix/2-0-human-texts (lead, 2026-12-20)
+
+- 35 hint, reason and error texts outside the Teams pages rewritten DE and EN so they speak to the player:
+  no "Schlüssel", "gear:write", "Kennung", "ratenbegrenzt", "unpersönliche Spieldaten"; each says what is
+  going on and what to do ("Verbinde dich in den Einstellungen neu", "Übertrag einmal dein Gear"). The Teams
+  texts are done by the Teams agent in its round-2 branch.

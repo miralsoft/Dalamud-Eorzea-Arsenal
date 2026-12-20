@@ -144,6 +144,10 @@ Built in `release/v2.0.0`: the whole interface on ArsenalUI, a redesign and noth
   puts "Discord öffnen" under its sentence; developer lines go to a new debug level (log page filter, Dalamud
   log only when verbose); goal hints and the bulk accept say "x von y".
 
+- **Texts that speak to the player**: hints, reasons and error messages say what is going on and what to do,
+  without key scopes or technical terms ("Deiner Verbindung fehlt ein Recht. Verbinde dich in den Einstellungen
+  neu." instead of "Deinem Schlüssel fehlt die Berechtigung gear:write").
+
 ### Fixed
 - Folding sections no longer show their id in the title ("##needs10") on BiS, advisor and team contents.
 - The own answer to a date or a poll was marked with a dot the font does not have and read "= Ja"; the
