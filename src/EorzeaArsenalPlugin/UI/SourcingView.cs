@@ -22,7 +22,7 @@ namespace EorzeaArsenal.Plugin.UI;
 /// </summary>
 /// <remarks>
 /// Drawn with ArsenalUI throughout: every way as the library's sourcing steps (<see cref="Draw"/>), the farm's
-/// one-line summary in the theme's colours (<see cref="DrawCompact"/>), the map entry as a library menu item.
+/// compact summary in the theme's colours (<see cref="DrawCompact"/>), the map entry as a library menu item.
 /// </remarks>
 internal sealed class SourcingView
 {
@@ -170,10 +170,16 @@ internal sealed class SourcingView
     // --- Public rendering -------------------------------------------------------------------------
 
     /// <summary>
-    /// A compact one-line summary for the farm: the primary way's steps joined by an arrow, each in the colour of
-    /// whether it can be done now, a fight in the link colour like every other content name, plus an "or ..."
-    /// hint when other ways exist (the hover lists them all). Without any way, a muted dash.
+    /// A compact summary for the farm: the primary way's steps joined by an arrow, each in the colour of whether it
+    /// can be done now, a fight in the link colour like every other content name, plus an "or ..." hint when other
+    /// ways exist (the hover lists them all). Without any way, a muted dash.
     /// </summary>
+    /// <remarks>
+    /// Wrapped within the room left on the line, never past the right edge of the window or card it stands in
+    /// (2.0 review, round 4): a part that does not fit after the one before starts a new line at the summary's
+    /// left edge, an arrow staying with the step after it; a part wider than the whole room wraps inside it. Call
+    /// it inside a group, so a new line starts at the summary's left edge and the hover covers every line.
+    /// </remarks>
     public void DrawCompact(ArFrame ar, string? source, List<FarmRoute>? routes, long equippedItemId = 0, bool ownershipKnown = true)
     {
         _ownershipKnown = ownershipKnown;
@@ -187,34 +193,91 @@ internal sealed class SourcingView
         }
 
         var gap = ar.Px(ar.Style.SpaceUnit);
+        var line = new CompactLine(ImGui.GetCursorScreenPos().X, ImGui.GetContentRegionAvail().X);
+
+        // A wrap position of 0 wraps text at the content region's right edge, the edge the line measures against.
+        ImGui.PushTextWrapPos(0f);
         var steps = methods[0];
         for (var i = 0; i < steps.Count; i++)
         {
-            if (i > 0)
+            var (ready, _) = StepStatus(steps[i]);
+            var color = ImGui.ColorConvertU32ToFloat4(StepColor(ar, steps[i], ready));
+            var text = CompactStep(steps[i]);
+            if (i == 0)
             {
-                ImGui.SameLine(0f, gap);
-                ImGui.TextColored(muted, "→");
-                ImGui.SameLine(0f, gap);
+                line.Place(ImGui.CalcTextSize(text).X, gap);
+                line.Text(color, text);
+                continue;
             }
 
-            var (ready, _) = StepStatus(steps[i]);
-            ImGui.TextColored(ImGui.ColorConvertU32ToFloat4(StepColor(ar, steps[i], ready)), CompactStep(steps[i]));
+            // The arrow goes with the step after it, so no line ends in one.
+            line.Place(ImGui.CalcTextSize("→").X + gap + ImGui.CalcTextSize(text).X, gap);
+            line.Text(muted, "→");
+            ImGui.SameLine(0f, gap);
+            line.Text(color, text);
         }
 
         // Say plainly when the way on screen is one the player can take right now: that is the whole
-        // reason it was moved to the front.
+        // reason it was moved to the front. On a line of its own it needs no separator.
         if (_ownershipKnown && IsDoableNow(steps))
         {
-            ImGui.SameLine(0f, gap * 1.5f);
-            ImGui.TextColored(ImGui.ColorConvertU32ToFloat4(ar.Style.Ok.Text), $"· {T(LocKeys.SourceDoableNow)}");
+            var doable = T(LocKeys.SourceDoableNow);
+            var beside = line.Place(ImGui.CalcTextSize($"· {doable}").X, gap * 1.5f);
+            line.Text(ImGui.ColorConvertU32ToFloat4(ar.Style.Ok.Text), beside ? $"· {doable}" : doable);
         }
 
         // There is another way in (e.g. a savage piece can also be traded for books): name it briefly
         // so the row does not read as if the drop were the only option.
         if (methods.Count > 1 && methods[1].Count > 0)
         {
-            ImGui.SameLine(0f, gap * 1.5f);
-            ImGui.TextColored(muted, $"{T(LocKeys.SourceOr)} {StepVerb(methods[1][^1])}");
+            var other = $"{T(LocKeys.SourceOr)} {StepVerb(methods[1][^1])}";
+            line.Place(ImGui.CalcTextSize(other).X, gap * 1.5f);
+            line.Text(muted, other);
+        }
+
+        ImGui.PopTextWrapPos();
+    }
+
+    /// <summary>
+    /// The flow of <see cref="DrawCompact"/>: where the next part goes, beside the last one or at the start of a new
+    /// line, measured against the right edge of the room the summary started in. A struct, so a frame allocates
+    /// nothing for it.
+    /// </summary>
+    private struct CompactLine(float left, float room)
+    {
+        private readonly float _right = left + MathF.Max(room, 1f);
+        private float _end = float.NaN;
+
+        /// <summary>
+        /// Readies the next part: beside the one before (true) when it fits there, otherwise on a new line.
+        /// </summary>
+        /// <param name="width">The part's width, its leading arrow included.</param>
+        /// <param name="spacing">The space between it and the part before on the same line.</param>
+        public readonly bool Place(float width, float spacing)
+        {
+            if (float.IsNaN(_end))
+            {
+                return true;
+            }
+
+            if (_end + spacing + width <= _right)
+            {
+                ImGui.SameLine(0f, spacing);
+                return true;
+            }
+
+            return false;
+        }
+
+        /// <summary>Draws one piece of text where the cursor is and notes where it ended.</summary>
+        public void Text(Vector4 color, string text)
+        {
+            ImGui.TextColored(color, text);
+
+            // A piece the wrap broke onto more lines ends below: the next part starts a line of its own.
+            var min = ImGui.GetItemRectMin();
+            var max = ImGui.GetItemRectMax();
+            _end = max.Y - min.Y > ImGui.GetTextLineHeight() * 1.5f ? _right : max.X;
         }
     }
 

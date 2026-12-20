@@ -207,6 +207,10 @@ Built in `release/v2.0.0`: the whole interface on ArsenalUI, a redesign and noth
 - **Gear vs BiS legend**: the top of the slot list and the grid explains the marks before the pieces: on BiS,
   right piece with materia or HQ missing, other piece or empty. The legends of the advisor, the farm, the
   calendar and the relics draw their marks from the same states as the lines they explain.
+- **Teams absences**: in "Deine Abwesenheiten" the dates, hours, level, teams and buttons are as wide as their
+  text, the note takes the rest, so "30.12.2026 - 06.01.2027" and "Dieses Team" are no longer cut.
+- **Teams farm by member**: the steps to get a piece wrap within the room left on their line, so the page never
+  scrolls sideways.
 
 - **Fourth look**: the overview names only when a sync last went through; the shopping list's hover starts
   with the item's icon and name; the advisor shows the average item level alone when nothing changes; goals no
