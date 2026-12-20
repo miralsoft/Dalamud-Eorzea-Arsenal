@@ -530,6 +530,7 @@ public sealed class SettingsPage : IMainPage, IDisposable
         SwitchRow(ar, T(LocKeys.TeamsDefaultShowOther), T(LocKeys.TeamsDefaultShowOtherHint), _config.TeamsDefaultShowOther, v => _config.TeamsDefaultShowOther = v);
         string[] phases = [T(LocKeys.TeamsDefaultPhasesAll), T(LocKeys.TeamsDefaultPhasesFirst)];
         ComboRow(ar, T(LocKeys.TeamsDefaultPhasesLabel), T(LocKeys.TeamsDefaultPhasesHint), _config.TeamsDefaultAllPhases ? 0 : 1, phases, i => _config.TeamsDefaultAllPhases = i == 0);
+        SwitchRow(ar, T(LocKeys.TeamsMitVertical), T(LocKeys.TeamsMitVerticalHint), _config.TeamsMitVertical, v => _config.TeamsMitVertical = v);
 
         ar.Heading(T(LocKeys.SectionTextSize));
         ScaleRow(ar, T(LocKeys.TeamsEventScale), T(LocKeys.TeamsEventScaleHint), _config.TeamsEventTextScale, v => _config.TeamsEventTextScale = v);

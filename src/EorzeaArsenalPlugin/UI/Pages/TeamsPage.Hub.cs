@@ -10,8 +10,6 @@ namespace EorzeaArsenal.Plugin.UI.Pages;
 /// <summary>The content hub (bosses, drops, resources) and the FFLogs tab.</summary>
 public sealed partial class TeamsPage
 {
-    private const float DropIconGap = 16f;
-
     // Notes whose text was unfolded or folded by hand, against the setting's default for every note.
     private readonly HashSet<long> _notesToggled = [];
 
@@ -56,7 +54,7 @@ public sealed partial class TeamsPage
             if (ar.Section(content.Name ?? string.Empty, defaultOpen: false))
             {
                 _activeQuery = $"?content={content.Id}";
-                if (ar.Button($"{T(LocKeys.TeamsOpenWeb)}##web{content.Id}", ButtonKind.Text))
+                if (ar.Link($"{T(LocKeys.TeamsOpenWeb)}##web{content.Id}", LinkKind.External))
                 {
                     OpenApp($"/teams/{team.Id}/inhalte?content={content.Id}");
                 }
@@ -82,11 +80,11 @@ public sealed partial class TeamsPage
 
         ar.Caption(T(LocKeys.TeamsBosses));
         var german = _localizer.Language == Localizer.German;
-        var nameWidth = bosses.Max(b => ImGui.CalcTextSize(b.Name ?? string.Empty).X) + ar.Px(DropIconGap);
+        // The drops start in one column after the longest name, a section step apart, as the drops between them.
+        var nameWidth = bosses.Max(b => ImGui.CalcTextSize(b.Name ?? string.Empty).X) + ar.Px(ar.Style.SpaceSection);
         var left = ImGui.GetCursorPosX();
         foreach (var boss in bosses.OrderBy(b => b.Floor ?? int.MaxValue))
         {
-            ImGui.AlignTextToFramePadding();
             ImGui.TextUnformatted(boss.Name ?? string.Empty);
             var first = true;
             foreach (var drop in boss.Drops ?? [])
@@ -98,7 +96,7 @@ public sealed partial class TeamsPage
                 }
                 else
                 {
-                    ImGui.SameLine(0f, ar.Px(DropIconGap));
+                    ar.GroupGap();
                 }
 
                 var text = drop.Text(german);
@@ -264,7 +262,7 @@ public sealed partial class TeamsPage
 
         // The server's label for what is linked. For a guild linked by its id it carries no name ("Guild #…");
         // the name would have to come from the server, the plugin does not look it up.
-        if (ar.Button($"{connection.Label ?? "FFLogs"}##conn", ButtonKind.Tonal) && !string.IsNullOrEmpty(connection.Url))
+        if (ar.Link($"{connection.Label ?? "FFLogs"}##conn", LinkKind.External) && !string.IsNullOrEmpty(connection.Url))
         {
             OpenExternal(connection.Url);
         }
@@ -307,7 +305,8 @@ public sealed partial class TeamsPage
                 table.Cell(report.Title ?? report.Zone ?? report.Code ?? "?");
                 table.Cell(report.Kills > 0 ? Kills(report.Kills) : string.Empty, ar.Style.Ok.Text);
                 table.Cell(report.Wipes > 0 ? Wipes(report.Wipes) : string.Empty, ar.Style.Miss.Text);
-                if (table.CellButton("FFLogs") && !string.IsNullOrEmpty(report.Code))
+                // The report on FFLogs as the link's icon in the link colour, the site's name on hover.
+                if (table.CellIcon(FontAwesomeIcon.ExternalLinkAlt, "FFLogs", ar.Style.AccentText) && !string.IsNullOrEmpty(report.Code))
                 {
                     open = report.Code;
                 }

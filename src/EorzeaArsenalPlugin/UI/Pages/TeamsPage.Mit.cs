@@ -4,6 +4,7 @@ using ArsenalUI;
 using Dalamud.Bindings.ImGui;
 using Dalamud.Interface;
 using Dalamud.Utility;
+using EorzeaArsenal.Core;
 using EorzeaArsenal.Localization;
 using EorzeaArsenal.Model;
 using LuminaAction = Lumina.Excel.Sheets.Action;
@@ -12,12 +13,14 @@ namespace EorzeaArsenal.Plugin.UI.Pages;
 
 /// <summary>
 /// The mit cheat sheet: per plan its mechanics and each job's planned cooldowns on a time axis, one timeline per
-/// phase. Job, phases and the mechanic tags filter what is shown.
+/// phase (each phase counts from its own start, as the server's times do), its name on the timeline's band. Job,
+/// phases and the mechanic kinds filter what is shown; the orientation follows the setting.
 /// </summary>
 public sealed partial class TeamsPage
 {
-    // Wider than this and the action's description wraps in its hover.
-    private const float TooltipWidth = 340f;
+    // The widths of the filter blocks that hold one control, in unscaled pixels.
+    private const float PlanBlockWidth = 240f;
+    private const float JobBlockWidth = 160f;
 
     // The timelines worked out for the sheet and filters shown, so the game data is read once per change and not
     // every frame.
@@ -44,24 +47,30 @@ public sealed partial class TeamsPage
             _planIndex = 0;
         }
 
-        // Plan picker: a real name (name, then boss, then #id).
-        var planNames = plans.Select(PlanLabel).ToArray();
-        var planRef = _planIndex;
-        if (Combo(ar, ar.Px(240f), T(LocKeys.TeamsPlanLabel), ref planRef, planNames))
-        {
-            _planIndex = planRef;
-            _selectedJob = null;
-        }
-
+        // The website link of the page header opens this plan: the tab has no second one (2.0 review).
         var plan = plans[_planIndex];
         _activeQuery = $"?plan={plan.Id}";
-        ImGui.SameLine();
-        if (ar.Button(T(LocKeys.TeamsOpenWeb), ButtonKind.Text))
+        Ensure(_mitSlot, $"{team.Id}:{plan.Id}", ct => _teams.GetMitSheetAsync(team.Id, plan.Id, ct));
+        var sheet = _mitSlot.Loading || _mitSlot.Error is not null ? null : _mitSlot.Value?.Data;
+        var jobs = sheet?.Plan is null ? [] : PlanJobs(sheet);
+        if (sheet?.Plan is not null)
         {
-            OpenApp($"/teams/{team.Id}/mit?plan={plan.Id}");
+            _selectedJob ??= ResolveJob(plan.Id, jobs);
+            SyncPhaseState($"{team.Id}:{plan.Id}", sheet);
         }
 
-        Ensure(_mitSlot, $"{team.Id}:{plan.Id}", ct => _teams.GetMitSheetAsync(team.Id, plan.Id, ct));
+        // The filters side by side, wrapping on a narrow window. The runtime state seeds from the config defaults
+        // on each plan change (see SyncPhaseState).
+        using (ar.Flow())
+        {
+            DrawPlanFilter(ar, plans);
+            if (sheet?.Plan is not null)
+            {
+                DrawJobFilter(ar, plan, jobs);
+                DrawPhaseChecks(ar, sheet);
+                DrawTagFilter(ar);
+            }
+        }
 
         if (_mitSlot.Loading)
         {
@@ -75,40 +84,57 @@ public sealed partial class TeamsPage
             return;
         }
 
-        var sheet = _mitSlot.Value?.Data;
         if (sheet?.Plan is null)
         {
             ar.Caption(T(LocKeys.TeamsNoPlan));
             return;
         }
 
-        var jobs = PlanJobs(sheet);
-        _selectedJob ??= ResolveJob(plan.Id, jobs);
-        SyncPhaseState($"{team.Id}:{plan.Id}", sheet);
+        ar.Space();
+        ar.Legend(MechanicLegend(ar));
+        ar.Space(Spacing.Section);
+        var activeJobs = _showAllJobs ? jobs : (string.IsNullOrEmpty(_selectedJob) ? [] : [_selectedJob]);
+        DrawMitTimeline(ar, sheet, activeJobs);
+    }
 
-        // Controls: job, phases, tag filter. The runtime state seeds from the config defaults on each plan
-        // change (see SyncPhaseState).
-        ar.Checkbox(T(LocKeys.TeamsAllJobs), ref _showAllJobs);
-        var showAll = _showAllJobs;
-
-        if (!showAll && jobs.Length > 0)
+    /// <summary>The plan picker: a real name (name, then boss, then #id).</summary>
+    private void DrawPlanFilter(ArFrame ar, List<MitPlanRef> plans)
+    {
+        using var block = ar.FlowBlock(T(LocKeys.TeamsPlanLabel), PlanBlockWidth);
+        var planRef = _planIndex;
+        if (ar.Combo("##mitplan", ref planRef, [.. plans.Select(PlanLabel)]))
         {
-            var jobIdx = Math.Max(0, Array.IndexOf(jobs, _selectedJob));
-            var jobRef = jobIdx;
-            if (Combo(ar, ar.Px(140f), T(LocKeys.TeamsJobLabel), ref jobRef, jobs))
-            {
-                _selectedJob = jobs[jobRef];
-                _config.TeamsPlanJob[plan.Id.ToString()] = _selectedJob;
-                _save();
-            }
+            _planIndex = planRef;
+            _selectedJob = null;
+        }
+    }
+
+    /// <summary>
+    /// The job: every job, or one. One dropdown with "All jobs" as its first entry, so choosing all of them does not
+    /// take a control away and move the filters after it (2.0 review).
+    /// </summary>
+    private void DrawJobFilter(ArFrame ar, MitPlanRef plan, string[] jobs)
+    {
+        if (jobs.Length == 0)
+        {
+            return;
         }
 
-        DrawPhaseChecks(ar, sheet);
-        DrawTagFilter(ar);
-        ar.Divider();
+        using var block = ar.FlowBlock(T(LocKeys.TeamsJobLabel), JobBlockWidth);
+        string[] items = [T(LocKeys.TeamsAllJobs), .. jobs];
+        var index = _showAllJobs ? 0 : Math.Max(0, Array.IndexOf(jobs, _selectedJob)) + 1;
+        if (!ar.Combo("##mitjob", ref index, items))
+        {
+            return;
+        }
 
-        var activeJobs = showAll ? jobs : (string.IsNullOrEmpty(_selectedJob) ? [] : [_selectedJob]);
-        DrawMitTimeline(ar, sheet, activeJobs);
+        _showAllJobs = index == 0;
+        if (!_showAllJobs)
+        {
+            _selectedJob = jobs[index - 1];
+            _config.TeamsPlanJob[plan.Id.ToString(CultureInfo.InvariantCulture)] = _selectedJob;
+            _save();
+        }
     }
 
     private void DrawPhaseChecks(ArFrame ar, MitSheet sheet)
@@ -119,13 +145,17 @@ public sealed partial class TeamsPage
             return; // a single phase or none: nothing to filter
         }
 
-        ImGui.AlignTextToFramePadding();
-        ar.Caption(T(LocKeys.TeamsPhasesLabel));
+        var names = Enumerable.Range(0, _phaseChecked.Length).Select(p => PhaseName(phases, p)).ToList();
+        using var block = ar.FlowBlock(T(LocKeys.TeamsPhasesLabel), ChipsWidth(ar, names));
         for (var p = 0; p < _phaseChecked.Length; p++)
         {
-            ImGui.SameLine();
+            if (p > 0)
+            {
+                ImGui.SameLine();
+            }
+
             var on = _phaseChecked[p];
-            if (ar.Chip(PhaseName(phases, p) + $"##phase{p}", ref on))
+            if (ar.Chip(names[p] + $"##phase{p}", ref on))
             {
                 _phaseChecked[p] = on;
             }
@@ -134,15 +164,39 @@ public sealed partial class TeamsPage
 
     private void DrawTagFilter(ArFrame ar)
     {
-        ImGui.AlignTextToFramePadding();
-        ar.Caption(T(LocKeys.TeamsFilterLabel));
+        string[] names = [T(LocKeys.TeamsTagRaidwide), T(LocKeys.TeamsTagTankbuster), T(LocKeys.TeamsTagOther)];
+        using var block = ar.FlowBlock(T(LocKeys.TeamsFilterLabel), ChipsWidth(ar, names));
+        ar.Chip(names[0] + "##tRw", ref _tagRaidwide);
         ImGui.SameLine();
-        ar.Chip(T(LocKeys.TeamsTagRaidwide) + "##tRw", ref _tagRaidwide);
+        ar.Chip(names[1] + "##tTb", ref _tagTankbuster);
         ImGui.SameLine();
-        ar.Chip(T(LocKeys.TeamsTagTankbuster) + "##tTb", ref _tagTankbuster);
-        ImGui.SameLine();
-        ar.Chip(T(LocKeys.TeamsTagOther) + "##tOt", ref _tagOther);
+        ar.Chip(names[2] + "##tOt", ref _tagOther);
     }
+
+    /// <summary>
+    /// How wide a row of chips is when every one is ticked (a ticked chip carries a tick before its text), in
+    /// unscaled pixels for a flow block: the library's chip measures, padding on both sides and the tick.
+    /// </summary>
+    private static float ChipsWidth(ArFrame ar, IReadOnlyList<string> labels)
+    {
+        var unit = ar.Px(ar.Style.SpaceUnit);
+        var mark = ImGui.GetTextLineHeight() * 0.8f;
+        var width = ImGui.GetStyle().ItemSpacing.X * Math.Max(0, labels.Count - 1);
+        foreach (var label in labels)
+        {
+            width += (unit * 7f) + mark + ImGui.CalcTextSize(label).X;
+        }
+
+        return width / ar.Px(1f);
+    }
+
+    /// <summary>The kinds of mechanic in the colours the timeline draws them in, as the filter chips name them.</summary>
+    private LegendEntry[] MechanicLegend(ArFrame ar) =>
+    [
+        new(LegendSymbol.Swatch, T(LocKeys.TeamsTagRaidwide), ar.Style.Danger.Text),
+        new(LegendSymbol.Swatch, T(LocKeys.TeamsTagTankbuster), ar.Style.Wait.Text),
+        new(LegendSymbol.Swatch, T(LocKeys.TeamsTagOther), ar.Style.TextSecondary),
+    ];
 
     private void DrawMitTimeline(ArFrame ar, MitSheet sheet, string[] jobs)
     {
@@ -153,11 +207,10 @@ public sealed partial class TeamsPage
             string.Concat(_phaseChecked.Select(c => c ? '1' : '0')),
             _tagRaidwide,
             _tagTankbuster,
-            _tagOther,
-            ar.Px(TooltipWidth).ToString(CultureInfo.InvariantCulture));
+            _tagOther);
         if (_mitCache is not { } cache || !ReferenceEquals(cache.Sheet, sheet) || cache.Signature != signature)
         {
-            cache = new MitCache(sheet, signature, BuildPhases(sheet, jobs, ar.Px(TooltipWidth)));
+            cache = new MitCache(sheet, signature, BuildPhases(sheet, jobs));
             _mitCache = cache;
         }
 
@@ -167,31 +220,44 @@ public sealed partial class TeamsPage
             return;
         }
 
-        // One timeline per phase; each scrolls along its time axis by itself, and the page scrolls down.
-        var showPhaseHeaders = Math.Max(1, _phaseChecked.Length) > 1;
+        // One timeline per phase, its name on its band; each scrolls along its time axis by itself, and the page
+        // scrolls down. Left to right or top to bottom as the settings say (operator decision 6).
+        var first = true;
         foreach (var phase in cache.Phases)
         {
-            if (showPhaseHeaders)
+            if (!first)
             {
-                ar.Divider(phase.Name);
+                ar.Space(Spacing.Section);
             }
 
-            ar.MitigationTimeline($"##mit{phase.Index}", phase.Mechanics, phase.Lanes, phase.Duration);
+            first = false;
+            ar.MitigationTimeline(
+                $"##mit{phase.Index}",
+                phase.Mechanics,
+                phase.Lanes,
+                phase.Duration,
+                new MitTimelineOptions { Vertical = _config.TeamsMitVertical, Phases = phase.Bands });
         }
     }
 
     /// <summary>
-    /// The visible phases with their mechanics (filtered by tag) and one lane per job with its planned actions. A
+    /// The visible phases with their mechanics (filtered by kind) and one lane per job with its planned actions. A
     /// phase shows when it is ticked and has anything left after the filters.
     /// </summary>
-    private List<MitPhase> BuildPhases(MitSheet sheet, string[] jobs, float wrapWidth)
+    /// <remarks>
+    /// The server counts each phase from its own start (0:30 in phase three is not 0:30 in phase one), so every
+    /// phase is a timeline of its own from 0. Its band names it; a use before the pull, which only the first phase
+    /// can have, gets a band of its own before it.
+    /// </remarks>
+    private List<MitPhaseView> BuildPhases(MitSheet sheet, string[] jobs)
     {
         var cooldowns = (sheet.Cooldowns ?? []).ToDictionary(c => c.Id, c => c);
         var rows = sheet.Rows ?? [];
         var placements = sheet.Placements ?? [];
         var phases = sheet.Plan?.Phases ?? [];
         var phaseCount = Math.Max(1, _phaseChecked.Length);
-        var visible = new List<MitPhase>();
+        var named = phaseCount > 1 || phases.Count > 0;
+        var visible = new List<MitPhaseView>();
         for (var p = 0; p < phaseCount; p++)
         {
             if (p < _phaseChecked.Length && !_phaseChecked[p])
@@ -206,10 +272,8 @@ public sealed partial class TeamsPage
                 continue;
             }
 
-            // The axis starts at the pull; a planned use before it (a pre-pull shield) sits at the start and its
-            // hover names the real time.
             var mechanics = mechs
-                .Select(m => new MitMechanic(Math.Max(0, m.TimeS), MechanicLabel(m), Heavy(m.Tag)))
+                .Select(m => new MitMechanic(m.TimeS, m.Label ?? string.Empty, Heavy(m.Tag)) { Kind = KindOf(m.Tag) })
                 .ToList();
             var lanes = jobs
                 .Select(job => new MitLane(
@@ -218,7 +282,7 @@ public sealed partial class TeamsPage
                     places
                         .Where(pl => string.Equals(pl.Job, job, StringComparison.OrdinalIgnoreCase))
                         .OrderBy(pl => pl.TimeS)
-                        .Select(pl => MitUse(pl, cooldowns.GetValueOrDefault(pl.CatalogId), wrapWidth))
+                        .Select(pl => MitUse(pl, cooldowns.GetValueOrDefault(pl.CatalogId)))
                         .ToList()))
                 .ToList();
 
@@ -226,62 +290,66 @@ public sealed partial class TeamsPage
                 .Concat(places.Select(pl => pl.TimeS + Math.Max(cooldowns.GetValueOrDefault(pl.CatalogId)?.DurationS ?? 0, cooldowns.GetValueOrDefault(pl.CatalogId)?.RecastS ?? 0)))
                 .DefaultIfEmpty(0)
                 .Max();
-            visible.Add(new MitPhase(p, PhaseName(phases, p), mechanics, lanes, Math.Max(30, end + 10)));
+            var earliest = mechs.Select(m => m.TimeS).Concat(places.Select(pl => pl.TimeS)).DefaultIfEmpty(0).Min();
+            visible.Add(new MitPhaseView(p, mechanics, lanes, Math.Max(30, end + 10), Bands(PhaseName(phases, p), earliest, named)));
         }
 
         return visible;
     }
 
     /// <summary>
-    /// A mechanic's name and its kind in the player's words ("Mana Burst · Raidwide"), as the filter chips name
-    /// it; an unknown kind as the server sent it. Not in English brackets ("[raidwide]", 2.0 review).
+    /// The bands of one phase's timeline: "Pre-pull" from its earliest use where one lies before the pull, then the
+    /// phase's name from 0. Nothing for a plan without phases and without a use before the pull.
     /// </summary>
-    private string MechanicLabel(MitRow m)
+    private List<ArsenalUI.MitPhase>? Bands(string name, int earliest, bool named)
     {
-        if (string.IsNullOrEmpty(m.Tag))
+        var bands = new List<ArsenalUI.MitPhase>(2);
+        if (earliest < 0)
         {
-            return m.Label ?? string.Empty;
+            bands.Add(new ArsenalUI.MitPhase(earliest, T(LocKeys.TeamsMitPrePull)));
         }
 
-        var t = m.Tag.ToLowerInvariant();
-        var kind = t.Contains("raid") ? T(LocKeys.TeamsTagRaidwide) : t.Contains("tank") ? T(LocKeys.TeamsTagTankbuster) : m.Tag;
-        return $"{m.Label} · {kind}";
+        if (named || bands.Count > 0)
+        {
+            bands.Add(new ArsenalUI.MitPhase(0f, name));
+        }
+
+        return bands.Count > 0 ? bands : null;
     }
+
+    /// <summary>The kind of a mechanic from its tag, which gives its colour on the timeline.</summary>
+    private static MechanicKind KindOf(string? tag) => MitTags.Of(tag) switch
+    {
+        MitTagKind.Raidwide => MechanicKind.Raidwide,
+        MitTagKind.Tankbuster => MechanicKind.TankBuster,
+        _ => MechanicKind.Other,
+    };
 
     /// <summary>A raidwide or a tank buster is drawn as a heavy mechanic.</summary>
-    private static bool Heavy(string? tag)
-    {
-        var t = tag?.ToLowerInvariant() ?? string.Empty;
-        return t.Contains("raid") || t.Contains("tank");
-    }
+    private static bool Heavy(string? tag) => MitTags.Of(tag) != MitTagKind.Other;
 
     /// <summary>One planned use: its icon, effect and cooldown, and a hover written like the game's action tooltip.</summary>
-    private MitAction MitUse(MitPlacement placement, MitCooldown? cd, float wrapWidth)
+    private MitAction MitUse(MitPlacement placement, MitCooldown? cd)
     {
         var name = cd is null
             ? $"#{placement.CatalogId}"
             : (German && !string.IsNullOrEmpty(cd.NameDe) ? cd.NameDe : cd.Name) ?? $"#{placement.CatalogId}";
         var iconId = cd is null ? 0u : ActionIcon(cd.ActionId);
         return new MitAction(
-            Math.Max(0, placement.TimeS),
+            placement.TimeS,
             iconId,
-            ActionTooltip(cd, name, placement.TimeS, wrapWidth),
+            ActionTooltip(cd, name),
             cd?.DurationS ?? 0,
             cd?.RecastS ?? 0);
     }
 
     /// <summary>
-    /// The action's hover as lines: job and name, category, range and radius, cast and recast, and the description
-    /// wrapped to a readable width. A use before the pull also names its time, which the axis cannot show.
+    /// The action's hover as lines: job and name, category, range and radius, cast and recast, and the description.
+    /// The library's tooltip wraps it at a readable width.
     /// </summary>
-    private string ActionTooltip(MitCooldown? cd, string name, int timeS, float wrapWidth)
+    private string ActionTooltip(MitCooldown? cd, string name)
     {
         var text = new StringBuilder(cd is null ? name : $"{cd.Job}: {name}");
-        if (timeS < 0)
-        {
-            text.Append("  (").Append(FormatTime(timeS)).Append(')');
-        }
-
         if (cd is null)
         {
             return text.ToString();
@@ -306,7 +374,7 @@ public sealed partial class TeamsPage
                 var desc = _data.GetExcelSheet<Lumina.Excel.Sheets.ActionTransient>()?.GetRowOrDefault(cd.ActionId)?.Description.ExtractText();
                 if (!string.IsNullOrEmpty(desc))
                 {
-                    text.Append("\n\n").Append(Wrap(desc, wrapWidth));
+                    text.Append("\n\n").Append(desc.Replace("\r", string.Empty, StringComparison.Ordinal));
                 }
             }
         }
@@ -316,38 +384,6 @@ public sealed partial class TeamsPage
         }
 
         return text.ToString();
-    }
-
-    /// <summary>Breaks a text into lines no wider than <paramref name="width"/> at spaces, keeping its own line breaks.</summary>
-    private static string Wrap(string text, float width)
-    {
-        var result = new StringBuilder(text.Length + 16);
-        foreach (var paragraph in text.Replace("\r", string.Empty, StringComparison.Ordinal).Split('\n'))
-        {
-            if (result.Length > 0)
-            {
-                result.Append('\n');
-            }
-
-            var line = new StringBuilder();
-            foreach (var word in paragraph.Split(' '))
-            {
-                var candidate = line.Length == 0 ? word : $"{line} {word}";
-                if (line.Length > 0 && ImGui.CalcTextSize(candidate).X > width)
-                {
-                    result.Append(line).Append('\n');
-                    line.Clear().Append(word);
-                }
-                else
-                {
-                    line.Clear().Append(candidate);
-                }
-            }
-
-            result.Append(line);
-        }
-
-        return result.ToString();
     }
 
     // --- Mit helpers ------------------------------------------------------------------------------
@@ -413,16 +449,12 @@ public sealed partial class TeamsPage
         return $"P{index + 1}";
     }
 
-    private bool TagVisible(string? tag)
+    private bool TagVisible(string? tag) => MitTags.Of(tag) switch
     {
-        var t = tag?.ToLowerInvariant() ?? string.Empty;
-        if (t.Contains("raid"))
-        {
-            return _tagRaidwide;
-        }
-
-        return t.Contains("tank") ? _tagTankbuster : _tagOther;
-    }
+        MitTagKind.Raidwide => _tagRaidwide,
+        MitTagKind.Tankbuster => _tagTankbuster,
+        _ => _tagOther,
+    };
 
     private string ResolveJob(long planId, string[] jobs)
     {
@@ -475,16 +507,9 @@ public sealed partial class TeamsPage
         }
     }
 
-    private static string FormatTime(int seconds)
-    {
-        var sign = seconds < 0 ? "-" : string.Empty;
-        var s = Math.Abs(seconds);
-        return $"{sign}{s / 60}:{s % 60:00}";
-    }
-
-    /// <summary>One phase's timeline, ready to draw.</summary>
-    private sealed record MitPhase(int Index, string Name, IReadOnlyList<MitMechanic> Mechanics, IReadOnlyList<MitLane> Lanes, float Duration);
+    /// <summary>One phase's timeline, ready to draw: its mechanics, a lane per job, its length and its bands.</summary>
+    private sealed record MitPhaseView(int Index, IReadOnlyList<MitMechanic> Mechanics, IReadOnlyList<MitLane> Lanes, float Duration, IReadOnlyList<ArsenalUI.MitPhase>? Bands);
 
     /// <summary>The timelines of one sheet under one set of filters.</summary>
-    private sealed record MitCache(MitSheet Sheet, string Signature, IReadOnlyList<MitPhase> Phases);
+    private sealed record MitCache(MitSheet Sheet, string Signature, IReadOnlyList<MitPhaseView> Phases);
 }

@@ -307,9 +307,10 @@ internal sealed class SourcingView
     }
 
     /// <summary>
-    /// One step as the library's: what to do and where in its text, and "have / need" with the item's icon
-    /// where the step has one counted cost. A step with several counted costs writes each "have / need" into
-    /// its text instead, so the tick never claims a step whose second cost is still short.
+    /// One step as the library's: what to do and where in its text, and every counted cost as a "have / need" of
+    /// its own with the item's icon (the first beside the step's icon, the others after it), so the tick only
+    /// comes once every cost is covered. A step held already (the coffer, the base) is done without a count, a
+    /// way that is gone is struck through.
     /// </summary>
     private ArStep ToLibraryStep(SourceStep step, bool full)
     {
@@ -320,16 +321,19 @@ internal sealed class SourcingView
         }
 
         var costs = full ? step.Costs : [.. step.Costs.Take(1)];
-        var counted = _ownershipKnown ? costs.Count(c => c.Id is > 0) : 0;
+        var counts = new List<SourceCount>();
         foreach (var cost in costs)
         {
-            // One count form across the gear pages (GearCounts): "1 von 3" where the holding is known, else "495 nötig".
-            var count = counted > 1 && cost.Id is { } id && id > 0
-                ? GearCounts.Of(_localizer, Owned(id), (int)cost.Count)
-                : GearCounts.Needed(_localizer, (int)cost.Count);
-            var text = $"{ItemName(cost.Id, cost.Name)} · {count}";
+            // A cost the player's stock answers is counted beside the text and named only; any other says what
+            // the set needs in the one count form of the gear pages (GearCounts): "495 nötig".
+            if (_ownershipKnown && cost.Id is { } id && id > 0)
+            {
+                counts.Add(new SourceCount(Owned(id), (int)cost.Count, Icon(id)));
+                parts.Add(ItemName(cost.Id, cost.Name));
+                continue;
+            }
 
-            parts.Add(text);
+            parts.Add($"{ItemName(cost.Id, cost.Name)} · {GearCounts.Needed(_localizer, (int)cost.Count)}");
         }
 
         var where = StepWhere(step);
@@ -345,22 +349,34 @@ internal sealed class SourcingView
         }
 
         var headline = costs.FirstOrDefault();
-        uint? icon = headline?.Id is { } itemId && itemId > 0 && _iconOf?.Invoke(itemId) is { } found && found > 0 ? found : null;
-        var result = new ArStep(string.Join(" · ", parts), icon);
-
-        // Holding the coffer or the base is the step done, and the tick says so.
-        if (step.Kind is StepKind.BaseOwned or StepKind.CofferOwned)
+        var result = new ArStep(string.Join(" · ", parts), headline?.Id is { } itemId && itemId > 0 ? Icon(itemId) : null)
         {
-            return result with { Have = 1, Need = 1 };
+            // Holding the coffer or the base is the step done: a tick, and no "1/1" beside it.
+            Done = step.Kind is StepKind.BaseOwned or StepKind.CofferOwned,
+
+            // A way that is gone (a retired vendor): a cross and the text struck through.
+            Unavailable = step.Kind == StepKind.Retired,
+        };
+
+        if (counts.Count == 0)
+        {
+            return result;
         }
 
-        if (counted == 1 && headline?.Id is { } headId && headId > 0)
+        // One count, the headline's: beside the step's icon, which is the headline's item, and the library ticks
+        // the step once it is covered.
+        if (counts.Count == 1 && _ownershipKnown && headline?.Id is > 0)
         {
-            return result with { Have = Owned(headId), Need = headline.Count };
+            return result with { Have = counts[0].Have, Need = counts[0].Need };
         }
 
-        return result;
+        // Several: each with its own icon, and the tick only once every one of them is covered. The library would
+        // tick a step by its first count alone.
+        return result with { Counts = counts, Done = result.Done || SourcingRules.AllCovered(counts.Select(c => (c.Have, c.Need))) };
     }
+
+    /// <summary>The game's icon of an item, or <see langword="null"/> where it has none or no resolver was given.</summary>
+    private uint? Icon(long itemId) => _iconOf?.Invoke(itemId) is { } found && found > 0 ? found : null;
 
     // --- Step model -------------------------------------------------------------------------------
 

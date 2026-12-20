@@ -1389,6 +1389,15 @@ public static class LocKeys
     /// <summary>Farm: the slots already on BiS, folded into one line (arg: slot list).</summary>
     public const string TeamsFarmOnBis = "teams.farm.onbis";
 
+    /// <summary>Farm legend: the cross of a piece still to get.</summary>
+    public const string TeamsFarmLegendMissing = "teams.farm.legend.missing";
+
+    /// <summary>Farm legend: the clock of a piece held but not worn.</summary>
+    public const string TeamsFarmLegendEquip = "teams.farm.legend.equip";
+
+    /// <summary>Farm legend: the tick of a piece on BiS.</summary>
+    public const string TeamsFarmLegendOnBis = "teams.farm.legend.onbis";
+
     /// <summary>Farm view switch: by member.</summary>
     public const string TeamsFarmByMember = "teams.farm.bymember";
 
@@ -1472,6 +1481,9 @@ public static class LocKeys
 
     /// <summary>Tag: other.</summary>
     public const string TeamsTagOther = "teams.tag.other";
+
+    /// <summary>Mit timeline: the band of the uses before the pull.</summary>
+    public const string TeamsMitPrePull = "teams.mit.prepull";
 
     /// <summary>Cooldown tooltip: recast.</summary>
     public const string TeamsRecast = "teams.recast";
@@ -1682,6 +1694,12 @@ public static class LocKeys
 
     /// <summary>Config: default phase hint.</summary>
     public const string TeamsDefaultPhasesHint = "teams.defaultphases.hint";
+
+    /// <summary>Config: the mit sheet from top to bottom.</summary>
+    public const string TeamsMitVertical = "teams.mit.vertical";
+
+    /// <summary>Config: what the mit sheet from top to bottom looks like.</summary>
+    public const string TeamsMitVerticalHint = "teams.mit.vertical.hint";
 
     /// <summary>Config: Termine text size.</summary>
     public const string TeamsEventScale = "teams.eventscale";

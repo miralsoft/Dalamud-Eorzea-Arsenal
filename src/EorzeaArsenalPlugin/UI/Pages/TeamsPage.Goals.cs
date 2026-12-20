@@ -137,7 +137,7 @@ public sealed partial class TeamsPage
             // who may manage the team's goals.
             if (_hasFeature(FeatureNames.TeamGoalsQty) && TeamGoalRules.MayChangeQty(goal, board.MayManage, itemId > 0 && _countedInNumbers((uint)itemId)))
             {
-                if (ar.Button(T(LocKeys.TeamGoalQtyChange), ButtonKind.Text, enabled: !_boardWriting))
+                if (ar.Button(T(LocKeys.TeamGoalQtyChange), FontAwesomeIcon.Edit, ButtonKind.Text, enabled: !_boardWriting))
                 {
                     _quantity.AskTeamChange(name, team.Name ?? string.Empty, goal.Qty, quantity => ChangeTeamGoalQty(teamId, goal.Id, (int)quantity, name, language));
                 }
@@ -301,8 +301,7 @@ public sealed partial class TeamsPage
 
         using (table.CellContent())
         {
-            ImGui.AlignTextToFramePadding();
-            ar.Caption(string.Join(" · ", parts));
+            ar.RowText(string.Join(" · ", parts), ar.Style.TextMuted);
             ImGui.SameLine();
             _teamGoalWidgets.DrawHidden(ar);
         }
@@ -549,7 +548,7 @@ public sealed partial class TeamsPage
             return;
         }
 
-        if (!ar.Button(T(LocKeys.GoalMenuTeam), ButtonKind.Tonal, enabled: !_boardWriting))
+        if (!ar.Button(T(LocKeys.GoalMenuTeam), FontAwesomeIcon.Bullseye, ButtonKind.Tonal, enabled: !_boardWriting))
         {
             return;
         }
@@ -608,13 +607,7 @@ public sealed partial class TeamsPage
     /// <summary>An item's name as a link to its page on the website, with the goal entries on a right-click.</summary>
     private void DrawGoalItemLink(ArFrame ar, string name, long itemId)
     {
-        ar.Paragraph(name, ar.Style.AccentText);
-        if (ImGui.IsItemHovered())
-        {
-            ImGui.SetMouseCursor(ImGuiMouseCursor.Hand);
-        }
-
-        if (ImGui.IsItemClicked() && itemId > 0)
+        if (ar.Link($"{name}##teamgoalitem{itemId.ToString(CultureInfo.InvariantCulture)}", LinkKind.External) && itemId > 0)
         {
             OpenApp($"/item/{itemId.ToString(CultureInfo.InvariantCulture)}");
         }

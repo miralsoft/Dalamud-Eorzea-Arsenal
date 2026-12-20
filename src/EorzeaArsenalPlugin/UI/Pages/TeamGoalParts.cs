@@ -120,16 +120,10 @@ internal sealed class TeamGoalParts : IDisposable
         Link(ar, text, GoalLinks.Duty(source.DutyId.Value));
     }
 
-    /// <summary>A line in the link colour that opens a page of the website, with the hand on hover.</summary>
+    /// <summary>A link that opens a page of the website.</summary>
     private void Link(ArFrame ar, string text, string path)
     {
-        ar.Paragraph(text, ar.Style.AccentText);
-        if (ImGui.IsItemHovered())
-        {
-            ImGui.SetMouseCursor(ImGuiMouseCursor.Hand);
-        }
-
-        if (ImGui.IsItemClicked())
+        if (ar.Link($"{text}##{path}", LinkKind.External))
         {
             _openLink(_webAppBase() + path);
         }
@@ -179,10 +173,9 @@ internal sealed class TeamGoalParts : IDisposable
             var label = $"{_localizer.Get(key)}##{answer}";
             var asksTwice = TeamGoalRules.AsksTwice(goal, answer);
 
-            // One answer at a time: while one is on its way, every button waits greyed.
-            var clicked = _writing
-                ? ar.Button(label, kind, enabled: false)
-                : asksTwice ? ar.ArmButton(label, 4f, kind) : ar.Button(label, kind);
+            // One answer at a time: while one is on its way, every button waits greyed, the one that asks twice in
+            // its own shape, so nothing beside it moves.
+            var clicked = asksTwice ? ar.ArmButton(label, !_writing, 4f, kind) : ar.Button(label, kind, !_writing);
             if (asksTwice && ar.BeginRichTooltip())
             {
                 ar.Paragraph(_localizer.Get(LocKeys.TeamGoalHaveHint));

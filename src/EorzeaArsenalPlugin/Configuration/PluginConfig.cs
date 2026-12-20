@@ -220,6 +220,12 @@ public sealed class PluginConfig : IPluginConfiguration
     /// <summary>Mit-sheet default: tick every phase (<see langword="true"/>) or just the first one.</summary>
     public bool TeamsDefaultAllPhases { get; set; } = true;
 
+    /// <summary>
+    /// Mit sheet: time running down with the jobs as columns (<see langword="true"/>), or running right with a row
+    /// per job (the default, as before 2.0). A new property with a default, so no schema version step.
+    /// </summary>
+    public bool TeamsMitVertical { get; set; }
+
     /// <summary>Termine list: text scale (1.0 - 1.6).</summary>
     public float TeamsEventTextScale { get; set; } = 1.15f;
 
@@ -368,6 +374,7 @@ public sealed class PluginConfig : IPluginConfiguration
         TeamsDefaultShowOther = fresh.TeamsDefaultShowOther;
         TeamsShowPastEvents = fresh.TeamsShowPastEvents;
         TeamsDefaultAllPhases = fresh.TeamsDefaultAllPhases;
+        TeamsMitVertical = fresh.TeamsMitVertical;
         TeamsEventTextScale = fresh.TeamsEventTextScale;
         AdvisorTextScale = fresh.AdvisorTextScale;
         ShowWhatsNewOnUpdate = fresh.ShowWhatsNewOnUpdate;

@@ -1,6 +1,7 @@
 using System.Globalization;
 using ArsenalUI;
 using Dalamud.Bindings.ImGui;
+using Dalamud.Interface;
 using EorzeaArsenal.Abstractions;
 using EorzeaArsenal.Core;
 using EorzeaArsenal.Localization;
@@ -17,6 +18,12 @@ namespace EorzeaArsenal.Plugin.UI.Pages;
 /// </summary>
 public sealed class TeamsCalendarTab
 {
+    private const string CalendarId = "##teamsCalendar";
+
+    // The calendar's width at most (the library's own limit) and the least width the day's list needs beside it.
+    private const float CalendarWidth = 840f;
+    private const float DayListWidth = 420f;
+
     private readonly TeamsService _teams;
     private readonly PluginConfig _config;
     private readonly ConfigStore _store;
@@ -24,9 +31,8 @@ public sealed class TeamsCalendarTab
     private readonly ILog _log;
     private readonly Action<string> _openApp;
 
-    // The library keeps the month shown per id; a new id starts again at the current month.
-    private int _generation;
-    private bool _fresh = true;
+    // Set when the tab is opened from outside: the month shown goes back to the current one on the next draw.
+    private bool _toThisMonth = true;
     private DateOnly? _selected;
     private volatile string? _actionMessage;
 
@@ -62,8 +68,7 @@ public sealed class TeamsCalendarTab
     /// </summary>
     public void Reset()
     {
-        _generation++;
-        _fresh = true;
+        _toThisMonth = true;
         if (_config is { Enabled: true, TosAccepted: true, SyncTeams: true } && _store.HasKey)
         {
             _teams.RequestPoll();
@@ -81,27 +86,38 @@ public sealed class TeamsCalendarTab
     /// <param name="ar">The frame scope.</param>
     /// <remarks>
     /// No refresh and no website link of its own: the page header right above has both, and the two pairs
-    /// stood one under the other (2.0 review).
+    /// stood one under the other (2.0 review). On a wide window the day's events stand beside the month, on a
+    /// narrow one below it.
     /// </remarks>
     public void Draw(ArFrame ar)
     {
-        DrawMonth(ar);
-        DrawLegends(ar);
-        ar.Divider();
-        DrawSelectedDay(ar);
+        using (ar.Flow())
+        {
+            using (ar.FlowBlock(string.Empty, CalendarWidth))
+            {
+                DrawMonth(ar);
+                DrawLegend(ar);
+            }
+
+            using (ar.FlowBlock(string.Empty, DayListWidth))
+            {
+                DrawSelectedDay(ar);
+            }
+        }
     }
 
     private void DrawMonth(ArFrame ar)
     {
         RefreshMarks(ar);
+        if (_toThisMonth)
+        {
+            ar.SetCalendarMonth(CalendarId, DateOnly.FromDateTime(DateTime.Now));
+            _toThisMonth = false;
+        }
 
-        // On a fresh start the month shown is the current one, even when the day still selected lies elsewhere:
-        // the library starts a new id at the selected day, so it is held back for that one frame.
-        var today = DateOnly.FromDateTime(DateTime.Now);
-        var selected = _fresh && _selected is { } held && (held.Year != today.Year || held.Month != today.Month) ? null : _selected;
-        _fresh = false;
+        var selected = _selected;
         var marks = _marks;
-        if (ar.Calendar(string.Create(CultureInfo.InvariantCulture, $"##teamsCalendar{_generation}"), ref selected, date => marks.TryGetValue(date, out var colours) ? colours : []))
+        if (ar.Calendar(CalendarId, ref selected, date => marks.TryGetValue(date, out var colours) ? colours : []))
         {
             _selected = selected;
         }
@@ -127,39 +143,31 @@ public sealed class TeamsCalendarTab
     }
 
     /// <summary>
-    /// A team's colour, from the theme's own fills in the order the library's charts use for their series, so
-    /// events are attributable at a glance. The attendance state is not told by this colour: the day's list
-    /// shows it with a shape and words.
+    /// A team's colour, the library's series colour for its id, so events are attributable at a glance and a team
+    /// keeps its colour from one month to the next. The attendance state is not told by this colour: the day's
+    /// list shows it with a mark and words.
     /// </summary>
-    private static uint TeamColor(ArFrame ar, long teamId) => (int)((ulong)teamId % 8UL) switch
-    {
-        0 => ar.Style.Accent.Fill,
-        1 => ar.Style.House.Fill,
-        2 => ar.Style.Ok.Fill,
-        3 => ar.Style.Wait.Fill,
-        4 => ar.Style.Miss.Fill,
-        5 => ar.Style.AccentLine,
-        6 => ar.Style.Danger.Fill,
-        _ => ar.Style.HouseText,
-    };
+    private static uint TeamColor(ArFrame ar, long teamId) => ar.SeriesColor((int)((ulong)teamId % 8UL));
 
-    private void DrawLegends(ArFrame ar)
+    /// <summary>
+    /// What the marks mean, with the marks themselves: a dot in each team's colour as on the days, then the
+    /// attendance marks of the day's list.
+    /// </summary>
+    private void DrawLegend(ArFrame ar)
     {
-        var teams = _teams.Calendar
+        var entries = _teams.Calendar
             .GroupBy(o => o.TeamId)
-            .Select(g => (g.First().TeamName ?? $"#{g.Key}", TeamColor(ar, g.Key)))
+            .OrderBy(g => g.First().TeamName, StringComparer.OrdinalIgnoreCase)
+            .Select(g => new LegendEntry(LegendSymbol.Dot, g.First().TeamName ?? $"#{g.Key}", TeamColor(ar, g.Key)))
             .ToList();
-        if (teams.Count > 0)
+        if (entries.Count == 0)
         {
-            ar.CalendarLegend(teams);
+            return;
         }
 
-        // The attendance of an event, as the day's list marks it: each state has its own shape.
-        ar.StatusDot(StatusKind.Online, T(LocKeys.TeamsCalAllPresent));
-        ImGui.SameLine();
-        ar.StatusDot(StatusKind.Busy, T(LocKeys.TeamsCalUnclear));
-        ImGui.SameLine();
-        ar.StatusDot(StatusKind.Error, T(LocKeys.TeamsCalMissing));
+        entries.AddRange(TeamsPage.EventStatusLegend(ar, _localizer));
+        ar.Space();
+        ar.Legend(entries);
     }
 
     private void DrawSelectedDay(ArFrame ar)
@@ -192,8 +200,9 @@ public sealed class TeamsCalendarTab
         // The main window's content scrolls; the list draws no scroll region of its own.
         foreach (var teamGroup in events.GroupBy(o => o.TeamId).OrderBy(g => g.First().TeamName, StringComparer.OrdinalIgnoreCase))
         {
+            // The team in its colour, as its dots on the days.
             var teamName = teamGroup.First().TeamName ?? $"#{teamGroup.Key}";
-            ar.CalendarLegend([(teamName, TeamColor(ar, teamGroup.Key))]);
+            ar.IconLabel(teamName, FontAwesomeIcon.Circle, color: TeamColor(ar, teamGroup.Key));
 
             foreach (var occ in teamGroup.OrderBy(o => o.Time))
             {
@@ -206,27 +215,26 @@ public sealed class TeamsCalendarTab
         }
     }
 
+    /// <summary>
+    /// One event of the day: its time and title, its attendance mark, whether it repeats and its website link on one
+    /// line; the answer as on the events tab below it, the counts that are not zero beside it.
+    /// </summary>
     private void DrawEvent(ArFrame ar, CalendarOccurrence occ, string key, bool past)
     {
-        var (status, statusKey) = TeamsPage.EventStatus(occ);
-        ar.StatusDot(status);
-        ar.Tooltip(T(statusKey));
-        ImGui.SameLine();
-
         var signedOff = string.Equals(occ.OwnStatus, "no", StringComparison.OrdinalIgnoreCase);
         TeamsPage.EventText(ar, $"{TeamsPage.EventHours(occ)}  {occ.Title}", muted: past || signedOff, struck: signedOff);
+        ImGui.SameLine();
+        TeamsPage.EventStatusMark(ar, _localizer, occ);
 
         ImGui.SameLine();
         var kind = string.Equals(occ.Kind, "recurring", StringComparison.OrdinalIgnoreCase) ? LocKeys.TeamsRecurring : LocKeys.TeamsSingle;
-        ImGui.AlignTextToFramePadding();
-        ar.Caption(T(kind));
-        ImGui.SameLine();
-        if (ar.Button(T(LocKeys.TeamsOpenWeb), ButtonKind.Text))
+        ar.RowText(T(kind), ar.Style.TextMuted);
+        ar.GroupGap();
+        if (ar.Link($"{T(LocKeys.TeamsOpenWeb)}##web", LinkKind.External))
         {
             _openApp($"/teams/{occ.TeamId}/termine?event={occ.EventId}&date={key}");
         }
 
-        // The answer as on the events tab: one choice of three, the counts that are not zero beside it.
         if (TeamsPage.RsvpChoice(ar, _localizer, occ, past) is { } answer && occ.Date is { } date)
         {
             SetRsvp(occ.TeamId, occ.EventId, date, answer);

@@ -1,6 +1,7 @@
 using System.Globalization;
 using ArsenalUI;
 using Dalamud.Bindings.ImGui;
+using Dalamud.Interface;
 using EorzeaArsenal.Abstractions;
 using EorzeaArsenal.Core;
 using EorzeaArsenal.Localization;
@@ -21,8 +22,8 @@ namespace EorzeaArsenal.Plugin.UI.Pages;
 /// and the rest only read again when its mark changed.
 /// </para>
 /// <para>
-/// The player's times are shown as text, as in 1.x. <c>ar.AvailabilityGrid</c> is an editor (cells are
-/// painted by dragging) without a read-only mode, and painting stays on the website.
+/// The player's times are shown as text, as in 1.x: which plan holds this week and the next. Painting stays on
+/// the website, which a link opens.
 /// </para>
 /// </remarks>
 public sealed class TeamsTimesTab
@@ -398,8 +399,8 @@ public sealed class TeamsTimesTab
             AnswerMany(poll.TeamId, poll.Id, [.. fromTimes.Select(a => (a.OptionId, (string?)a.Answer))]);
         }
 
-        ImGui.SameLine();
-        if (ar.Button(T(LocKeys.TeamsOpenWeb), ButtonKind.Text))
+        ar.GroupGap();
+        if (ar.Link($"{T(LocKeys.TeamsOpenWeb)}##pollweb", LinkKind.External))
         {
             _openApp($"/teams/{poll.TeamId}/zeiten?poll={poll.Id}");
         }
@@ -467,7 +468,7 @@ public sealed class TeamsTimesTab
         if (FitText(option.MyFit) is { } fit)
         {
             ImGui.SameLine();
-            ar.Caption(fit);
+            ar.RowText(fit, ar.Style.TextMuted);
         }
 
         ImGui.Unindent();
@@ -670,8 +671,7 @@ public sealed class TeamsTimesTab
             // Setting the plan of the coming week is the one edit the plugin offers; painting stays on the site.
             if (scope.Plans.Count > 1)
             {
-                ImGui.AlignTextToFramePadding();
-                ar.Caption(T(LocKeys.TimesSetWeek));
+                ar.RowText(T(LocKeys.TimesSetWeek), ar.Style.TextMuted);
                 foreach (var plan in scope.Plans)
                 {
                     ImGui.SameLine();
@@ -683,7 +683,7 @@ public sealed class TeamsTimesTab
             }
         }
 
-        if (ar.Button(T(LocKeys.TimesEditOnSite), ButtonKind.Text))
+        if (ar.Link($"{T(LocKeys.TimesEditOnSite)}##editsite", LinkKind.External))
         {
             _openApp("/konto");
         }
@@ -698,12 +698,11 @@ public sealed class TeamsTimesTab
         foreach (var absence in times.Absences.OrderBy(a => a.FromDate, StringComparer.Ordinal))
         {
             ImGui.PushID($"myabs_{absence.Id}");
-            ImGui.AlignTextToFramePadding();
-            ImGui.TextUnformatted(AbsenceText(absence, times));
+            ar.RowText(AbsenceText(absence, times));
             ImGui.SameLine();
 
             // A button, and it asks first: a deleted absence is gone, and the events it covered read again.
-            var clicked = ar.Button(T(LocKeys.TeamsAbsenceDelete), ButtonKind.Tonal, enabled: !_busy);
+            var clicked = ar.Button(T(LocKeys.TeamsAbsenceDelete), FontAwesomeIcon.Trash, ButtonKind.Tonal, enabled: !_busy);
             ImGui.PopID();
             if (clicked)
             {
@@ -828,7 +827,7 @@ public sealed class TeamsTimesTab
             ar.Paragraph(missing.Names is { Count: > 0 } names ? $"{line.TrimEnd('.')}: {string.Join(", ", names)}" : line, ar.Style.TextMuted);
         }
 
-        if (ar.Button($"{T(LocKeys.TeamsOpenWeb)}##evening", ButtonKind.Text))
+        if (ar.Link($"{T(LocKeys.TeamsOpenWeb)}##evening", LinkKind.External))
         {
             _openApp($"/teams/{teamId}/zeiten");
         }
