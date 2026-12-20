@@ -1605,3 +1605,6 @@ until the scroll jump is checked in game.
   To discuss.
 - Relikte: a paladin's "Nächste Stufe" (two pieces) runs past the right edge and the page scrolls sideways.
   Operator: wrap it, the next line under the first piece's text. `Link` cannot wrap: ArsenalUI item 62.
+- Errors while drawing a page: the operator wants the plugin's own error page instead of Dalamud's red panel.
+  Agreed: ArsenalUI item 63 (the library closes its open scopes and draws an error page in the content area with
+  "Erneut versuchen", "Problem melden", "Details kopieren"); the plugin then logs once and wires the report.

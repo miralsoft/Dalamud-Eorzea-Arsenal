@@ -284,3 +284,25 @@ window's right edge and the whole page scrolls sideways. Expected, as the operat
 room left on its line like the library's other text (item 37: at spaces and after hyphens, never at a no-break
 space), the following lines starting under the first letter of the label (not under the icon), one hover and one
 click area over all its lines, the external-link icon once before the first line.
+
+## 63 An error page instead of Dalamud's error panel
+
+When a page throws while it is drawn (item 59 is one example), Dalamud replaces the whole window with its red error
+panel and the stack trace. Agreed with the operator: ArsenalUI catches it, because only the library knows which of
+its scopes, groups, ids and style pushes are open and can close them before drawing anything else.
+
+- The window stays: title bar, rail, toolbar and status. Only the content area shows an error page in the theme:
+  an icon, "Diese Seite konnte nicht angezeigt werden." and a short line that the game is not affected (texts in
+  the host's language through the library's texts, overridable).
+- Three buttons: "Erneut versuchen" (draws the page again), "Problem melden" (a callback the plugin sets, given the
+  error's details), "Details kopieren" (the exception type, message and stack to the clipboard).
+- The technical details folded under the buttons (a section or behind "?"), not as a red block.
+- The rail stays usable: other pages open as usual; only the failing page shows the error page until it is tried
+  again or the plugin is reloaded.
+- The plugin learns of the error once (an event or callback with the exception), not every frame, so it can log it
+  once and offer the report.
+- The same for the library's other windows a plugin draws content into (dialogs, companion), as far as it makes
+  sense.
+
+The plugin then logs the error once and connects "Problem melden" to its report window. This does not replace the
+fix of item 59.
