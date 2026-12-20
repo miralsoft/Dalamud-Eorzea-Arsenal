@@ -33,3 +33,13 @@ Points found while reworking the plugin after `arsenalui-1-2-0.md` was handed ov
 11. **`JobBadge` and `StageTrack` on the row centre line** (A1 covers the other inline controls).
 12. **Legend and stage track agree**: the legend draws held/missing as diamonds, the stage track as circles.
 13. **`HelpMarker` after a control** should sit on the row's centre line, not at its top.
+
+## Found while adopting 1.2.0 (teams)
+
+14. **`DateField` width**: it takes the full available width, so two dates and a note cannot stand side by
+    side in a `Flow`; let it honour `SetNextItemWidth` or a width parameter.
+15. **`SourceStep` with several counts**: the step shows its tick as soon as the first count is covered; it
+    should tick only when every count is covered (the plugin decides this itself today).
+16. **`MitigationTimeline` with phases timed from their own start**: the server counts each phase's times
+    from that phase's start, so one shared timeline with bands cannot place them; a phase offset per
+    `MitPhase` (or per-phase time origin) would let one timeline show all phases.

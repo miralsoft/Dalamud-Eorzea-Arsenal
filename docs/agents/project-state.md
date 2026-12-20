@@ -17,12 +17,12 @@ that every text key is used, after removing fifty-two unused ones. The ArsenalUI
 concept and handed over in `docs/agents/prompts/arsenalui-gaps-2-0.md`.
 **In-game review of 2026-12-19:** the operator went through every page; findings, evaluation, decisions and
 the order of work are in `docs/agents/ui-2-0-review.md`. 2.0 ships only when the whole interface is finished
-and right (no interim version, no new features). Step A, the real bugs, is done (`fix/2-0-review-bugs`). Everything of step C that needs no ArsenalUI change is done too (shell, gear,
-review/goals/relics, teams; see the "Done in" sections of the review file); what is left waits for ArsenalUI
-1.2.0 (addendum `docs/agents/prompts/arsenalui-1-2-0-addendum.md`) and for the operator's look in game.
-Step B: ArsenalUI 1.2.0, prompt in `docs/agents/prompts/arsenalui-1-2-0.md` (replaces the gaps prompt); the
-plugin builds no workaround for what ArsenalUI gets wrong. Step C: page by page on ArsenalUI 1.2.0, each
-checked in game. Then the frame cost (same four views), new help screenshots, the release.
+and right (no interim version, no new features). The plugin builds no workaround for what ArsenalUI gets
+wrong. Done: step A, the real bugs; step B, ArsenalUI 1.2.0 (prompt `docs/agents/prompts/arsenalui-1-2-0.md`,
+released 2026-12-20, pinned); step C, every page on ArsenalUI 1.2.0 (shell, gear, review/goals/relics, teams;
+see the "Done in" sections of the review file). Left: the operator's look in game; the gaps found while
+adopting 1.2.0, collected for the next ArsenalUI version in `docs/agents/prompts/arsenalui-1-2-0-addendum.md`;
+then the frame cost (same four views), new help screenshots, the release.
 Later: the minimap anchor for the launcher (optional `ArsenalUI.GameUi`). The foundation alignment to 6.2.0
 runs on its own branch and joins `release/v2.0.0` later.
 
