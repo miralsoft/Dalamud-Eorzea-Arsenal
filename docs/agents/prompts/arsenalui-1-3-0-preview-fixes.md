@@ -196,5 +196,21 @@ On the plugin's Teams settings tab the search field at the top is as wide as the
 Expected: `SettingsSearch` always takes the full available width, and `pendingFieldWidth` is cleared at the start
 of every frame scope (and wherever a labelled component ends without a field).
 
+## 56 Table cells: ids that change every frame
+
+`Practical.cs` pushes `ImGui.PushID(++tableCellIds)` for `CellContent`, `CellIcon`, `CellButton`,
+`CellCheckbox` and `CellStar`, and `tableCellIds` is never reset (the `ArFrame` is reused and `Open` does not clear
+it). So every id inside such a cell is new each frame:
+
+- `CellContent` never finds last frame's height in `cellContentHeights`, so content is never centred in its row
+  (the plugin's line-up table: job icons sit high);
+- `cellContentHeights` gains an entry per content cell per frame and never shrinks (memory grows for as long as a
+  table is shown);
+- ImGui's click needs the same id on press and release, so buttons in such cells may miss clicks (not yet seen in
+  game, follows from the ids).
+
+Expected: stable ids, e.g. keyed by table id, row and column, or the counter reset per table and per frame; the
+stored heights keyed the same way. Please also check that `Table` pops the id it pushes for the table itself.
+
 One more may follow once the plugin has measured it: the scrollbar of a long page (Gear vs BiS) jumping a
 little while scrolling fast.
