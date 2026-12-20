@@ -1452,3 +1452,8 @@ plain symbols (no state).
 
 ### Abgleich
 - Fine for the operator; nothing found by the lead.
+
+### Ziele
+- Fine for the operator (counts right).
+- Proposal (lead): "20.000 fehlen" under "Kosmo-Kohle · 0 von 20.000" says the same twice (Offene Ziele and Was
+  noch fehlt). Drop the line, or show it only where the count is not on the line above. Plugin; to decide.
