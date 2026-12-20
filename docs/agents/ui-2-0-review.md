@@ -996,3 +996,238 @@ Review, Goals and Relics only; the workarounds these pages named for 1.2.0 items
   gaps ("0 von 4"); a value style for the numbers only would read better (ArsenalUI or a count component).
 - Kaufberater filter bar: "Reihenfolge" wraps to its own line on a wide window because the block widths are
   guesses (ArsenalUI addendum 4, FlowBlock sizing).
+
+Note: from here on round 2 is only recorded (operator, 2026-12-20); nothing is built until the round is
+through, and ArsenalUI points are discussed with the operator before they go into a prompt. (The gear fixes
+above were already built before this was said.)
+
+## Review (round 2)
+
+- Much better: the "Kopie von Piktomant" callout marks what matters, no need to read everything. Set aside
+  works. Nothing more from the operator.
+
+### Agent
+
+- Header: the job badge says "Piktomant" and the set name right after it is "Piktomant" too: reads doubled
+  whenever a set is named after its job (common). Job icon only, or the abbreviation, in the badge.
+- The two cards order differently: the open card has the actions, then "Ausrüstung zeigen"; the set-aside
+  card has "Ausrüstung zeigen", then the actions.
+- The set-aside card says "Sieht zu 100% aus wie ... 11 gleich" as plain text, the open card the same fact
+  as the "Kopie von ..." callout: one form for both.
+- For an exact copy shared with a team (cannot be deleted) neither button is marked as the suggested one;
+  "Nicht vom Plugin verwalten" is the sensible default.
+- Comparison: "Nebenhand: leer / leer" for a job without an off hand (ArsenalUI addendum 10).
+
+## Goals (round 2)
+
+- The count "0/20000" sits too far right again (on the card's edge), on open goals and on "Was noch fehlt".
+- "Geteilt mit: ..." looks good; links good; done goals fine.
+
+### Agent
+
+- The count is in the old form "0/20000" with a clock, while the line below says "fehlen 20.000" and the rest
+  of the plugin says "0 von 20.000": one form. It comes from `ar.Ingredient` (right-aligned on the item width,
+  hence the edge).
+- "fehlen 20.000" starts with the verb, lowercase, in the figure face: "20.000 fehlen" in body text with the
+  number as a value reads better.
+- "Teilen" and "Ziel entfernen" differ a lot in width (the arm button reserves its second text's width).
+
+## Relics (round 2)
+
+- "Fertige Jobs" folded below the open ones: good. Operator: drop the "Alle / Nur offene" filter, the folded
+  "Fertige Jobs" already does the job and the filter only adds clicks.
+- The "?" after the legend is not centred (ArsenalUI addendum 13).
+- Percent beside the bar: good. Horizontal and vertical scrollbars: good, nothing covered any more.
+
+### Agent
+
+- "Fertige Jobs" is a tree node with a small triangle and the count far right, while the groups are sections
+  with a large chevron: two fold styles on one page; the far-right count gets lost like the overview chevron.
+- Legend vs stage track: the legend shows diamonds, the stages circles (ArsenalUI addendum 12).
+
+## Teams (round 2)
+
+### Operator
+
+- Termine: the segmented Ja / Vielleicht / Nein and the expandable "Besetzung": great, keep.
+- Termine: the state marks after date and time ("✓", "✗ Abwesend") have no fixed column, so they wander with
+  the text width; they need a fixed position so they line up.
+- Kalender: size much better, but on the black background it sinks in; give it a background (card or similar)
+  so it reads.
+- Kalender day list: the "Ja 5" carries a tooltip but nothing shows it can be hovered.
+- Zeiten: poll answers Ja / Vielleicht / Nein as the same three-part segmented control as everywhere
+  (rule: every yes/maybe/no choice is that control). "Heute Abend" stays buttons (different actions).
+- Zeiten: the tooltip on the greyed "Nach meinen Zeiten antworten" is good. Its text ("Deine Zeiten sagen zu
+  den offenen Terminen nichts ...") sounds like a machine; texts must speak to the player naturally (rule).
+- Aufstellung: "Einladungslink erstellen" needs a tooltip saying what it does / what it is for. The dialog is
+  good. "Dauerhaft gültig" is not offered; verified: on purpose. The server allows 1 to 30 days, and an out-of-range
+  use count would mean unlimited uses, so the plugin always sends both numbers clamped (`InviteRequest.Link`).
+- Mit-Plan: make top to bottom the default (like the website); left to right only on request (flip the
+  default of the setting).
+- Mit-Plan: P1 and P2 are hard to tell apart, there is almost no visible boundary between the phases.
+- Mit-Plan: otherwise much better, legend good.
+- Inhalte: better. Drops: standard icons for every drop kind (earrings, ring, mount horn, orchestrion roll ...),
+  not only for the items with an id. Note below or beside its button: undecided. Resource buttons that open a
+  website should carry the external-link icon.
+- Ziele (team): fine. "Menge ändern" dialog: its default size cuts the content (buttons not visible); a dialog
+  must open large enough for everything.
+- Farm: by member and by boss still look flat (text only); room to present it better.
+- FFLogs: great, the important things are there.
+- Abwesenheit: spacing in the form is not right (around "Abwesenheit eintragen" and above it); the list with
+  "Bearbeiten" / "Löschen" buttons is good.
+
+### Agent
+
+- Termine: an absent date shows two crosses: the state mark "✗" and the badge "✗ Abwesend"; one is enough.
+- Termine/Aufstellung: "(player) abwesend / abgesagt" is a small caption set high after the name (same
+  centre-line issue as everywhere).
+- Zeiten vs Abwesenheit tab: "Löschen" is a full button with an icon on Zeiten and a small compact button on
+  the Abwesenheit tab: one size.
+- Team goals: progress reads "0 / 20.000 Kosmo-Kohle" while the rest of the plugin says "0 von 20.000": one
+  form. "Menge ändern" is indented further than the lines around it.
+- Aufstellung table: job icons sit at the top of their cells, text centred (ArsenalUI table cells).
+- Farm by member: the summary ("1 fehlt", "BiS komplett") is tiny at the far right of the heading (like the
+  overview chevron and the relic count). Ideas against the flat look: per member the job icon and a progress
+  bar "x von 11 auf BiS" like the set bars; missing slots with their item icons; by boss: the boss as a heading
+  with the dropped slot icons and the members as job icons.
+- FFLogs: "Guild #140823" needs the guild name from the server (server, not the plugin).
+- Abwesenheit: the button follows the radio row without the section step.
+
+## Cross-cutting rules confirmed in round 2
+
+- Yes / maybe / no choices are always the three-part segmented control.
+- Texts speak to the player like a person, not like a machine; go through the hint and reason texts.
+- Anything that opens a website (link or button) shows the external-link icon.
+- A dialog opens large enough to show everything.
+- Counts in one form ("x von y").
+
+## Sharing (round 2)
+
+- Operator: the descriptions were to go behind a "?"; still inline. Otherwise little to say.
+- Agent: the page still uses ArsenalUI's `ConsentPanel`, which always prints the description under the name.
+  For the rail page (not the first question) plain setting rows with `SettingRow(label, null, help)` and a
+  switch fit the "?" rule and line up with the settings page; the first question may keep the panel, or the
+  panel gets a help mode in ArsenalUI (to discuss). "3 von 3 geteilt" says little.
+
+## Settings (round 2)
+
+- Teams tab: fine.
+- Übertragung and Anzeige: the switches of child rows ("Gehilfen einbeziehen", "Anzeige", the launcher's
+  "Position sperren", "Position") are not in the same column as the others; it looks half right.
+  "Position zurücksetzen" must start at the same left edge as the switches above it.
+- "Sammlung neu abgleichen" on its row: good, but needs more space between the switch and the button.
+- Font sizes and spacing: much better.
+- Verbindung: not right yet, but the account panel is changing in ArsenalUI 1.3 anyway (operator). The
+  API-Basis-URL field far right next to a short label looks detached, the row feels empty.
+
+### Agent
+
+- Child rows: in 1.2.0 `DependsOn(..., indent: true)` still moves the control left by the indent and shortens
+  the rule at the right, although the 1.2.0 report says the control stays in the parent's column (C22). That
+  is the visible misalignment; ArsenalUI, also inside its own `LauncherSettings`.
+- `SettingAction` gap after the control is the small unit; a group gap would match the toolbar.
+- The launcher rows come in ArsenalUI's own words: "Launcher-Symbol", "Position sperren", "Position"; the
+  plugin called it "Starter-Symbol" so far, and "Launcher" is English in a German UI. ArsenalUI's German text
+  (or a way for the plugin to name it).
+- URL field: a text setting could start its field right after the name (or take the whole control column
+  plus the gap), so a short name and a long address do not sit far apart; for ArsenalUI's text setting row.
+- Mit-plan orientation row is there; its default flips to top to bottom (Teams decision above).
+
+## What's new (round 2)
+
+- Not reviewed: an ArsenalUI update for it is coming (operator).
+
+## Report window (round 2)
+
+- "Discord öffnen" hangs too far right, detached from "Lieber direkt mit dem Entwickler? Im Spiel: ...". The
+  contact line keeps its small size (operator: deliberately not more prominent).
+- The window should open as large as its content needs, so no scrollbar is necessary (same rule as the
+  quantity dialog).
+
+### Agent
+
+- Put "Discord öffnen" on its own line under the contact line, left-aligned, instead of after it on the
+  same line.
+- Fit-to-content size for small windows: a window option in ArsenalUI (auto-size to content within limits)
+  would serve the quantity dialog, the report window and others; to discuss.
+
+## Log (round 2)
+
+- Very good; "Auswahl kopieren" appearing only with a selection is good. Nothing to change (operator).
+
+### Agent
+
+- "Leeren" is a red button stretched to fill the rest of the row: very heavy for a rarely used action (it asks
+  twice anyway); a normal-width button would do (ArsenalUI log view).
+- Developer lines at info level ("weekopen2: RaidFinder window suppressed.", "f1=False f2=False ...") belong at
+  debug level; info should read for a player.
+
+## BiS overlay and launcher (round 2)
+
+- Overlay above the game tooltip: better than before, but still does not quite fit the rest of the plugin
+  (operator). The block inside the game's tooltip is fine (game style, decided).
+- Launcher icon: fine as it is.
+
+### Agent
+
+- The overlay is drawn by the plugin as its own plain window in theme colours, without ArsenalUI's frame
+  (traced corners, shadow, title style) that 1.2.0 gives tooltips, popovers and dialogs. Check whether
+  ArsenalUI's overlay window (`ArsenalOverlay`) or its rich-tooltip frame can carry it; otherwise an ArsenalUI
+  point.
+- Counts in the overlay still in the old forms ("2/4", "1.641/825"): one form ("x von y").
+
+---
+
+# Evaluation of round 2 (agent, 2026-12-20)
+
+## Overall
+
+The jump from round 1 is large: the operator calls most pages good or much better (gear, review, log, FFLogs,
+Termine, relics, settings fonts and spacing). What is left is mostly polish of three kinds: alignment on the
+row's centre line (ArsenalUI), a few consistency rules (count form, link icons, yes/maybe/no control, human
+texts), and two pages that still look flat (Farm, partly Inhalte).
+
+## A. Plugin work (after the operator's go)
+
+1. Cross-cutting: one count form "x von y" everywhere (team goals, overlay, ...); every link or button that
+   opens a website with the external-link icon; every yes/maybe/no as the segmented control; go through all
+   hint and reason texts so they speak like a person.
+2. Review: job badge without the repeated job name; both cards in the same order and with the same form of
+   the "copy" fact; suggested action for a shared exact copy.
+3. Goals: "20.000 fehlen" in body text with the number as value; button widths of "Teilen" / "Ziel entfernen".
+4. Relics: drop the "Alle / Nur offene" filter.
+5. Teams: fixed column and a single mark for the date state; calendar on a card; hover affordance for the day
+   counts; poll answers as segmented control; tooltip for "Einladungslink erstellen"; mit plan top to bottom by
+   default; drop icons for every slot kind on Inhalte; external icon on resource buttons; one size for
+   "Löschen"; spacing of the absence form; team goal count "von", "Menge ändern" indent; Farm richer (job icon,
+   BiS progress bar, item icons; by boss with slot icons and member job icons).
+6. Sharing: rail page as setting rows with the description behind "?".
+7. Report window: "Discord öffnen" on its own line under the contact line.
+8. Log: developer lines (weekopen2, f1..f4) at debug level.
+9. BiS overlay: into ArsenalUI's frame if an existing component carries it; counts in one form.
+
+## B. ArsenalUI points to discuss before a prompt
+
+Addendum 1 to 19 (`prompts/arsenalui-1-2-0-addendum.md`) plus round 2:
+20. Child setting rows keep the control in the parent's column (DependsOn indent bug, also in
+    `LauncherSettings`).
+21. `SettingAction` with a group gap after the control.
+22. German launcher texts ("Starter-Symbol", not "Launcher-Symbol"), or a name the plugin sets.
+23. Text setting rows: field starts closer to a short name / takes more width.
+24. Window option "fit to content within limits" for small dialogs (quantity, report).
+25. Log view: "Leeren" at normal width.
+26. `ConsentPanel` with descriptions behind "?" (if the first question keeps the panel).
+27. Calendar on a card/background of its own.
+28. One fold style (TreeNode vs Section) and counts/chevrons that do not get lost at the far right.
+29. Table cells centre icons vertically.
+30. `Ingredient`: the count in "x von y" and inside the card's padding.
+31. Mitigation timeline: a clearly visible phase boundary.
+32. A frame for plugin overlays next to game UI (BiS overlay), if `ArsenalOverlay` does not fit.
+Known from the operator: the account panel changes in ArsenalUI 1.3; What's new gets an update.
+
+## C. Open questions for the operator
+
+- Sharing: first question keeps the consent panel, or the same rows as the rail page?
+- Inhalte: note text below its button or beside it?
+- Which ArsenalUI points are needed for 2.0, which can wait (suggestion: centre line and settings alignment
+  13, 17, 20; fit-to-content 24; count form 19/30; the rest later).
