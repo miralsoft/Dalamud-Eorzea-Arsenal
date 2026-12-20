@@ -1436,3 +1436,19 @@ plain symbols (no state).
   (`ListItem`, item 18 had kept it within a readable line of the text; to discuss).
 - Aktionen: the status after each sync button repeats the button's label ("Inventar synchronisieren vor 30
   Min."). Decided: only "vor 30 Min.". Plugin text.
+
+### Ausrüstung
+- Gear vs BiS: fast scrolling makes the scrollbar jump up a little now and then (the content height seems to
+  change between frames). Find out whether plugin or ArsenalUI (candidates: blocks measured last frame such as
+  `Beside`, wrapping, collapsing sections); measure the scroll height per frame first. Operator wants smooth
+  scrolling.
+- Slot list, grid, shopping list, Kaufberater: fine for the operator.
+- Shopping list hover: starts with an empty strip and a rule above "Bezugswege" (the width floor, no materia
+  line, then the divider). Proposal (lead): the item's name on top as on the other hovers, or no rule when
+  nothing stands above it. Plugin.
+- Kaufberater: "ø iLvl 790 → 790" when nothing changes. Proposal (lead): only "790" then. Plugin.
+- Mein Layout picker: the source chips run past the right edge ("Ultima" cut off), no wrap or scroll.
+  ArsenalUI (`Picker` filter chips; to discuss).
+
+### Abgleich
+- Fine for the operator; nothing found by the lead.
