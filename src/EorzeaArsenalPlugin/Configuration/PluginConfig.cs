@@ -199,6 +199,15 @@ public sealed class PluginConfig : IPluginConfiguration
     /// <summary>Remembered mit-sheet job per plan, keyed by <c>planId</c> (as a string).</summary>
     public Dictionary<string, string> TeamsPlanJob { get; set; } = new();
 
+    /// <summary>Remembered mit plan per team, keyed by <c>teamId</c> (as a string): the plan last chosen there.</summary>
+    public Dictionary<string, long> TeamsMitPlan { get; set; } = new();
+
+    /// <summary>
+    /// Remembered mit view per plan of a team, keyed by <c>teamId:planId</c>: all jobs or one, the phases ticked and
+    /// the kinds of mechanic shown, so a plan opens as it was left (2.0 review).
+    /// </summary>
+    public Dictionary<string, MitViewState> TeamsMitView { get; set; } = new();
+
     /// <summary>Mit-sheet cooldown display: 0 = icon + name, 1 = icon only (name on hover), 2 = name only.</summary>
     public int TeamsMitDisplay { get; set; }
 
@@ -367,6 +376,8 @@ public sealed class PluginConfig : IPluginConfiguration
         SyncTeams = fresh.SyncTeams;
         TeamsShowAllJobs = fresh.TeamsShowAllJobs;
         TeamsPlanJob = fresh.TeamsPlanJob;
+        TeamsMitPlan = fresh.TeamsMitPlan;
+        TeamsMitView = fresh.TeamsMitView;
         TeamsMitDisplay = fresh.TeamsMitDisplay;
         TeamsResourceDisplay = fresh.TeamsResourceDisplay;
         TeamsShowNotes = fresh.TeamsShowNotes;

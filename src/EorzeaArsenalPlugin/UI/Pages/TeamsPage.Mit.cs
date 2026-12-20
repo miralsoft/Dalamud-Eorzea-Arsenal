@@ -7,6 +7,7 @@ using Dalamud.Utility;
 using EorzeaArsenal.Core;
 using EorzeaArsenal.Localization;
 using EorzeaArsenal.Model;
+using EorzeaArsenal.Plugin.Configuration;
 using LuminaAction = Lumina.Excel.Sheets.Action;
 
 namespace EorzeaArsenal.Plugin.UI.Pages;
@@ -26,6 +27,9 @@ public sealed partial class TeamsPage
     // every frame.
     private MitCache? _mitCache;
 
+    // The team the mit tab last showed, so a team picked (or reached from the overview) opens its remembered plan.
+    private long _mitTeamId;
+
     private void DrawMit(ArFrame ar)
     {
         var team = CurrentTeam();
@@ -40,6 +44,15 @@ public sealed partial class TeamsPage
         {
             ar.EmptyState(T(LocKeys.TeamsTabMit), T(LocKeys.TeamsNoPlan), FontAwesomeIcon.ShieldAlt);
             return;
+        }
+
+        // Another team than last time: its plan as last chosen there (2.0 review), else the first.
+        if (_mitTeamId != team.Id)
+        {
+            _mitTeamId = team.Id;
+            var remembered = _config.TeamsMitPlan.GetValueOrDefault(team.Id.ToString(CultureInfo.InvariantCulture));
+            _planIndex = Math.Max(0, plans.FindIndex(p => p.Id == remembered));
+            _selectedJob = null;
         }
 
         if (_planIndex >= plans.Count)
@@ -63,7 +76,7 @@ public sealed partial class TeamsPage
         // on each plan change (see SyncPhaseState).
         using (ar.Flow())
         {
-            DrawPlanFilter(ar, plans);
+            DrawPlanFilter(ar, team.Id, plans);
             if (sheet?.Plan is not null)
             {
                 DrawJobFilter(ar, plan, jobs);
@@ -98,7 +111,7 @@ public sealed partial class TeamsPage
     }
 
     /// <summary>The plan picker: a real name (name, then boss, then #id).</summary>
-    private void DrawPlanFilter(ArFrame ar, List<MitPlanRef> plans)
+    private void DrawPlanFilter(ArFrame ar, long teamId, List<MitPlanRef> plans)
     {
         using var block = ar.FlowBlock(T(LocKeys.TeamsPlanLabel), PlanBlockWidth);
         var planRef = _planIndex;
@@ -106,6 +119,8 @@ public sealed partial class TeamsPage
         {
             _planIndex = planRef;
             _selectedJob = null;
+            _config.TeamsMitPlan[teamId.ToString(CultureInfo.InvariantCulture)] = plans[planRef].Id;
+            _save();
         }
     }
 
@@ -135,6 +150,8 @@ public sealed partial class TeamsPage
             _config.TeamsPlanJob[plan.Id.ToString(CultureInfo.InvariantCulture)] = _selectedJob;
             _save();
         }
+
+        SaveMitView();
     }
 
     private void DrawPhaseChecks(ArFrame ar, MitSheet sheet)
@@ -160,6 +177,7 @@ public sealed partial class TeamsPage
             if (ar.Chip(names[p] + $"##phase{p}", ref on))
             {
                 _phaseChecked[p] = on;
+                SaveMitView();
             }
         }
     }
@@ -168,11 +186,15 @@ public sealed partial class TeamsPage
     {
         string[] names = [T(LocKeys.TeamsTagRaidwide), T(LocKeys.TeamsTagTankbuster), T(LocKeys.TeamsTagOther)];
         using var block = ar.FlowBlock(T(LocKeys.TeamsFilterLabel));
-        ar.Chip(names[0] + "##tRw", ref _tagRaidwide);
+        var changed = ar.Chip(names[0] + "##tRw", ref _tagRaidwide);
         ImGui.SameLine();
-        ar.Chip(names[1] + "##tTb", ref _tagTankbuster);
+        changed |= ar.Chip(names[1] + "##tTb", ref _tagTankbuster);
         ImGui.SameLine();
-        ar.Chip(names[2] + "##tOt", ref _tagOther);
+        changed |= ar.Chip(names[2] + "##tOt", ref _tagOther);
+        if (changed)
+        {
+            SaveMitView();
+        }
     }
 
     /// <summary>The kinds of mechanic in the colours the timeline draws them in, as the filter chips name them.</summary>
@@ -411,19 +433,46 @@ public sealed partial class TeamsPage
         var count = maxPhase + 1;
         if (planKey != _mitPlanKey || _phaseChecked.Length != count)
         {
+            // A new plan: the view as it was left there (2.0 review), else the configured defaults.
+            var remembered = _config.TeamsMitView.GetValueOrDefault(planKey);
             if (planKey != _mitPlanKey)
             {
-                // A new plan: seed the filters from the configured defaults.
-                _showAllJobs = _config.TeamsDefaultAllJobs;
-                _tagRaidwide = true;
-                _tagTankbuster = true;
-                _tagOther = _config.TeamsDefaultShowOther;
+                _showAllJobs = remembered?.AllJobs ?? _config.TeamsDefaultAllJobs;
+                _tagRaidwide = remembered?.Raidwide ?? true;
+                _tagTankbuster = remembered?.Tankbuster ?? true;
+                _tagOther = remembered?.Other ?? _config.TeamsDefaultShowOther;
             }
 
             _mitPlanKey = planKey;
-            var allPhases = _config.TeamsDefaultAllPhases || count <= 1;
-            _phaseChecked = Enumerable.Range(0, count).Select(i => allPhases || i == 0).ToArray();
+            if (remembered?.Phases is { } ticks && ticks.Length == count && ticks.Contains('1', StringComparison.Ordinal))
+            {
+                _phaseChecked = [.. ticks.Select(c => c == '1')];
+            }
+            else
+            {
+                var allPhases = _config.TeamsDefaultAllPhases || count <= 1;
+                _phaseChecked = Enumerable.Range(0, count).Select(i => allPhases || i == 0).ToArray();
+            }
         }
+    }
+
+    /// <summary>Remembers the plan's view (all jobs, phases, kinds of mechanic) for the next time it opens.</summary>
+    private void SaveMitView()
+    {
+        if (string.IsNullOrEmpty(_mitPlanKey))
+        {
+            return;
+        }
+
+        _config.TeamsMitView[_mitPlanKey] = new MitViewState
+        {
+            AllJobs = _showAllJobs,
+            Phases = string.Concat(_phaseChecked.Select(c => c ? '1' : '0')),
+            Raidwide = _tagRaidwide,
+            Tankbuster = _tagTankbuster,
+            Other = _tagOther,
+        };
+        _save();
     }
 
     private static string PhaseName(List<PhaseName> phases, int index)
