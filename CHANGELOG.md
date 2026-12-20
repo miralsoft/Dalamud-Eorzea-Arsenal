@@ -146,16 +146,13 @@ Built in `release/v2.0.0`: the whole interface on ArsenalUI, a redesign and noth
   - Contents: every drop has an icon, the game's own category icon of its slot, of an orchestrion roll or a
     minion, the mount guide's for a mount (`DropIconRules`); buttons that open a website carry the
     external-link icon.
-  - Goals: costs read "0 von 20.000" (`CountsText.Of`, shared with the sourcing steps); "Menge ändern" as a
+  - Goals: costs read "0 von 20.000" (`CountsText.Of`); "Menge ändern" as a
     link in line with the text around it.
   - Farm: under each member's title the job icon, a bar "6 von 11 auf BiS" and what is left as markers
     (no longer small at the heading's far right); each missing piece with its BiS item's icon; by boss the
     slots' icons under the fight and the members with their job icons.
   - Absences: the form's groups an item step apart and the button a section step below; "Bearbeiten" and
     "Löschen" as full buttons with icons, as on the times tab.
-- **Sourcing steps count "2 von 4"** (Gear hovers, advisor, BiS overlay, farm) in the text of the step instead
-  of the library's "2/4"; the have is capped at the need, and the step is ticked once every count is covered.
-
 - **Second in-game review, shell part**: the review page shows the job as its icon (sets are often named after
   their job), a set put aside reads like an open one (callout, actions, then the gear), and a shared exact copy
   marks "Nicht vom Plugin verwalten"; goals say "20.000 fehlen"; relics drop the "all / only open" filter, the
