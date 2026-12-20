@@ -275,7 +275,7 @@ public sealed partial class TeamsPage
             ar.Heading(fight);
             TableColumn[] columns =
             [
-                new(T(LocKeys.TeamsFarmColPiece), 1f) { Sortable = false },
+                new(T(LocKeys.TeamsFarmColPiece)) { Sortable = false, Fit = true },
                 new(T(LocKeys.TeamsFarmColNeededBy), 3f) { Sortable = false },
             ];
 

@@ -75,11 +75,9 @@ public sealed partial class TeamsPage
     /// (the slot's category, the orchestrion roll's, the mount guide's). In the order of the floors.
     /// </summary>
     /// <remarks>
-    /// Each column is as wide as its content (operator): the boss column as its widest name, each drop column as
-    /// its widest drop at that place across the bosses, so "M9S" takes little room and a long drop is not cut. The
-    /// library's table shares its width by weight, so the measured widths are the weights, and what is left over
-    /// goes to an empty last column rather than being spread over the others. On a window too narrow for all of
-    /// it the columns shrink together.
+    /// Each column is as wide as its content (operator; ArsenalUI 1.3 `Fit`): the boss column as its widest name,
+    /// each drop column as its widest drop, so "M9S" takes little room and a long drop is not cut; the room left
+    /// stays free at the end.
     /// </remarks>
     private void DrawBosses(ArFrame ar, List<BossEntry>? bosses)
     {
@@ -92,33 +90,11 @@ public sealed partial class TeamsPage
         var ordered = bosses.OrderBy(b => b.Floor ?? int.MaxValue).ToList();
         var dropColumns = Math.Clamp(ordered.Max(b => b.Drops?.Count ?? 0), 1, TableMaxDropColumns);
 
-        // Every drop's text and icon once, measured as the library draws them: the cell's padding on both sides,
-        // a game icon a little taller than the text and the gap after it.
         var cells = ordered.Select(b => (b.Drops ?? []).Take(dropColumns).Select(d => DropCell(d, german)).ToList()).ToList();
-        var pad = (ar.Px(ar.Style.SpaceUnit * 3f) * 2f) + ar.Px(2f);
-        var iconWidth = ImGui.GetTextLineHeight() + ar.Px(ar.Style.SpaceUnit) + ar.Px(ar.Style.SpaceUnit * 2f);
-        var widths = new float[dropColumns + 1];
-        widths[0] = Math.Max(ImGui.CalcTextSize(T(LocKeys.TeamsBosses)).X, ordered.Max(b => ImGui.CalcTextSize(b.Name ?? string.Empty).X)) + pad;
-        foreach (var row in cells)
+        var columns = new List<TableColumn>(dropColumns + 1) { new(T(LocKeys.TeamsBosses)) { Sortable = false, Fit = true } };
+        for (var i = 0; i < dropColumns; i++)
         {
-            for (var i = 0; i < row.Count; i++)
-            {
-                var (text, icon) = row[i];
-                widths[i + 1] = Math.Max(widths[i + 1], ImGui.CalcTextSize(text).X + (icon > 0 ? iconWidth : 0f) + pad);
-            }
-        }
-
-        var columns = new List<TableColumn>(dropColumns + 2) { new(T(LocKeys.TeamsBosses), widths[0]) { Sortable = false } };
-        for (var i = 1; i <= dropColumns; i++)
-        {
-            columns.Add(new TableColumn(string.Empty, Math.Max(widths[i], pad)) { Sortable = false });
-        }
-
-        var leftover = ImGui.CalcItemWidth() - widths.Sum();
-        var filler = leftover > 1f;
-        if (filler)
-        {
-            columns.Add(new TableColumn(string.Empty, leftover) { Sortable = false });
+            columns.Add(new TableColumn(string.Empty) { Sortable = false, Fit = true });
         }
 
         var sort = -1;
@@ -151,20 +127,15 @@ public sealed partial class TeamsPage
                         }
                     }
                 }
-
-                if (filler)
-                {
-                    table.Cell(string.Empty);
-                }
             }
         }
 
         ar.Gap();
     }
 
-    // The most drop columns a boss table shows: the library's table takes at most 16 columns, the boss column and
-    // the empty last one included.
-    private const int TableMaxDropColumns = 14;
+    // The most drop columns a boss table shows: the library's table takes at most 16 columns, the boss column
+    // included.
+    private const int TableMaxDropColumns = 15;
 
     /// <summary>A drop's text and icon: its item's where the server names one, else the game's generic icon of its kind.</summary>
     private (string Text, uint Icon) DropCell(DropEntry drop, bool german)

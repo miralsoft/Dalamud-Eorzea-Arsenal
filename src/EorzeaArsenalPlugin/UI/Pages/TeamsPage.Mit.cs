@@ -19,10 +19,6 @@ namespace EorzeaArsenal.Plugin.UI.Pages;
 /// </summary>
 public sealed partial class TeamsPage
 {
-    // The widths of the filter blocks that hold one control, in unscaled pixels.
-    private const float PlanBlockWidth = 240f;
-    private const float JobBlockWidth = 160f;
-
     // The timelines worked out for the sheet and filters shown, so the game data is read once per change and not
     // every frame.
     private MitCache? _mitCache;
@@ -113,7 +109,7 @@ public sealed partial class TeamsPage
     /// <summary>The plan picker: a real name (name, then boss, then #id).</summary>
     private void DrawPlanFilter(ArFrame ar, long teamId, List<MitPlanRef> plans)
     {
-        using var block = ar.FlowBlock(T(LocKeys.TeamsPlanLabel), PlanBlockWidth);
+        using var block = ar.FlowBlock(T(LocKeys.TeamsPlanLabel));
         var planRef = _planIndex;
         if (ar.Combo("##mitplan", ref planRef, [.. plans.Select(PlanLabel)]))
         {
@@ -135,7 +131,7 @@ public sealed partial class TeamsPage
             return;
         }
 
-        using var block = ar.FlowBlock(T(LocKeys.TeamsJobLabel), JobBlockWidth);
+        using var block = ar.FlowBlock(T(LocKeys.TeamsJobLabel));
         string[] items = [T(LocKeys.TeamsAllJobs), .. jobs];
         var index = _showAllJobs ? 0 : Math.Max(0, Array.IndexOf(jobs, _selectedJob)) + 1;
         if (!ar.Combo("##mitjob", ref index, items))
@@ -240,24 +236,10 @@ public sealed partial class TeamsPage
                 Vertical = _config.TeamsMitVertical,
                 Phases = cache.Phases,
                 PhaseTimes = cache.Phases is not null,
-                Height = VerticalTimelineHeight(ar),
+                // Down to the window's bottom, never below the library's minimum (2.0 review, ArsenalUI 1.3).
+                Height = 0f,
             });
     }
-
-    /// <summary>
-    /// The vertical timeline's scrolling area down to the window's bottom (2.0 review): what is left below the
-    /// cursor, less the library's fixed row of job names above it and the gap the tabs end with; never below the
-    /// library's own 420, so a small window scrolls as before. In unscaled pixels, as the option takes it.
-    /// </summary>
-    private static float VerticalTimelineHeight(ArFrame ar)
-    {
-        var header = ImGui.GetTextLineHeight() + ar.Px(ar.Style.SpaceUnit * 3f);
-        var below = ar.Px(ar.Style.Gap) + ImGui.GetStyle().ItemSpacing.Y;
-        var left = (ImGui.GetContentRegionAvail().Y - header - below) / ar.Px(1f);
-        return Math.Max(MitMinHeight, left);
-    }
-
-    private const float MitMinHeight = 420f;
 
     /// <summary>
     /// The timeline of the visible phases: their mechanics (filtered by kind), one lane per job with its planned

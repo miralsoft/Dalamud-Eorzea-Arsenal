@@ -33,11 +33,6 @@ public sealed class AdvisorPage : IMainPage
     private const float TileSize = 40f;
     private const float TooltipWidth = 380f;
 
-    // The fields in the filter bar, in unscaled pixels at the page's text size 1: the set names and the German
-    // order texts are long. The blocks themselves take the width of what they hold.
-    private const float SetPickerWidth = 320f;
-    private const float SortComboWidth = 220f;
-
     /// <summary>The least width of a layout slot's picker: the item names are long.</summary>
     private const float PlanPickerWidth = 360f;
 
@@ -235,7 +230,7 @@ public sealed class AdvisorPage : IMainPage
         using var flow = ar.Flow();
         if (sets.Count > 0)
         {
-            using (ar.FlowBlock(T(LocKeys.AdvisorSetLabel), SetPickerWidth * TextScale))
+            using (ar.FlowBlock(T(LocKeys.AdvisorSetLabel)))
             {
                 shown = DrawSetPicker(ar, sets);
             }
@@ -270,7 +265,7 @@ public sealed class AdvisorPage : IMainPage
             return shown;
         }
 
-        using (ar.FlowBlock(T(LocKeys.AdvisorSortLabel), SortComboWidth * TextScale))
+        using (ar.FlowBlock(T(LocKeys.AdvisorSortLabel)))
         {
             var sort = _sortIndex;
             if (ar.Combo("##advisorSort", ref sort, [T(LocKeys.AdvisorSortPower), T(LocKeys.AdvisorSortValue), T(LocKeys.AdvisorSortCheap)]))
@@ -481,7 +476,8 @@ public sealed class AdvisorPage : IMainPage
         ar.Caption(T(LocKeys.AdvisorNextBest));
         DrawItemIcon(ar, itemId, TileSize, from);
         ImGui.SameLine();
-        ImGui.BeginGroup();
+        // The block centred on the icon before it, or level with its top when taller (ArsenalUI 1.3).
+        var beside = ar.Beside();
 
         var arrow = from > 0
             ? $"i{_gearSource.GetItemLevel(from)} → i{_gearSource.GetItemLevel(itemId)}"
@@ -506,7 +502,7 @@ public sealed class AdvisorPage : IMainPage
             ar.Badge($"+{best.Pct}% {T(LocKeys.AdvisorProgress)}", BadgeState.Ok, compact: true);
         }
 
-        ImGui.EndGroup();
+        beside.Dispose();
         ar.Gap();
     }
 
@@ -688,7 +684,8 @@ public sealed class AdvisorPage : IMainPage
         ar.Gap();
         DrawItemIcon(ar, itemId, IconSize, (int)(step.From ?? 0));
         ImGui.SameLine();
-        ImGui.BeginGroup();
+        // The block centred on the icon before it, or level with its top when taller (ArsenalUI 1.3).
+        var beside = ar.Beside();
 
         var (whenText, whenMark) = WhenLabel(step);
         var head = $"{rank}. {_sourcing.SlotName(step.Slot)} · {KindLabel(step.Kind)}: " +
@@ -744,7 +741,7 @@ public sealed class AdvisorPage : IMainPage
         }
 
         ImGui.Unindent(ar.Px(16f));
-        ImGui.EndGroup();
+        beside.Dispose();
     }
 
     /// <summary>What the still-open slots need in material and books, with what is already held.</summary>

@@ -2,7 +2,6 @@ using System.Globalization;
 using ArsenalUI;
 using Dalamud.Bindings.ImGui;
 using Dalamud.Interface;
-using Dalamud.Interface.Utility.Raii;
 using EorzeaArsenal.Core;
 using EorzeaArsenal.Localization;
 using EorzeaArsenal.Model;
@@ -19,10 +18,9 @@ public sealed partial class TeamsPage
     private const string AbsenceDeleteConfirm = "##deleteAbsence";
 
     // The widths of the form's fields, in unscaled pixels: a date (the library widens the field where the
-    // language's longest date needs more), the note (a short sentence), an hour of the day.
+    // language's longest date needs more) and the note (a short sentence). The hours take their widest entry.
     private const float AbsenceDateWidth = 160f;
     private const float AbsenceNoteWidth = 360f;
-    private const float AbsenceHourWidth = 120f;
 
     private int _absenceSort = -1;
     private bool _absenceAscending = true;
@@ -225,18 +223,16 @@ public sealed partial class TeamsPage
             ar.Checkbox(T(LocKeys.TeamsAbsenceWholeDay), ref _absWholeDay);
             if (!_absWholeDay)
             {
-                // The two hours side by side, under each other on a narrow window. Their labels are the dates'
-                // ("Von", "Bis"), and a flow block keeps its width by its label: an id scope of their own keeps the
-                // hours from taking the dates' width.
-                using var hours = ImRaii.PushId("##absHours");
+                // The two hours side by side, under each other on a narrow window; each combo as wide as its
+                // widest entry (ArsenalUI 1.3).
                 using (ar.Flow())
                 {
-                    using (ar.FlowBlock(T(LocKeys.TeamsAbsenceFrom), AbsenceHourWidth))
+                    using (ar.FlowBlock(T(LocKeys.TeamsAbsenceFrom)))
                     {
                         HalfHourCombo(ar, "##hhfrom", ref _absFromTime, asEnd: false);
                     }
 
-                    using (ar.FlowBlock(T(LocKeys.TeamsAbsenceTo), AbsenceHourWidth))
+                    using (ar.FlowBlock(T(LocKeys.TeamsAbsenceTo)))
                     {
                         HalfHourCombo(ar, "##hhto", ref _absToTime, asEnd: true);
                     }

@@ -26,9 +26,6 @@ public sealed class BisPage : IMainPage
     private const float TileSize = 48f;
     private const float TooltipWidth = 360f;
 
-    /// <summary>The width of the slot filter's field, in unscaled pixels: the German filter texts are long.</summary>
-    private const float FilterComboWidth = 220f;
-
     /// <summary>The width a set's progress bar takes, so the bars of all sets start and end in one column.</summary>
     private const float ProgressWidth = 280f;
 
@@ -307,7 +304,7 @@ public sealed class BisPage : IMainPage
             return;
         }
 
-        using (ar.FlowBlock(T(LocKeys.BisFilterLabel), FilterComboWidth))
+        using (ar.FlowBlock(T(LocKeys.BisFilterLabel)))
         {
             var filter = Math.Clamp(_config.BisFilter, 0, 2);
             ar.Combo("##bisFilter", ref filter, [T(LocKeys.BisFilterAll), T(LocKeys.BisFilterIncomplete), T(LocKeys.BisFilterMateria)]);
@@ -927,7 +924,8 @@ public sealed class BisPage : IMainPage
     {
         DrawIcon(ar, slot.TargetItemId, IconSize);
         ImGui.SameLine();
-        ImGui.BeginGroup();
+        // The block centred on the icon before it, or level with its top when taller (ArsenalUI 1.3).
+        var beside = ar.Beside();
 
         var slotName = _localizer.Get(SlotNames.LocKey(slot.Slot));
         var sourceSuffix = string.IsNullOrEmpty(source) ? string.Empty : $" · {SourceLabel(source)}";
@@ -979,7 +977,7 @@ public sealed class BisPage : IMainPage
         }
 
         ImGui.Unindent(ar.Px(16f));
-        ImGui.EndGroup();
+        beside.Dispose();
     }
 
     /// <summary>

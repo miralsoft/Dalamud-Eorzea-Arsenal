@@ -53,7 +53,7 @@ public sealed class BisTooltip
     private const float ScreenPadding = 4f;
     private const float SubIndent = 16f;
 
-    /// <summary>The least width of the window's content, in unscaled pixels, for a small game tooltip.</summary>
+    /// <summary>The least width of the window, in unscaled pixels, for a small game tooltip.</summary>
     private const float MinContentWidth = 260f;
 
     private static readonly CharacterDto LiveCharacter = new()
@@ -75,10 +75,8 @@ public sealed class BisTooltip
     private readonly Func<long, IReadOnlyList<GoalHintLine>> _goalHints;
     private readonly Func<long, string?> _goalMark;
 
-    // The window's size last frame, to keep it on the screen, and what its frame adds to the content width
-    // (padding), measured once it was drawn, so the whole window is as wide as the game's tooltip.
+    // The window's size last frame, to choose above or below the game's tooltip.
     private Vector2 _lastSize = new(320f, 90f);
-    private float _frameWidth;
     private int _cachedItemId = -1;
     private int _cachedGearIndex = -2;
     private ulong _cachedEquippedSig;
@@ -412,12 +410,12 @@ public sealed class BisTooltip
     private void DrawWindow(ArsenalUi ui, GameTooltip tooltip)
     {
         using var ar = ui.BeginFrame();
-        var width = MathF.Max(MinContentWidth, (tooltip.Size.X - (FrameInset * 2f) - _frameWidth) / ar.Scale);
+        var width = MathF.Max(MinContentWidth, (tooltip.Size.X - (FrameInset * 2f)) / ar.Scale);
         var (position, pivot) = Dock(tooltip);
 
-        // Named after the plugin: every plugin draws into Dalamud's one ImGui context, so a bare "bis" could meet
-        // another plugin's companion of the same name.
-        if (!ar.BeginCompanion("EorzeaArsenalBis", position, pivot, width, _showBisNow ? Header : GoalsHeader))
+        // The whole window as wide as the game's tooltip (outer width); ArsenalUI keeps it on the screen and names
+        // its window after the plugin (1.3).
+        if (!ar.BeginCompanion("bis", position, pivot, width, _showBisNow ? Header : GoalsHeader, outerWidth: true))
         {
             return;
         }
@@ -451,7 +449,6 @@ public sealed class BisTooltip
         }
 
         _lastSize = ImGui.GetWindowSize();
-        _frameWidth = MathF.Max(0f, _lastSize.X - ar.Px(width));
         ar.EndCompanion();
     }
 
@@ -609,25 +606,24 @@ public sealed class BisTooltip
     /// <summary>
     /// Docks the window to the game's tooltip: above it when there is room (else below), aligned to the edge
     /// nearest the cursor (right edge when the tooltip is left of the cursor, otherwise left edge), as a point
-    /// and the window's pivot on it, so it grows away from the tooltip whatever its height. The window's size
-    /// last frame keeps it on the screen.
+    /// and the window's pivot on it, so it grows away from the tooltip whatever its height. ArsenalUI keeps the
+    /// whole window on the screen.
     /// </summary>
     private (Vector2 Position, Vector2 Pivot) Dock(GameTooltip tooltip)
     {
         var anchor = tooltip.Position;
-        var display = ImGui.GetIO().DisplaySize;
 
         var tooltipLeftOfCursor = anchor.X + (tooltip.Size.X * 0.5f) < ImGui.GetMousePos().X;
         float x;
         float pivotX;
         if (tooltipLeftOfCursor)
         {
-            x = Math.Clamp(anchor.X + tooltip.Size.X - FrameInset, _lastSize.X + ScreenPadding, Math.Max(_lastSize.X + ScreenPadding, display.X - ScreenPadding));
+            x = anchor.X + tooltip.Size.X - FrameInset;
             pivotX = 1f;
         }
         else
         {
-            x = Math.Clamp(anchor.X + FrameInset, ScreenPadding, Math.Max(ScreenPadding, display.X - _lastSize.X - ScreenPadding));
+            x = anchor.X + FrameInset;
             pivotX = 0f;
         }
 
@@ -636,8 +632,7 @@ public sealed class BisTooltip
             return (new Vector2(x, anchor.Y - Gap), new Vector2(pivotX, 1f));
         }
 
-        var below = Math.Clamp(anchor.Y + tooltip.Size.Y + Gap, ScreenPadding, Math.Max(ScreenPadding, display.Y - _lastSize.Y - ScreenPadding));
-        return (new Vector2(x, below), new Vector2(pivotX, 0f));
+        return (new Vector2(x, anchor.Y + tooltip.Size.Y + Gap), new Vector2(pivotX, 0f));
     }
 
     /// <summary>The game's item tooltip on the screen.</summary>

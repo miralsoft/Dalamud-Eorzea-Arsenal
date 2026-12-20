@@ -198,6 +198,10 @@ Built in `release/v2.0.0`: the whole interface on ArsenalUI, a redesign and noth
 - **Item menus**: "Als Teamziel festlegen" opens its list of teams in the same frame as the rest of the menu.
 - **Gear vs BiS**: the help on the three views gives each view its own paragraph.
 
+- **ArsenalUI 1.3 preview 2**: the drop list fields in the filter bars are as wide as their longest entry;
+  the piece column of farm by boss and every column of the bosses table fit their content; blocks of several
+  lines next to an item icon sit on its middle.
+
 ### Fixed
 - **Mitigation plan**: an action's description shows its values again ("Dauer: 10 Sekunden" instead of
   "Dauer:  Sekunden").

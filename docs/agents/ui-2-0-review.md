@@ -1402,3 +1402,12 @@ Known from the operator: the account panel changes in ArsenalUI 1.3; What's new 
 - Mit-Plan action description values ("Dauer:  Sekunden"): evaluated with `ISeStringEvaluator`. Done.
 - Pre-pull band: not wanted. Dropped from the ArsenalUI list.
 - ArsenalUI prompt: `docs/agents/prompts/arsenalui-1-3-0-preview-fixes.md` (items 35 to 43).
+
+## Done with ArsenalUI 1.3.0-preview.2 (lead)
+
+Pinned `[1.3.0-preview.2]` (local feed). Dropped what preview 2 makes unnecessary (R-24): the id scopes around
+flow blocks (calendar, absence hours), the widths given to combos and pickers in flow blocks (Gear vs BiS
+filter, Kaufberater set and order, Mit plan and job, absence hours), the measuring of the bosses table (`Fit`
+columns; the farm-by-boss piece column too), the mit timeline height formula (`Height = 0`), the companion's
+padding measuring (`outerWidth`) and its own screen clamping. Several lines beside an icon use `ar.Beside()` on
+the BiS slot rows, the Kaufberater's "Jetzt am besten" and its steps.

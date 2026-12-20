@@ -2,7 +2,6 @@ using System.Globalization;
 using ArsenalUI;
 using Dalamud.Bindings.ImGui;
 using Dalamud.Interface;
-using Dalamud.Interface.Utility.Raii;
 using EorzeaArsenal.Abstractions;
 using EorzeaArsenal.Core;
 using EorzeaArsenal.Localization;
@@ -92,19 +91,16 @@ public sealed class TeamsCalendarTab
     /// </remarks>
     public void Draw(ArFrame ar)
     {
-        // A flow block keeps the width it drew by its label's id; the two blocks have no label, so each gets an
-        // id scope of its own, or the day's list would be measured at the month's width.
+        // Two blocks without a caption ("##id", ArsenalUI 1.3): the month with its legend, beside it the day.
         using (ar.Flow())
         {
-            using (ImRaii.PushId("##month"))
-            using (ar.FlowBlock(string.Empty, CalendarWidth))
+            using (ar.FlowBlock("##month", CalendarWidth))
             {
                 DrawMonth(ar);
                 DrawLegend(ar);
             }
 
-            using (ImRaii.PushId("##day"))
-            using (ar.FlowBlock(string.Empty, DayListWidth))
+            using (ar.FlowBlock("##day", DayListWidth))
             {
                 DrawSelectedDay(ar);
             }
