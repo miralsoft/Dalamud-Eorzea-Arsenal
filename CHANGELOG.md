@@ -168,6 +168,12 @@ Built in `release/v2.0.0`: the whole interface on ArsenalUI, a redesign and noth
   in a table, one column per drop, so the icons line up; farm by boss is a table per fight, one row per piece
   with everybody who needs it beside it, for loot decisions at a glance.
 
+- **Gear pages on ArsenalUI 1.3**: the filter bars of Gear vs BiS and the purchase advisor size their blocks to
+  what they hold; "you own it" is a box and "already best possible" a dash, in lines and legend; the advisor's
+  arrow and the lines beside game icons stand on the icons' centre line; sourcing steps read "2 von 4" and tick
+  only when every count is covered; the BiS window above the game tooltip has ArsenalUI's companion frame and
+  the tooltip's width.
+
 ### Fixed
 - Folding sections no longer show their id in the title ("##needs10") on BiS, advisor and team contents.
 - The own answer to a date or a poll was marked with a dot the font does not have and read "= Ja"; the

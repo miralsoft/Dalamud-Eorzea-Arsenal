@@ -26,10 +26,8 @@ public sealed class BisPage : IMainPage
     private const float TileSize = 48f;
     private const float TooltipWidth = 360f;
 
-    // The filter bar's blocks, in unscaled pixels: wide enough for the German texts of what each holds.
-    private const float ScopeBlockWidth = 460f;
-    private const float ViewBlockWidth = 450f;
-    private const float FilterBlockWidth = 220f;
+    /// <summary>The width of the slot filter's field, in unscaled pixels: the German filter texts are long.</summary>
+    private const float FilterComboWidth = 220f;
 
     /// <summary>The width a set's progress bar takes, so the bars of all sets start and end in one column.</summary>
     private const float ProgressWidth = 280f;
@@ -253,8 +251,8 @@ public sealed class BisPage : IMainPage
     /// which sets with the refresh beside it, the view, and the slot filter for the list.
     /// </summary>
     /// <remarks>
-    /// A block's width only decides when it wraps; the switches and the button inside take the width of their
-    /// texts. The widths fit the German texts, the longer ones, at the theme's size.
+    /// Each block is as wide as what it holds, so the bar wraps only where the blocks really do not fit; only the
+    /// filter's field is given its width.
     /// </remarks>
     private void DrawToolbar(ArFrame ar)
     {
@@ -262,7 +260,7 @@ public sealed class BisPage : IMainPage
 
         // The set switch first, the refresh right of it: the same place the purchase advisor has its
         // refresh, because it is the same kind of action (the in-game review of 2.0).
-        using (ar.FlowBlock(T(LocKeys.BisScopeLabel), ScopeBlockWidth))
+        using (ar.FlowBlock(T(LocKeys.BisScopeLabel)))
         {
             var scope = _config.BisShowAllSets ? 1 : 0;
             ar.SegmentedControl("##bisScope", ref scope, [T(LocKeys.BisScopeCurrent), T(LocKeys.BisScopeAll)]);
@@ -289,7 +287,7 @@ public sealed class BisPage : IMainPage
 
         // One choice for the three views. Two checkboxes said nothing about there being three views, and
         // ticking one silently cleared the other.
-        using (ar.FlowBlock(T(LocKeys.BisViewLabel), ViewBlockWidth))
+        using (ar.FlowBlock(T(LocKeys.BisViewLabel)))
         {
             var view = (int)View;
             ar.SegmentedControl("##bisView", ref view, [T(LocKeys.BisViewList), T(LocKeys.BisShoppingList), T(LocKeys.BisGridView)]);
@@ -309,7 +307,7 @@ public sealed class BisPage : IMainPage
             return;
         }
 
-        using (ar.FlowBlock(T(LocKeys.BisFilterLabel), FilterBlockWidth))
+        using (ar.FlowBlock(T(LocKeys.BisFilterLabel), FilterComboWidth))
         {
             var filter = Math.Clamp(_config.BisFilter, 0, 2);
             ar.Combo("##bisFilter", ref filter, [T(LocKeys.BisFilterAll), T(LocKeys.BisFilterIncomplete), T(LocKeys.BisFilterMateria)]);

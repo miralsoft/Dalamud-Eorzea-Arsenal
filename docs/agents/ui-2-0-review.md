@@ -1323,3 +1323,29 @@ Known from the operator: the account panel changes in ArsenalUI 1.3; What's new 
 - Local prerelease feed prepared: `../local-feed` and an untracked `nuget.config` (in `.git/info/exclude`);
   the pin moves to `[1.3.0-preview.N]` once the ArsenalUI session packs one. Before the 2.0 release: back to
   `[1.3.0]` from nuget.org and delete `nuget.config`.
+
+## Done in feat/2-0-ui13-gear (on ArsenalUI 1.3.0-preview.1)
+
+- Filter bars: Gear vs BiS and the Kaufberater blocks without guessed widths (`FlowBlock(label)` sizes to its
+  content); only the fields keep a width, as the field's own: BiS filter combo 220, Kaufberater set picker 320
+  and order combo 220 (times the page's text size).
+- Marks: `GearMarks` maps owned to `BadgeState.Owned` (box) and settled to `BadgeState.Best` (dash); every mark
+  is now a library state, so `GearMarks.Line` is `StateLine` alone (the own owned icon and `GearMarks.Icon` are
+  gone, as is the one-line `wrap: false` form). Kaufberater legend with `LegendSymbol.Owned` and `Best`.
+- Kaufberater "Dein Set": the "becomes" arrow is `ar.Symbol(FontAwesomeIcon.ArrowRight)`; the hand-centred arrow
+  is gone. Labels, slot rows and grid details beside game icons rely on ArsenalUI's centring (no manual
+  centring was left in these pages apart from the arrow).
+- SourcingView: no own tick for several counts; `SourcingRules.AllCovered` and its two tests removed (no other
+  user). `Have/Need` and `Counts` are still fed and now read "2 von 4".
+- BiS overlay: `BeginCompanion("bis", ...)` instead of the plain window; title is the first block's heading,
+  goals under BiS lines start at a labelled rule; as wide as the game's tooltip (its frame width measured, at
+  least 260), docked by pivot above or below on the cursor side, kept on screen by last frame's size, no pointer.
+  Its lines now wrap (state lines), owned shows the box. The block inside the game's tooltip is unchanged.
+- Counts: no `ar.Value(have, need)` needed; the counts here sit in value slots that 1.3 sets in the figure face
+  by itself (list trailing values, `KeyValue`) or in sentences (state lines, `RowText`), which stay body text.
+  No badge padding was found to remove.
+- Keys: none added or removed.
+- To look at in game: a block of several lines in a group beside an icon (BiS slot rows with sub-lines, the
+  Kaufberater's "Jetzt am besten" and its steps) now has its first line centred on the icon and the rest
+  below it; if that reads worse than top-aligned, it is an ArsenalUI point (centre the whole group, or not at all
+  when it is taller than the icon), not a plugin workaround.

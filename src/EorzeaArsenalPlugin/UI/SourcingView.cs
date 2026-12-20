@@ -307,10 +307,10 @@ internal sealed class SourcingView
     }
 
     /// <summary>
-    /// One step as the library's: what to do and where in its text, and every counted cost as a "have / need" of
-    /// its own with the item's icon (the first beside the step's icon, the others after it), so the tick only
-    /// comes once every cost is covered. A step held already (the coffer, the base) is done without a count, a
-    /// way that is gone is struck through.
+    /// One step as the library's: what to do and where in its text, and every counted cost as a count of its own
+    /// with the item's icon (the first beside the step's icon, the others after it), which the library writes as
+    /// "2 of 4" and ticks once every cost is covered. A step held already (the coffer, the base) is done without a
+    /// count, a way that is gone is struck through.
     /// </summary>
     private ArStep ToLibraryStep(SourceStep step, bool full)
     {
@@ -370,9 +370,8 @@ internal sealed class SourcingView
             return result with { Have = counts[0].Have, Need = counts[0].Need };
         }
 
-        // Several: each with its own icon, and the tick only once every one of them is covered. The library would
-        // tick a step by its first count alone.
-        return result with { Counts = counts, Done = result.Done || SourcingRules.AllCovered(counts.Select(c => (c.Have, c.Need))) };
+        // Several: each with its own icon; the library ticks the step once every one of them is covered.
+        return result with { Counts = counts };
     }
 
     /// <summary>The game's icon of an item, or <see langword="null"/> where it has none or no resolver was given.</summary>
