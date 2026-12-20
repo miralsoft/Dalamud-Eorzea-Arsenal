@@ -1626,3 +1626,5 @@ The page and block height diagnostics are removed (scroll jump confirmed gone).
 - Error page "Problem melden" (operator): the report should carry the full technical details. Done: type, message,
   stack and inner errors (`ErrorReportText`, Core, tested), file paths cut to the file name so no Windows user name
   leaves the machine, at most 2000 characters, two empty lines above for the player's words.
+- Kalender at a narrow window: a sideways scrollbar with nothing beside the month. Plugin: the month's flow block
+  had a fixed 840 px, a few pixels more than the room; now at most the room.

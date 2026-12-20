@@ -94,9 +94,12 @@ public sealed class TeamsCalendarTab
     public void Draw(ArFrame ar)
     {
         // Two blocks without a caption ("##id", ArsenalUI 1.3): the month with its legend, beside it the day.
+        // The month never wider than the room: at a narrow window its fixed width stood a few pixels past the edge and
+        // the page scrolled sideways (2.0 review, round 4).
+        var month = MathF.Min(CalendarWidth, ImGui.GetContentRegionAvail().X / ar.Px(1f));
         using (ar.Flow())
         {
-            using (ar.FlowBlock("##month", CalendarWidth))
+            using (ar.FlowBlock("##month", month))
             {
                 DrawMonth(ar);
                 DrawLegend(ar);
