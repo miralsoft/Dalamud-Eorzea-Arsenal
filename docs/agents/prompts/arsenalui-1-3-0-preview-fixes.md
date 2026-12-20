@@ -106,3 +106,85 @@ Adding more fixed symbols would only move the problem. Expected, decided with th
 
 Pack as `1.3.0-preview.3`. The plugin then adds a legend at the top of Gear vs BiS from the states (on BiS,
 partly, wrong or empty) and moves its other legends that explain states to entries from states.
+
+## Added after preview 3: the full walk-through (items 45 to 54)
+
+The operator walked through every page of the plugin on `1.3.0-preview.3`. These points belong to ArsenalUI.
+Pack as `1.3.0-preview.4` and answer in the report as before.
+
+## 45 Buttons of one width
+
+The overview's actions are two buttons under each other ("Inventar synchronisieren", "Checkliste
+synchronisieren"), each with a status after it. The buttons have their labels' widths, so the statuses after them
+start at different places. `Button` takes no width. Expected: a way for buttons under each other to share the
+widest one's width (a width parameter, or an equal-width button column), so what follows them starts on one line.
+
+## 46 ListItem: the chevron at the far right again
+
+Item 18 kept the chevron of an opening row within a readable line of the text. Now that the whole row lights up
+on hover (item 36), the operator wants the chevron back at the row's right end, as the end of the lit area.
+
+## 47 Picker: the filter chips wrap
+
+In a `Picker` with source chips (the plugin's "Mein Layout" piece picker: Alle, Raid, Relikt, Tome+, Extrem,
+Steine, Handwerk+, Handwerk, Sonstige, Dungeon, Ultima...) the chips run past the popup's right edge and the
+last ones are cut. Expected: the chips wrap onto a second line within the popup.
+
+## 48 StageTrack when the room is short
+
+A relic tool has 14 and more stages; the track runs past the window's right edge and the whole page scrolls
+sideways (job names, headings and bars move with it). Decided with the operator, in this order:
+
+1. shorten the connectors between the stages down to a small minimum;
+2. collapse the leading run of done stages (held or ticked) into one element ("1-10" with a tick), the open stages
+   after it as single circles; a click on the element expands the full track for that row (single stages can be
+   taken back there as today), the hover says so. A track with every stage done collapses to one element
+   ("14 von 14" with a tick, the count in the interface language) that expands the same way. An option decides
+   whether a track may collapse (the plugin turns it on per row) and from how many done stages (e.g. 3);
+3. shrink the stages down to about 22 px, not smaller (two-digit numbers stay readable);
+4. only then the track alone scrolls sideways, never the page. No wrapping onto a second line.
+
+Inside the collapsed element held and ticked are not told apart (both are done); the hover and the expanded track
+still show it.
+
+## 49 Table: fitted columns never overlap
+
+With `Fit` columns whose widths together are more than the room (a narrow window), the cells overlap
+("Ohrrin|Hals", "Blitzimprägnier|Blitzimprägnierte"). Expected: never overlap; either the table scrolls sideways
+within itself, or fitted columns shrink down to a minimum and cut their text with "..." (full text on hover). The
+operator prefers cutting over overlapping and over a page that scrolls sideways.
+
+## 50 Table: buttons in a cell stay inside it
+
+Cells with several buttons (the plugin's "Habe ich schon" / "Kein Interesse", "Bearbeiten" / "Löschen") run past
+the cell and the table on a narrow window. Expected: the buttons of a cell wrap onto a second line inside the
+cell, never past its edge (the row grows).
+
+## 51 Settings search: keep the context
+
+While searching, every `Heading` outside a setting row is left out (`SuppressedBySearch`), so the results stand
+without their tab and section names; `Gap`/`Space` and `HelpMarker` are not left out, so large empty gaps and a
+stray "?" (of a hidden heading) remain. Expected, agreed with the operator: a heading stays while at least one row
+under it (up to the next heading of the same or a higher level) matched last frame, as cards already do, so a
+result reads "Übertragung" / "Wann übertragen wird" / the row; gaps, spaces and help markers outside setting rows
+are left out while searching.
+
+## 52 WhatsNew: no empty strip in an opened older version
+
+An opened older version (a row "1.3.0 · 29.11.2026") shows its notes in a card that starts with an empty strip
+above the first section: the card's heading is left out (version and date are on the row), its room is not.
+Expected: the card starts with its first section.
+
+## 53 Launcher menu as wide as its longest entry
+
+The launcher's context menu cuts "Dieses Symbol ausblenden": the text runs past the menu's frame. Expected: the
+menu takes the width of its longest entry (with icon and check box), as every other menu.
+
+## 54 Wrapping keeps a no-break space
+
+The wrapping of item 37 breaks between "iLvl" and its number ("... · iLvl" / "780"). Expected: a no-break space
+(U+00A0) is never a break; the plugin then writes "iLvl 780" with one. Check that ImGui's own glyph range draws it
+(as a space).
+
+Two more may follow once the plugin has measured them: the scrollbar of a long page (Gear vs BiS) jumping a
+little while scrolling fast, and the settings search field being shorter on one tab than on the others.
