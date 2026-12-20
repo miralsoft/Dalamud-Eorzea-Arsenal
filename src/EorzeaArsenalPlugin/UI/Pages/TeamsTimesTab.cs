@@ -474,35 +474,23 @@ public sealed class TeamsTimesTab
     /// <summary>
     /// The player's answer to a poll's date as one choice of three, the same control as a date's answer on the
     /// events tab (2.0 review, round 2: every yes / maybe / no is that control), none chosen while unanswered.
-    /// A given answer can be taken back with the quiet button after it: the poll takes an empty answer, and the
-    /// choice of three cannot unchoose.
+    /// A click on the chosen answer takes it back: the poll takes an empty answer.
     /// </summary>
     private void DrawAnswer(ArFrame ar, Poll poll, PollOption option)
     {
         string[] answers = [AvailabilityRules.Yes, AvailabilityRules.Maybe, AvailabilityRules.No];
         string[] labels = [T(LocKeys.TimesYes), T(LocKeys.TimesMaybe), T(LocKeys.TimesNo)];
         var index = Array.FindIndex(answers, a => string.Equals(a, option.Mine, StringComparison.Ordinal));
-        var chosen = index;
+        int? chosen = index < 0 ? null : index;
         bool picked;
         using (ImRaii.Disabled(_busy))
         {
             picked = ar.SegmentedControl("##answer", ref chosen, labels);
         }
 
-        if (picked && chosen >= 0 && !_busy)
+        if (picked && !_busy)
         {
-            AnswerMany(poll.TeamId, poll.Id, [(option.Id, answers[chosen])]);
-        }
-
-        if (index < 0)
-        {
-            return;
-        }
-
-        ImGui.SameLine();
-        if (ar.Button("##takeBack", FontAwesomeIcon.Undo, ButtonKind.Text, !_busy, T(LocKeys.TimesTakeBack)))
-        {
-            AnswerMany(poll.TeamId, poll.Id, [(option.Id, null)]);
+            AnswerMany(poll.TeamId, poll.Id, [(option.Id, chosen is { } c ? answers[c] : null)]);
         }
     }
 

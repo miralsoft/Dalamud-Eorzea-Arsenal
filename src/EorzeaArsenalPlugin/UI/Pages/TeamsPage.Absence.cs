@@ -2,6 +2,7 @@ using System.Globalization;
 using ArsenalUI;
 using Dalamud.Bindings.ImGui;
 using Dalamud.Interface;
+using Dalamud.Interface.Utility.Raii;
 using EorzeaArsenal.Core;
 using EorzeaArsenal.Localization;
 using EorzeaArsenal.Model;
@@ -17,10 +18,10 @@ public sealed partial class TeamsPage
 {
     private const string AbsenceDeleteConfirm = "##deleteAbsence";
 
-    // The widths of the form's fields, in unscaled pixels: the least for a date as the library writes it ("30.
-    // Dezember 2026"), the most for the note (a short sentence), an hour of the day.
-    private const float AbsenceDateWidth = 200f;
-    private const float AbsenceNoteWidth = 480f;
+    // The widths of the form's fields, in unscaled pixels: a date (the library widens the field where the
+    // language's longest date needs more), the note (a short sentence), an hour of the day.
+    private const float AbsenceDateWidth = 160f;
+    private const float AbsenceNoteWidth = 360f;
     private const float AbsenceHourWidth = 120f;
 
     private int _absenceSort = -1;
@@ -197,19 +198,25 @@ public sealed partial class TeamsPage
     /// </summary>
     private void DrawAbsenceForm(ArFrame ar, long teamId)
     {
-        // The two dates side by side in the grid's cells (a date field fills the width it is given, so the grid
-        // gives it), the note under them as wide as a short sentence rather than as narrow as a date.
-        using (var grid = ar.Grid("##absDates", AbsenceDateWidth))
+        // The two dates and the note on one line, each under its label, the note as wide as a short sentence; on a
+        // narrow window the note (then the second date) moves to the next line.
+        using (ar.Flow())
         {
-            grid.Cell();
-            DateField(ar, T(LocKeys.TeamsAbsenceFrom) + "##absFrom", ref _absFrom);
-            grid.Cell();
-            DateField(ar, T(LocKeys.TeamsAbsenceTo) + "##absTo", ref _absTo);
-        }
+            using (ar.FlowBlock(T(LocKeys.TeamsAbsenceFrom)))
+            {
+                DateField(ar, "##absFrom", ref _absFrom);
+            }
 
-        ar.Space(Spacing.Item);
-        ImGui.SetNextItemWidth(Math.Min(ar.Px(AbsenceNoteWidth), ImGui.GetContentRegionAvail().X - ar.Px(ar.Style.CardPadding)));
-        ar.TextField(T(LocKeys.TeamsAbsenceNote) + "##absNote", ref _absNote, AbsenceRules.MaxNote);
+            using (ar.FlowBlock(T(LocKeys.TeamsAbsenceTo)))
+            {
+                DateField(ar, "##absTo", ref _absTo);
+            }
+
+            using (ar.FlowBlock(T(LocKeys.TeamsAbsenceNote), AbsenceNoteWidth))
+            {
+                ar.TextField("##absNote", ref _absNote, AbsenceRules.MaxNote);
+            }
+        }
 
         // Hours and levels arrived with server 1.5; before it the form is the one of Phase D.
         if (AbsenceTimesOffered)
@@ -218,7 +225,10 @@ public sealed partial class TeamsPage
             ar.Checkbox(T(LocKeys.TeamsAbsenceWholeDay), ref _absWholeDay);
             if (!_absWholeDay)
             {
-                // The two hours side by side, under each other on a narrow window.
+                // The two hours side by side, under each other on a narrow window. Their labels are the dates'
+                // ("Von", "Bis"), and a flow block keeps its width by its label: an id scope of their own keeps the
+                // hours from taking the dates' width.
+                using var hours = ImRaii.PushId("##absHours");
                 using (ar.Flow())
                 {
                     using (ar.FlowBlock(T(LocKeys.TeamsAbsenceFrom), AbsenceHourWidth))
@@ -273,13 +283,16 @@ public sealed partial class TeamsPage
         }
     }
 
-    /// <summary>A date field over the form's ISO date. Clearing it keeps the date it had: a range needs both ends.</summary>
+    /// <summary>
+    /// A date field over the form's ISO date, at the width of a written-out date (the library widens it where the
+    /// language's longest date needs more). Clearing it keeps the date it had: a range needs both ends.
+    /// </summary>
     private static void DateField(ArFrame ar, string label, ref string isoValue)
     {
         DateOnly? value = DateOnly.TryParseExact(isoValue, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var parsed)
             ? parsed
             : DateOnly.FromDateTime(DateTime.Now);
-        if (ar.DateField(label, ref value) && value is { } picked)
+        if (ar.DateField(label, ref value, AbsenceDateWidth) && value is { } picked)
         {
             isoValue = picked.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
         }

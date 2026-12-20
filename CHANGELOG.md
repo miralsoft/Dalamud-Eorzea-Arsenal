@@ -168,6 +168,17 @@ Built in `release/v2.0.0`: the whole interface on ArsenalUI, a redesign and noth
   in a table, one column per drop, so the icons line up; farm by boss is a table per fight, one row per piece
   with everybody who needs it beside it, for loot decisions at a glance.
 
+- **Teams on ArsenalUI 1.3**:
+  - Mit-Plan: all phases on one timeline, one after the other, each still timed from its own start, with the
+    library's visible phase boundary; in both orientations. Uses before the pull stand before the first phase
+    (the separate "Vor dem Pull" band is gone).
+  - Zeiten: a click on the chosen poll answer takes it back; the "take back" button after it is gone.
+  - Abwesenheit: the two dates at a date's width and the note beside them on one line.
+  - Inhalte: each column of the bosses table as wide as its content (the boss's name, the widest drop at
+    that place), space left over at the end.
+  - The filter blocks of the Mit-Plan size themselves; the folded "Erreicht und abgeschlossen" goals show
+    their count after the title.
+
 ### Fixed
 - Folding sections no longer show their id in the title ("##needs10") on BiS, advisor and team contents.
 - The own answer to a date or a poll was marked with a dot the font does not have and read "= Ja"; the

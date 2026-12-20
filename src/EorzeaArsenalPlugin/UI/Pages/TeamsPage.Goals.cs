@@ -101,7 +101,8 @@ public sealed partial class TeamsPage
             DrawTeamGoal(ar, team, board, goal, own, ownUsers, language);
         }
 
-        if (folded.Count > 0 && ar.Section(T(LocKeys.TeamGoalReachedSection), defaultOpen: false))
+        // How many lie folded, as the library's small count right after the title.
+        if (folded.Count > 0 && ar.Section(T(LocKeys.TeamGoalReachedSection), defaultOpen: false, badge: folded.Count.ToString(CultureInfo.InvariantCulture)))
         {
             foreach (var goal in folded)
             {

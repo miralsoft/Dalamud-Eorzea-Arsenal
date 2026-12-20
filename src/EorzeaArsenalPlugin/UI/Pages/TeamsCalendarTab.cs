@@ -2,6 +2,7 @@ using System.Globalization;
 using ArsenalUI;
 using Dalamud.Bindings.ImGui;
 using Dalamud.Interface;
+using Dalamud.Interface.Utility.Raii;
 using EorzeaArsenal.Abstractions;
 using EorzeaArsenal.Core;
 using EorzeaArsenal.Localization;
@@ -87,18 +88,22 @@ public sealed class TeamsCalendarTab
     /// <remarks>
     /// No refresh and no website link of its own: the page header right above has both, and the two pairs
     /// stood one under the other (2.0 review). On a wide window the day's events stand beside the month, on a
-    /// narrow one below it.
+    /// narrow one below it. The calendar draws its own panel.
     /// </remarks>
     public void Draw(ArFrame ar)
     {
+        // A flow block keeps the width it drew by its label's id; the two blocks have no label, so each gets an
+        // id scope of its own, or the day's list would be measured at the month's width.
         using (ar.Flow())
         {
+            using (ImRaii.PushId("##month"))
             using (ar.FlowBlock(string.Empty, CalendarWidth))
             {
                 DrawMonth(ar);
                 DrawLegend(ar);
             }
 
+            using (ImRaii.PushId("##day"))
             using (ar.FlowBlock(string.Empty, DayListWidth))
             {
                 DrawSelectedDay(ar);

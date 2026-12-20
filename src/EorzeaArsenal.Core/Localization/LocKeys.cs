@@ -1494,9 +1494,6 @@ public static class LocKeys
     /// <summary>Tag: other.</summary>
     public const string TeamsTagOther = "teams.tag.other";
 
-    /// <summary>Mit timeline: the band of the uses before the pull.</summary>
-    public const string TeamsMitPrePull = "teams.mit.prepull";
-
     /// <summary>Cooldown tooltip: recast.</summary>
     public const string TeamsRecast = "teams.recast";
 
@@ -2273,9 +2270,6 @@ public static class LocKeys
 
     /// <summary>Times: answer no.</summary>
     public const string TimesNo = "times.no";
-
-    /// <summary>Times: hover of the button that takes a poll answer back.</summary>
-    public const string TimesTakeBack = "times.takeback";
 
     /// <summary>Times: the best candidate.</summary>
     public const string TimesBest = "times.best";
