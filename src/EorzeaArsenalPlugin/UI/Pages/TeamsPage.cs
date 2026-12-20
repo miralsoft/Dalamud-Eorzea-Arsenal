@@ -115,6 +115,10 @@ public sealed partial class TeamsPage : IMainPage, IDisposable
     private string? _tabKey;
     private string _activeTab = "mit";
     private string? _selectTabKey;
+
+    // The overview's team to-do asked for the team and tab where something waits; done once the teams are read.
+    private bool _jumpToWaiting;
+    private readonly WaitingCounter _waiting;
     private string _activeQuery = string.Empty;
     private bool _requested;
 
@@ -193,6 +197,7 @@ public sealed partial class TeamsPage : IMainPage, IDisposable
         _goals.TeamGoalsChanged += OnTeamGoalsChanged;
         _ownCharacters = ownCharacters;
         _teamGoalWidgets = new TeamGoalParts(localizer, goals, AppUrl, OpenExternal, log);
+        _waiting = waiting;
         _timesView = new TeamsTimesTab(localizer, teams, waiting, hasFeature, OpenApp, log);
         _calendar = new TeamsCalendarTab(teams, config, store, localizer, log, OpenApp);
         _myCharacterId = myCharacterId;
@@ -228,6 +233,16 @@ public sealed partial class TeamsPage : IMainPage, IDisposable
 
     /// <summary>Asks the main window for this page (the text command, the overview's link).</summary>
     public void Open() => _requested = true;
+
+    /// <summary>
+    /// Asks the main window for this page at the team and tab where something waits (the overview's to-do): the
+    /// first team in the selector with something open, events before polls before join requests.
+    /// </summary>
+    public void OpenWaiting()
+    {
+        _requested = true;
+        _jumpToWaiting = true;
+    }
 
     /// <summary>Asks the main window for this page with the calendar tab in front.</summary>
     public void OpenCalendar() => _calendarRequest.Ask();
@@ -389,6 +404,41 @@ public sealed partial class TeamsPage : IMainPage, IDisposable
         _activeQuery = _calendar.WebQuery;
     }
 
+    /// <summary>Selects the team and the tab the overview's to-do leads to; nothing waiting leaves both as they are.</summary>
+    private void JumpToWaiting(List<TeamSummary> teams)
+    {
+        var pick = WaitingJump.Pick(
+            [.. teams.Select(t => t.Id)],
+            _waiting.For,
+            _timesView.Offered,
+            id => ServesLineup(teams.Find(t => t.Id == id)));
+        if (pick is not { } jump)
+        {
+            return;
+        }
+
+        var index = teams.FindIndex(t => t.Id == jump.TeamId);
+        if (index != _teamIndex)
+        {
+            _teamIndex = index;
+            _planIndex = 0;
+            _selectedJob = null;
+            CloseInvite();
+            _coverageOpen = null;
+
+            // Remembered as if picked in the selector.
+            _config.TeamsLastTeamId = jump.TeamId;
+            _save();
+        }
+
+        _selectTabKey = jump.Tab switch
+        {
+            WaitingTab.Events => LocKeys.TeamsTabEvents,
+            WaitingTab.Times => LocKeys.TeamsTabTimes,
+            _ => LocKeys.TeamsTabLineup,
+        };
+    }
+
     // --- Header: team picker + refresh + help + open-in-web ---------------------------------------
 
     private void DrawHeader(ArFrame ar)
@@ -400,6 +450,12 @@ public sealed partial class TeamsPage : IMainPage, IDisposable
             if (_teamIndex >= teams.Count)
             {
                 _teamIndex = 0;
+            }
+
+            if (_jumpToWaiting)
+            {
+                _jumpToWaiting = false;
+                JumpToWaiting(teams);
             }
 
             if (_config.TeamsLastTeamId != 0)

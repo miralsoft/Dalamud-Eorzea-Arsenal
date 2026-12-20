@@ -200,7 +200,15 @@ public sealed class OverviewPage : IMainPage
                 // A row that opens its page says so: chevron, hover and hand (ArsenalUI 1.2.0).
                 if (ar.ListItem(new ListEntry(title) { Subtitle = detail, Icon = icon, Opens = true }))
                 {
-                    _actions.Open(page);
+                    // The team to-do leads to the team and the tab where something waits, not only to the page.
+                    if (page == MainPage.Teams)
+                    {
+                        _actions.OpenTeamsWaiting();
+                    }
+                    else
+                    {
+                        _actions.Open(page);
+                    }
                 }
             }
         }
@@ -244,6 +252,9 @@ public sealed class OverviewActions
 
     /// <summary>The decisions waiting in the reconciliation, or null when it has nothing to show.</summary>
     public required Func<int?> ReviewWaiting { get; init; }
+
+    /// <summary>Opens the Teams page at the team and tab where something waits.</summary>
+    public required Action OpenTeamsWaiting { get; init; }
 
     /// <summary>What waits in the teams.</summary>
     public required Func<int> TeamsWaiting { get; init; }

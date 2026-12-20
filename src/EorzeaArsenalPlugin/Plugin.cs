@@ -511,6 +511,7 @@ public sealed class Plugin : IDalamudPlugin
             Open = OpenPage,
             ReviewWaiting = ReviewWaiting,
             TeamsWaiting = () => _waiting.Total,
+            OpenTeamsWaiting = OpenTeamsWaiting,
             SharingOpen = () => (ReportsOffered() && !_config.ShareReports) || (CollectionOffered() && !_config.ReportCollection),
             TwinCount = () => _bisService.AmbiguousLive.Count,
             CurrentCharacter = () => _currentCidHash,
@@ -1097,6 +1098,12 @@ public sealed class Plugin : IDalamudPlugin
     private void OpenCalendar()
     {
         _teamsPage.OpenCalendar();
+    }
+
+    private void OpenTeamsWaiting()
+    {
+        _teamsPage.OpenWaiting();
+        _mainWindow.OpenOn(MainPage.Teams);
     }
 
     private void OpenTeams()
