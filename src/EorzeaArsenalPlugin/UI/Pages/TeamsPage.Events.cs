@@ -55,8 +55,7 @@ public sealed partial class TeamsPage
                 ImGui.SameLine();
             }
 
-            ImGui.AlignTextToFramePadding();
-            ar.Caption(message);
+            ar.RowText(message, ar.Style.TextMuted);
         }
 
         ar.Divider();
@@ -95,12 +94,11 @@ public sealed partial class TeamsPage
         var kind = string.Equals(first.Kind, "recurring", StringComparison.OrdinalIgnoreCase) ? T(LocKeys.TeamsRecurring) : T(LocKeys.TeamsSingle);
         var content = first.Contents is { Count: > 0 } ? string.Join(", ", first.Contents.Select(c => c.Name)) : first.ContentName;
         ar.Heading(first.Title ?? string.Empty);
-        ImGui.AlignTextToFramePadding();
-        ar.Caption(kind + (string.IsNullOrEmpty(content) ? string.Empty : $" · {content}"));
+        ar.RowText(kind + (string.IsNullOrEmpty(content) ? string.Empty : $" · {content}"), ar.Style.TextMuted);
 
         // One link per event rather than one per date: a link on every row ran past the window's edge.
-        ImGui.SameLine();
-        if (ar.Button($"{T(LocKeys.TeamsOpenWeb)}##web", ButtonKind.Text))
+        ar.GroupGap();
+        if (ar.Link($"{T(LocKeys.TeamsOpenWeb)}##web", LinkKind.External))
         {
             OpenApp($"/teams/{first.TeamId}/termine?event={first.EventId}");
         }
@@ -124,16 +122,15 @@ public sealed partial class TeamsPage
         ar.Gap();
     }
 
-    /// <summary>Where the date, the answer and what follows it start, measured in the list's text scale.</summary>
-    private (float When, float Answer, float After) OccurrenceColumns(ArFrame ar)
+    /// <summary>Where the answer and what follows it start, measured in the list's text scale.</summary>
+    private (float Answer, float After) OccurrenceColumns(ArFrame ar)
     {
         var left = ImGui.GetCursorPosX();
         var spacing = ImGui.GetStyle().ItemSpacing.X;
-        var when = left + ImGui.GetTextLineHeight() + spacing;
 
-        // Room for "Away" beside the time too: without it the marker was cut short.
-        var awayWidth = ImGui.CalcTextSize(T(LocKeys.TeamsAwayHere)).X + (spacing * 4f);
-        var answer = when + ImGui.CalcTextSize("00.00.0000  00:00-00:00").X + awayWidth;
+        // The date and time first, then room for the state's mark and "Away": without it the marker was cut short.
+        var marks = BadgeWidth(ar, string.Empty) + BadgeWidth(ar, T(LocKeys.TeamsAwayHere)) + (spacing * 2f);
+        var answer = left + ImGui.CalcTextSize("00.00.0000  00:00-00:00").X + spacing + marks;
         if (_rsvpWidth <= 0f)
         {
             // Until one choice was drawn: the library's segment width (text plus padding on both sides, three
@@ -143,8 +140,12 @@ public sealed partial class TeamsPage
             _rsvpWidth = (segment * RsvpStatuses.Length) + ar.Px(6f);
         }
 
-        return (when, answer, answer + _rsvpWidth + spacing);
+        return (answer, answer + _rsvpWidth + spacing);
     }
+
+    /// <summary>The width of a compact marker as the library draws it: padding, the state's mark, a gap and the text.</summary>
+    private static float BadgeWidth(ArFrame ar, string text) =>
+        ImGui.CalcTextSize(text).X + (ImGui.GetTextLineHeight() * 0.85f) + ar.Px(ar.Style.SpaceUnit * 5.5f);
 
     private static string CoverageKey(CalendarOccurrence occ) => $"{occ.TeamId}|{occ.EventId}|{occ.Date}";
 
@@ -204,8 +205,7 @@ public sealed partial class TeamsPage
                 {
                     var who = string.IsNullOrWhiteSpace(s.Member) ? s.Name : $"{s.Name} ({s.Member})";
                     var jobs = s.Jobs is { Count: > 0 } j ? $" · {string.Join(", ", j)}" : string.Empty;
-                    ImGui.AlignTextToFramePadding();
-                    ImGui.TextUnformatted($"{who}{jobs}");
+                    ar.RowText($"{who}{jobs}");
                     if (s.Matches)
                     {
                         ImGui.SameLine();
@@ -214,8 +214,8 @@ public sealed partial class TeamsPage
                 }
             }
 
-            // Putting somebody in stays on the website, and the button says so.
-            if (open.Count > 0 && ar.Button($"{T(LocKeys.TeamsCoverageSetSubstitute)}##sub", ButtonKind.Tonal))
+            // Putting somebody in stays on the website, and the link says so.
+            if (open.Count > 0 && ar.Link($"{T(LocKeys.TeamsCoverageSetSubstitute)}##sub", LinkKind.External))
             {
                 OpenApp($"/teams/{occ.TeamId}/termine?event={occ.EventId}&date={date}");
             }
@@ -240,19 +240,18 @@ public sealed partial class TeamsPage
     }
 
     /// <summary>
-    /// One date on one line: its state, date and time, the player's answer as one choice of three, the coverage
+    /// One date on one line: its date and time, its state, the player's answer as one choice of three, the coverage
     /// switch and the counts that are not zero (all of them on hover). Rather trimmed than wrapped (operator).
     /// </summary>
-    private void DrawOccurrenceRow(ArFrame ar, CalendarOccurrence occ, bool past, (float When, float Answer, float After) columns)
+    /// <remarks>
+    /// The date comes first: it is as tall as the row's controls, and the markers after it take its centre line.
+    /// </remarks>
+    private void DrawOccurrenceRow(ArFrame ar, CalendarOccurrence occ, bool past, (float Answer, float After) columns)
     {
-        var (status, statusKey) = EventStatus(occ);
-        ImGui.AlignTextToFramePadding();
-        ar.StatusDot(status);
-        ar.Tooltip(T(statusKey));
-
-        ImGui.SameLine(columns.When);
         var signedOff = string.Equals(occ.OwnStatus, "no", StringComparison.OrdinalIgnoreCase);
         EventText(ar, $"{LocalDate(occ.Date)}  {EventHours(occ)}", muted: past || signedOff, struck: signedOff);
+        ImGui.SameLine();
+        EventStatusMark(ar, _localizer, occ);
 
         // Where the player's own absence is why the status reads "no", say so. Only on a "no": since the
         // server's rule of 2026-11-22 what the player said last counts, so an answer given after the absence
@@ -286,9 +285,8 @@ public sealed partial class TeamsPage
             var key = CoverageKey(occ);
             var unfolded = _coverageOpen == key;
 
-            // Filled while unfolded, so the open one reads by its shape. No arrow glyph: the game font does not
-            // reliably carry one, and a box where an arrow was meant is worse.
-            if (ar.Button($"{T(LocKeys.TeamsCoverageToggle)}##cov", unfolded ? ButtonKind.Fill : ButtonKind.Text))
+            // Filled while unfolded, so the open one reads by its shape, and its chevron points the way it folds.
+            if (ar.Button($"{T(LocKeys.TeamsCoverageToggle)}##cov", unfolded ? FontAwesomeIcon.ChevronUp : FontAwesomeIcon.ChevronDown, unfolded ? ButtonKind.Fill : ButtonKind.Text))
             {
                 _coverageOpen = unfolded ? null : key;
             }
@@ -313,8 +311,7 @@ public sealed partial class TeamsPage
         var index = Array.FindIndex(RsvpStatuses, s => string.Equals(s, occ.OwnStatus, StringComparison.OrdinalIgnoreCase));
         if (past)
         {
-            ImGui.AlignTextToFramePadding();
-            ar.Caption(index >= 0 ? labels[index] : string.Empty);
+            ar.RowText(index >= 0 ? labels[index] : string.Empty, ar.Style.TextMuted);
             return null;
         }
 
@@ -332,8 +329,7 @@ public sealed partial class TeamsPage
             return;
         }
 
-        ImGui.AlignTextToFramePadding();
-        ar.Caption(counts);
+        ar.RowText(counts, ar.Style.TextMuted);
         ar.Tooltip(loc.Get(LocKeys.TeamsAttendCounts, occ.Yes, occ.Maybe, occ.No, occ.Total));
     }
 

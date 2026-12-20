@@ -417,7 +417,8 @@ public sealed partial class TeamsPage : IMainPage, IDisposable
             var longest = names.Length == 0 ? 0f : names.Max(n => ImGui.CalcTextSize(n).X);
             var width = Math.Clamp(longest + ImGui.GetFrameHeight() + ar.Px(ar.Style.SpaceUnit * 6f), ar.Px(320f), ar.Px(560f));
             var idxRef = _teamIndex;
-            if (Combo(ar, width, T(LocKeys.TeamsTeamLabel), ref idxRef, names))
+            ImGui.SetNextItemWidth(width);
+            if (ar.Combo(T(LocKeys.TeamsTeamLabel), ref idxRef, names))
             {
                 _teamIndex = idxRef;
                 _planIndex = 0;
@@ -435,8 +436,7 @@ public sealed partial class TeamsPage : IMainPage, IDisposable
         }
         else if (_teamsSlot.Loading)
         {
-            ImGui.AlignTextToFramePadding();
-            ar.Caption(T(LocKeys.TeamsLoading));
+            ar.RowText(T(LocKeys.TeamsLoading), ar.Style.TextMuted);
             ImGui.SameLine();
         }
         else if (_teamsSlot.Error is { } err)
@@ -445,33 +445,39 @@ public sealed partial class TeamsPage : IMainPage, IDisposable
         }
         else
         {
-            ImGui.AlignTextToFramePadding();
-            ar.Caption(T(LocKeys.TeamsNoTeams));
+            ar.RowText(T(LocKeys.TeamsNoTeams), ar.Style.TextMuted);
             ImGui.SameLine();
         }
 
-        if (ar.Button(T(LocKeys.TeamsRefresh), ButtonKind.Tonal))
+        if (ar.Button(T(LocKeys.TeamsRefresh), FontAwesomeIcon.Sync, ButtonKind.Tonal))
         {
             RefreshAll();
         }
 
-        ImGui.SameLine();
-        if (CurrentTeam() is { } team && ar.Button(T(LocKeys.TeamsOpenWeb), ButtonKind.Text))
+        // The two links at the right edge, apart from the team and its refresh.
+        using (ar.AlignEnd("##eaTeamsHeaderLinks"))
         {
-            // Open the page matching the active tab, preselecting whatever the tab currently shows.
-            OpenApp($"/teams/{team.Id}/{_activeTab}{_activeQuery}");
-        }
+            if (CurrentTeam() is { } team)
+            {
+                // Open the page matching the active tab, preselecting whatever the tab currently shows.
+                if (ar.Link(T(LocKeys.TeamsOpenWeb) + "##teamweb", LinkKind.External))
+                {
+                    OpenApp($"/teams/{team.Id}/{_activeTab}{_activeQuery}");
+                }
 
-        ImGui.SameLine();
-        if (ar.Button(T(LocKeys.TeamsHelp), ButtonKind.Text))
-        {
-            OpenApp("/hilfe/plugin-sync");
+                ar.GroupGap();
+            }
+
+            if (ar.Link(T(LocKeys.TeamsHelp) + "##teamhelp", LinkKind.Help))
+            {
+                OpenApp("/hilfe/plugin-sync");
+            }
         }
 
         // What the selected team still needs is said once, in its entry of the picker. The written-out line
         // that stood below said the same again (2.0 review). A tab's own outcome ("Saved.") is shown beside
-        // what it answered, not up here.
-        ar.Gap();
+        // what it answered, not up here. The section step sets the team block apart from the tabs below it.
+        ar.Space(Spacing.Section);
     }
 
     /// <summary>Whether the server behind this team serves the Phase E line-up reads.</summary>
@@ -491,18 +497,6 @@ public sealed partial class TeamsPage : IMainPage, IDisposable
 
     // --- Shared drawing --------------------------------------------------------------------------
 
-    /// <summary>
-    /// A library dropdown of a given width. Pushed rather than set for the next item: the label above the field
-    /// is an item of its own and would take a next-item width.
-    /// </summary>
-    private static bool Combo(ArFrame ar, float width, string label, ref int index, IReadOnlyList<string> items)
-    {
-        ImGui.PushItemWidth(width);
-        var changed = ar.Combo(label, ref index, items);
-        ImGui.PopItemWidth();
-        return changed;
-    }
-
     /// <summary>What a tab shows without a team.</summary>
     private void NoTeams(ArFrame ar) => ar.EmptyState(T(LocKeys.TeamsOpen), T(LocKeys.TeamsNoTeams), FontAwesomeIcon.Users);
 
@@ -517,34 +511,53 @@ public sealed partial class TeamsPage : IMainPage, IDisposable
     private void Error(ArFrame ar, string text) => ar.Callout(T(LocKeys.TeamsOpen), text, CalloutKind.Error);
 
     /// <summary>
-    /// The aggregate attendance of an event: all present, unclear, or someone missing; each with its own shape
-    /// on a status dot and its words for the hover.
+    /// The aggregate attendance of an event: all present (a tick), unclear (a clock) or someone missing (a cross),
+    /// and its words for the hover. The same marks stand in the calendar's legend.
     /// </summary>
-    internal static (StatusKind Kind, string LabelKey) EventStatus(CalendarOccurrence o)
+    internal static (BadgeState State, string LabelKey) EventStatus(CalendarOccurrence o)
     {
         if (o.No > 0)
         {
-            return (StatusKind.Error, LocKeys.TeamsCalMissing);
+            return (BadgeState.Miss, LocKeys.TeamsCalMissing);
         }
 
         if (o.Total > 0 && o.Yes >= o.Total)
         {
-            return (StatusKind.Online, LocKeys.TeamsCalAllPresent);
+            return (BadgeState.Ok, LocKeys.TeamsCalAllPresent);
         }
 
-        return (StatusKind.Busy, LocKeys.TeamsCalUnclear);
+        return (BadgeState.Wait, LocKeys.TeamsCalUnclear);
+    }
+
+    /// <summary>The legend entries of <see cref="EventStatus"/>: the marks its markers carry, in their colours.</summary>
+    internal static LegendEntry[] EventStatusLegend(ArFrame ar, Localizer loc) =>
+    [
+        new(LegendSymbol.Check, loc.Get(LocKeys.TeamsCalAllPresent), ar.Style.Ok.Text),
+        new(LegendSymbol.Clock, loc.Get(LocKeys.TeamsCalUnclear), ar.Style.Wait.Text),
+        new(LegendSymbol.Cross, loc.Get(LocKeys.TeamsCalMissing), ar.Style.Miss.Text),
+    ];
+
+    /// <summary>
+    /// An event's attendance as a marker without words (the mark alone keeps the one-line rows short), its
+    /// words on hover. Centred on the row's text before it.
+    /// </summary>
+    internal static void EventStatusMark(ArFrame ar, Localizer loc, CalendarOccurrence o)
+    {
+        var (state, key) = EventStatus(o);
+        ar.Badge(string.Empty, state, compact: true);
+        ar.Tooltip(loc.Get(key));
     }
 
     /// <summary>
-    /// An event's date and time: muted when it is past or the player signed off, and struck through when they
-    /// signed off, so that state reads by its shape too.
+    /// An event's date and time on a row of controls: muted when it is past or the player signed off, and struck
+    /// through when they signed off, so that state reads by its shape too.
     /// </summary>
     internal static void EventText(ArFrame ar, string text, bool muted, bool struck)
     {
-        ImGui.AlignTextToFramePadding();
-        ImGui.TextColored(ImGui.ColorConvertU32ToFloat4(muted ? ar.Style.TextMuted : ar.Style.Text), text);
+        ar.RowText(text, muted ? ar.Style.TextMuted : ar.Style.Text);
         if (struck)
         {
+            // The row text sits on the middle of its item, so the middle of the item is the middle of the text.
             var min = ImGui.GetItemRectMin();
             var max = ImGui.GetItemRectMax();
             var midY = (min.Y + max.Y) / 2f;

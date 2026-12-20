@@ -15,6 +15,9 @@ namespace EorzeaArsenal.Plugin.UI.Pages;
 /// </summary>
 public sealed partial class TeamsPage
 {
+    // The width of the invitation's two number fields, in unscaled pixels.
+    private const float InviteFieldWidth = 150f;
+
     private int _lineupSort = -1;
     private bool _lineupAscending = true;
 
@@ -83,7 +86,7 @@ public sealed partial class TeamsPage
 
         if (!_inviteOpen)
         {
-            if (ar.Button($"{T(LocKeys.TeamsInviteButton)}##invite", ButtonKind.Tonal))
+            if (ar.Button($"{T(LocKeys.TeamsInviteButton)}##invite", FontAwesomeIcon.Link, ButtonKind.Tonal))
             {
                 _inviteOpen = true;
                 _inviteError = null;
@@ -104,25 +107,28 @@ public sealed partial class TeamsPage
             }
             else
             {
-                ImGui.PushItemWidth(ar.Px(150f));
-                ImGui.BeginGroup();
-                if (ar.NumberField($"{T(LocKeys.TeamsInviteUses)}##inviteuses", ref _inviteUses, InviteRequest.MinUses, InviteRequest.MaxUsesLimit))
+                // The two numbers side by side, under each other on a narrow window.
+                using (ar.Flow())
                 {
-                    _inviteUses = Math.Clamp(_inviteUses, InviteRequest.MinUses, InviteRequest.MaxUsesLimit);
+                    using (ar.FlowBlock(T(LocKeys.TeamsInviteUses), InviteFieldWidth))
+                    {
+                        if (ar.NumberField("##inviteuses", ref _inviteUses, InviteRequest.MinUses, InviteRequest.MaxUsesLimit))
+                        {
+                            _inviteUses = Math.Clamp(_inviteUses, InviteRequest.MinUses, InviteRequest.MaxUsesLimit);
+                        }
+                    }
+
+                    using (ar.FlowBlock(T(LocKeys.TeamsInviteDays), InviteFieldWidth))
+                    {
+                        if (ar.NumberField("##invitedays", ref _inviteDays, InviteRequest.MinDays, InviteRequest.MaxDays))
+                        {
+                            _inviteDays = Math.Clamp(_inviteDays, InviteRequest.MinDays, InviteRequest.MaxDays);
+                        }
+                    }
                 }
 
-                ImGui.EndGroup();
-                ImGui.SameLine();
-                ImGui.BeginGroup();
-                if (ar.NumberField($"{T(LocKeys.TeamsInviteDays)}##invitedays", ref _inviteDays, InviteRequest.MinDays, InviteRequest.MaxDays))
-                {
-                    _inviteDays = Math.Clamp(_inviteDays, InviteRequest.MinDays, InviteRequest.MaxDays);
-                }
-
-                ImGui.EndGroup();
-                ImGui.PopItemWidth();
-
-                if (ar.Button($"{T(LocKeys.TeamsInviteCreate)}##invitecreate", ButtonKind.Fill, enabled: !_inviteBusy))
+                ar.Space();
+                if (ar.Button($"{T(LocKeys.TeamsInviteCreate)}##invitecreate", FontAwesomeIcon.Link, ButtonKind.Fill, enabled: !_inviteBusy))
                 {
                     CreateInvite(team.Id);
                 }
@@ -204,18 +210,20 @@ public sealed partial class TeamsPage
 
         using (ar.Card(T(LocKeys.TeamsLineupNextOpenTitle)))
         {
-            ImGui.AlignTextToFramePadding();
             ar.IconLabel(_localizer.Get(LocKeys.TeamsLineupNextOpenWhen, next.Title ?? string.Empty, LocalDate(next.Date), next.Time ?? string.Empty), FontAwesomeIcon.CalendarDay, color: ar.Style.Wait.Text);
-            ImGui.SameLine();
-            if (ar.Button($"{T(LocKeys.TeamsOpenWeb)}##nextopen", ButtonKind.Text) && next.Date is { } date)
+            using (ImRaii.PushIndent())
             {
-                OpenApp($"/teams/{team.Id}/termine?event={next.EventId}&date={date}");
+                foreach (var entry in next.Open ?? [])
+                {
+                    DrawCoverageEntry(ar, entry);
+                }
             }
 
-            using var indent = ImRaii.PushIndent();
-            foreach (var entry in next.Open ?? [])
+            // The date on the website, after what it leaves open.
+            ar.Space(Spacing.Tight);
+            if (ar.Link($"{T(LocKeys.TeamsOpenWeb)}##nextopen", LinkKind.External) && next.Date is { } date)
             {
-                DrawCoverageEntry(ar, entry);
+                OpenApp($"/teams/{team.Id}/termine?event={next.EventId}&date={date}");
             }
         }
     }
@@ -262,9 +270,10 @@ public sealed partial class TeamsPage
         // no target and there is nothing to measure against.
         var state = role.Target <= 0 ? BadgeState.Neutral : role.Missing > 0 ? BadgeState.Wait : BadgeState.Ok;
 
+        // A row of text, a marker and icons, no control: everything shares the text's top line, the role's icon
+        // included (the frame padding pushed the role's name below its icon).
         ar.IconLabel(string.Empty, icon, color: color);
         ImGui.SameLine(0f, 0f);
-        ImGui.AlignTextToFramePadding();
         ImGui.TextUnformatted(T(roleKey));
 
         ImGui.SameLine(left + roleWidth);
@@ -275,7 +284,15 @@ public sealed partial class TeamsPage
         var detail = false;
         void Next()
         {
-            ImGui.SameLine(detail ? 0f : left + roleWidth + coreWidth, detail ? ar.Px(ar.Style.SpaceUnit * 4f) : -1f);
+            if (detail)
+            {
+                ar.GroupGap();
+            }
+            else
+            {
+                ImGui.SameLine(left + roleWidth + coreWidth);
+            }
+
             detail = true;
         }
 
@@ -288,7 +305,6 @@ public sealed partial class TeamsPage
         if (role.Positions is { Count: > 0 } positions)
         {
             Next();
-            ImGui.AlignTextToFramePadding();
             ImGui.TextUnformatted(_localizer.Get(LocKeys.TeamsLineupPositions, string.Join(", ", positions.Select(p => $"{p.Position} {p.Job}"))));
         }
 
@@ -308,7 +324,6 @@ public sealed partial class TeamsPage
     private void JobList(ArFrame ar, List<string> codes, string labelKey, string textKey)
     {
         var ids = codes.Select(JobId).ToList();
-        ImGui.AlignTextToFramePadding();
         if (ids.Exists(id => id is null))
         {
             ImGui.TextUnformatted(_localizer.Get(textKey, string.Join(", ", codes)));

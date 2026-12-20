@@ -95,6 +95,24 @@ Built in `release/v2.0.0`: the whole interface on ArsenalUI, a redesign and noth
 - **Teams FFLogs and absences**: one row per report (date, kills in green, wipes in red, a marker per fight);
   absences as a table with "Bearbeiten" and "Löschen" as buttons (deleting asks first), the note beside the
   dates in the form, "Gespeichert." beside the button, and whether an absence holds for this team or all.
+- **Teams on ArsenalUI 1.2.0**: the team block stands a section step above the tabs, its two links at the
+  right edge with icons; every website link on the tabs is a library link with its icon.
+- **Teams calendar**: the month fills the width (beside the day's events on a wide window), the marks in the
+  library's series colours, one legend with the team colours and the attendance marks the day's events
+  carry (tick, clock, cross); the tab opens at the current month.
+- **Teams events**: a date starts with its time, then its attendance mark; text, markers and the answer
+  choice share one centre line; "Wer ist dabei" folds with a chevron.
+- **Teams mit plan**: left to right or top to bottom, chosen in the settings (`TeamsMitVertical`); each
+  phase's name on its band, uses before the pull on a band of their own; mechanics coloured by kind with a
+  legend instead of "· Raidwide" in the name; plan, job, phases and mechanics side by side as filter blocks,
+  "Alle Jobs" as the job list's first entry so nothing moves.
+- **Teams farm**: a legend with the real marks (cross, clock, tick) and the lines drawn with them; the ways
+  in the themed tooltip, a held coffer or base ticked without "1/1", a way that is gone struck through, every
+  counted cost of a step with its own count and icon.
+- **Teams line-up, goals, times and absences**: text before controls on their centre line, buttons with icons
+  (invitation, quantity, team goal, add, delete), the "have it" answer asks twice without moving its
+  neighbours, the invitation numbers and the absence hours side by side, the absence note as wide as a short
+  sentence under the dates.
 
 ### Fixed
 - Folding sections no longer show their id in the title ("##needs10") on BiS, advisor and team contents.

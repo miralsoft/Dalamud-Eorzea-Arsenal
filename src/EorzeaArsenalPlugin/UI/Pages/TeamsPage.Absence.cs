@@ -17,6 +17,12 @@ public sealed partial class TeamsPage
 {
     private const string AbsenceDeleteConfirm = "##deleteAbsence";
 
+    // The widths of the form's fields, in unscaled pixels: the least for a date as the library writes it ("30.
+    // Dezember 2026"), the most for the note (a short sentence), an hour of the day.
+    private const float AbsenceDateWidth = 200f;
+    private const float AbsenceNoteWidth = 480f;
+    private const float AbsenceHourWidth = 120f;
+
     private int _absenceSort = -1;
     private bool _absenceAscending = true;
 
@@ -40,10 +46,10 @@ public sealed partial class TeamsPage
         // Add / edit form, and for which teams it holds.
         using (ar.Card(_editingAbsenceId != 0 ? T(LocKeys.TeamsAbsenceEditing) : T(LocKeys.TeamsAbsenceNew)))
         {
-            ImGui.AlignTextToFramePadding();
             ar.Caption(_localizer.Get(LocKeys.TeamsAbsenceThisTeamOnly, team.Name ?? $"#{team.Id}"));
             ImGui.SameLine();
             ar.HelpMarker(T(LocKeys.TeamsAbsenceScopeHint));
+            ar.Space(Spacing.Tight);
             DrawAbsenceForm(ar, team.Id);
         }
 
@@ -179,31 +185,42 @@ public sealed partial class TeamsPage
 
     private void DrawAbsenceForm(ArFrame ar, long teamId)
     {
-        // The note beside the dates, as wide as a date field or wider, rather than a narrow field of its own below.
-        using (var grid = ar.Grid("##absDates", 200f))
+        // The two dates side by side in the grid's cells (a date field fills the width it is given, so the grid
+        // gives it), the note under them as wide as a short sentence rather than as narrow as a date.
+        using (var grid = ar.Grid("##absDates", AbsenceDateWidth))
         {
             grid.Cell();
             DateField(ar, T(LocKeys.TeamsAbsenceFrom) + "##absFrom", ref _absFrom);
             grid.Cell();
             DateField(ar, T(LocKeys.TeamsAbsenceTo) + "##absTo", ref _absTo);
-            grid.Cell();
-            ar.TextField(T(LocKeys.TeamsAbsenceNote), ref _absNote, AbsenceRules.MaxNote);
         }
+
+        ImGui.SetNextItemWidth(Math.Min(ar.Px(AbsenceNoteWidth), ImGui.GetContentRegionAvail().X - ar.Px(ar.Style.CardPadding)));
+        ar.TextField(T(LocKeys.TeamsAbsenceNote) + "##absNote", ref _absNote, AbsenceRules.MaxNote);
 
         // Hours and levels arrived with server 1.5; before it the form is the one of Phase D.
         if (AbsenceTimesOffered)
         {
+            ar.Space();
             ar.Checkbox(T(LocKeys.TeamsAbsenceWholeDay), ref _absWholeDay);
             if (!_absWholeDay)
             {
-                using var grid = ar.Grid("##absHours", 200f);
-                grid.Cell();
-                HalfHourCombo(ar, T(LocKeys.TeamsAbsenceFrom) + "##hhfrom", ref _absFromTime, asEnd: false);
-                grid.Cell();
-                HalfHourCombo(ar, T(LocKeys.TeamsAbsenceTo) + "##hhto", ref _absToTime, asEnd: true);
+                // The two hours side by side, under each other on a narrow window.
+                using (ar.Flow())
+                {
+                    using (ar.FlowBlock(T(LocKeys.TeamsAbsenceFrom), AbsenceHourWidth))
+                    {
+                        HalfHourCombo(ar, "##hhfrom", ref _absFromTime, asEnd: false);
+                    }
+
+                    using (ar.FlowBlock(T(LocKeys.TeamsAbsenceTo), AbsenceHourWidth))
+                    {
+                        HalfHourCombo(ar, "##hhto", ref _absToTime, asEnd: true);
+                    }
+                }
             }
 
-            ImGui.AlignTextToFramePadding();
+            ar.Space();
             ar.Caption(T(LocKeys.TeamsAbsenceLevel));
             ImGui.SameLine();
             ar.HelpMarker(T(LocKeys.TeamsAbsenceLevelHint));
@@ -215,7 +232,8 @@ public sealed partial class TeamsPage
             }
         }
 
-        if (ar.Button(_editingAbsenceId != 0 ? T(LocKeys.TeamsAbsenceUpdate) : T(LocKeys.TeamsAbsenceAdd)))
+        ar.Space();
+        if (ar.Button(_editingAbsenceId != 0 ? T(LocKeys.TeamsAbsenceUpdate) : T(LocKeys.TeamsAbsenceAdd), _editingAbsenceId != 0 ? FontAwesomeIcon.Save : FontAwesomeIcon.Plus))
         {
             SubmitAbsence(teamId);
         }
@@ -233,8 +251,7 @@ public sealed partial class TeamsPage
         if (_absenceMessage is { } message)
         {
             ImGui.SameLine();
-            ImGui.AlignTextToFramePadding();
-            ar.Caption(message);
+            ar.RowText(message, ar.Style.TextMuted);
         }
 
         if (_absenceError is { } inputError)

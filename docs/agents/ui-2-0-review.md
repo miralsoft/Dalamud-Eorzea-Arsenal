@@ -864,3 +864,35 @@ hand cursor, link icons, legend, calendar size, timeline, scrollbars) was built 
   connection label stays "Guild #…" until the server sends a name.
 - Abwesenheit: table with "Bearbeiten" / "Löschen" buttons (delete confirms), "Gilt nur für <Team>." with a
   "?" on absences for all teams, the note beside the dates in the form, "Gespeichert." beside the button.
+
+## Done in feat/2-0-ui12-teams (2026-12-20, on ArsenalUI 1.2.0)
+
+- Header: a section step between the team block and the tabs; "Auf der Webseite öffnen" (external) and "Hilfe"
+  (help) as library links at the right edge; refresh with an icon. Every website link on every tab is `ar.Link`.
+- Kalender: month and day list in a flow (side by side from about 1300 px, else stacked); team colours from
+  `ar.SeriesColor`; one `ar.Legend` with the team dots and the attendance marks (tick, clock, cross) that the
+  day's events now carry as icon-only markers; `ar.SetCalendarMonth` replaces the new-id trick. No range set:
+  the poll's window is the server's and a fixed range would hide dates it sends.
+- Termine: a row starts with the date (as tall as the controls), then the attendance marker and "Abwesend";
+  counts and past answers as `ar.RowText`; "Wer ist dabei" with a chevron.
+- Mit-Plan: `MitTimelineOptions { Vertical, Phases }`, one timeline per phase as before (the server counts each
+  phase from its own start, checked in the importer), the phase name on its band, a "Vor dem Pull" band where a
+  use lies before 0; `MechanicKind` per mechanic with a swatch legend, the "· Raidwide" suffix gone; plan, job,
+  phases and mechanics as flow blocks, "Alle Jobs" the job list's first entry; the tab's own website link gone
+  (the header's opens the plan). Orientation in `PluginConfig.TeamsMitVertical` (default off = horizontal); the
+  settings row is the lead's: switch row `TeamsMitVertical` / `TeamsMitVerticalHint`.
+- Farm: `ar.Legend` with cross, clock and tick, the lines drawn with `ar.StateLine` in the same marks; the ways
+  in the rich tooltip without the width dummy; `SourceStep.Done` for a held coffer or base, `Unavailable` for a
+  retired way, `Counts` for every counted cost (the tick only once all are covered, `SourcingRules.AllCovered`).
+- FFLogs: the connection and the report as links (the report as a link icon in its cell).
+- Ziele: the item name and the source as library links; "Menge ändern" and "Als Teamziel festlegen" with icons;
+  `ArmButton(label, enabled, ...)` for "Habe ich schon".
+- Aufstellung: invitation numbers as flow blocks, buttons with icons, the website link under the open positions;
+  role rows share the text's top line.
+- Zeiten: links, `RowText` for text before controls, delete with an icon. No `AvailabilityGrid`: the plugin
+  shows no grid (the own times are text); a read-only grid of the own week or the team's counts would be a new
+  view, left for the operator to ask for.
+- Abwesenheit: the dates in the grid (a date field fills its cell), the note under them up to 480 px, hours as
+  flow blocks, "Gespeichert." as `RowText`, add/save with icons.
+- Not done, nothing to build: tabs wrapping (library), the segmented control's height (library). `ar.Value` had
+  no place: every number on these tabs stands in a sentence, a marker or a table cell.

@@ -1,4 +1,3 @@
-using System.Numerics;
 using ArsenalUI;
 using Dalamud.Bindings.ImGui;
 using Dalamud.Interface;
@@ -60,7 +59,11 @@ public sealed partial class TeamsPage
             _farmView = view;
         }
 
-        ar.Gap();
+        // What the marks of the lines below mean, with the marks themselves (2.0 review: the colours in words
+        // explained nothing).
+        ar.Space();
+        ar.Legend(FarmLegend(ar));
+        ar.Space(Spacing.Section);
 
         // The main window's content scrolls; the list draws no scroll region of its own.
         var rows = entries.OrderByDescending(e => e.IsCore).Select(FarmRowOf).ToList();
@@ -77,6 +80,17 @@ public sealed partial class TeamsPage
             ImGui.PopID();
         }
     }
+
+    /// <summary>
+    /// The farm's marks: a cross for a piece still to get, a clock for one only waiting to be put on, a tick for one
+    /// on BiS, in the colours the lines draw them in.
+    /// </summary>
+    private LegendEntry[] FarmLegend(ArFrame ar) =>
+    [
+        new(LegendSymbol.Cross, T(LocKeys.TeamsFarmLegendMissing), ar.Style.Miss.Text),
+        new(LegendSymbol.Clock, T(LocKeys.TeamsFarmLegendEquip), ar.Style.Wait.Text),
+        new(LegendSymbol.Check, T(LocKeys.TeamsFarmLegendOnBis), ar.Style.Ok.Text),
+    ];
 
     /// <summary>What one member's set needs, sorted: the pieces still to get, those only to put on, those on BiS.</summary>
     private FarmRow FarmRowOf(FarmEntry entry)
@@ -148,15 +162,16 @@ public sealed partial class TeamsPage
             DrawFarmMissing(ar, row.Missing, row.IsSelf);
         }
 
+        // The library's state lines carry the legend's very marks.
         if (row.Owned.Count > 0)
         {
             var slots = string.Join(", ", row.Owned.Select(p => _sourcing.SlotName(p.Slot)));
-            GearMarks.Line(ar, GearMark.Owned, _localizer.Get(row.IsSelf ? LocKeys.TeamsFarmJustEquip : LocKeys.TeamsFarmAlreadyHas, slots));
+            ar.StateLine(BadgeState.Wait, _localizer.Get(row.IsSelf ? LocKeys.TeamsFarmJustEquip : LocKeys.TeamsFarmAlreadyHas, slots));
         }
 
         if (row.OnBis.Count > 0)
         {
-            GearMarks.Line(ar, GearMark.Done, _localizer.Get(LocKeys.TeamsFarmOnBis, string.Join(", ", row.OnBis.Select(_sourcing.SlotName))));
+            ar.StateLine(BadgeState.Ok, _localizer.Get(LocKeys.TeamsFarmOnBis, string.Join(", ", row.OnBis.Select(_sourcing.SlotName))));
         }
 
         ar.Gap();
@@ -197,7 +212,7 @@ public sealed partial class TeamsPage
             foreach (var member in needs.GroupBy(n => n.Row))
             {
                 var slots = string.Join(", ", member.Select(n => _sourcing.SlotName(n.Slot)));
-                GearMarks.Line(ar, GearMark.Wrong, $"{member.Key.WhoAndJob}: {slots}");
+                ar.StateLine(BadgeState.Miss, $"{member.Key.WhoAndJob}: {slots}");
             }
 
             ar.Gap();
@@ -376,7 +391,6 @@ public sealed partial class TeamsPage
             return;
         }
 
-        ImGui.AlignTextToFramePadding();
         ar.Caption($"{T(LocKeys.TeamsNeedsRequires)}: {list}");
         ImGui.SameLine();
         ar.HelpMarker(T(LocKeys.TeamsStockUnknown));
@@ -408,25 +422,32 @@ public sealed partial class TeamsPage
     }
 
     /// <summary>
-    /// The still-missing pieces, one line each: the mark of a piece not held (the same as on Gear vs BiS), the
-    /// slot, where it comes from in small text, and the steps to get it (every way on hover).
+    /// The still-missing pieces, one line each: the legend's cross and the slot, where it comes from in small text,
+    /// and the steps to get it (every way on hover). The lines hold text only, so they share the text's top line.
     /// </summary>
     /// <remarks>
     /// Columns by position rather than <c>ar.Table</c>: the steps cell has its hover and a right-click menu on
-    /// it, which a library row (itself a clickable item) would swallow.
+    /// it, which a library row (itself a clickable item) would swallow. The columns are as wide as their longest
+    /// text and a section step apart.
     /// </remarks>
     private void DrawFarmMissing(ArFrame ar, List<FarmPiece> missing, bool isSelf)
     {
         var left = ImGui.GetCursorPosX();
-        var source = left + ar.Px(170f);
-        var how = source + ar.Px(110f);
+        var step = ar.Px(ar.Style.SpaceSection);
+        var mark = (ImGui.GetTextLineHeight() * 0.85f) + ar.Px(ar.Style.SpaceUnit * 2f);
+        var source = left + mark + missing.Max(p => ImGui.CalcTextSize(_sourcing.SlotName(p.Slot)).X) + step;
+        float sourceWidth;
+        using (ar.Font(FontRole.Small))
+        {
+            sourceWidth = missing.Max(p => ImGui.CalcTextSize(_sourcing.SourceLabel(p.Source)).X);
+        }
+
+        var how = source + sourceWidth + step;
         foreach (var piece in missing)
         {
             ImGui.PushID(piece.Slot);
-            ImGui.AlignTextToFramePadding();
-            ar.IconLabel(_sourcing.SlotName(piece.Slot), GearMarks.Icon(GearMark.Wrong), color: GearMarks.Color(ar, GearMark.Wrong));
+            ar.StateLine(BadgeState.Miss, _sourcing.SlotName(piece.Slot));
             ImGui.SameLine(source);
-            ImGui.AlignTextToFramePadding();
             ar.Caption(_sourcing.SourceLabel(piece.Source));
             ImGui.SameLine(how);
             var rightClicked = DrawFarmHow(ar, piece, isSelf);
@@ -459,9 +480,9 @@ public sealed partial class TeamsPage
         ImGui.EndGroup();
         var rightClicked = ImGui.IsItemClicked(ImGuiMouseButton.Right);
 
+        // The library's themed tooltip; its sourcing steps keep their least width in it by themselves.
         if (piece.Routes is { Count: > 0 } routes && ar.BeginRichTooltip(FarmTooltipWidth))
         {
-            ImGui.Dummy(new Vector2(ar.Px(FarmTooltipWidth), 0f));
             _sourcing.Draw(ar, piece.Source, routes, piece.Equipped, ownershipKnown: isSelf);
             ar.EndRichTooltip();
         }
