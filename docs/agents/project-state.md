@@ -20,9 +20,12 @@ the order of work are in `docs/agents/ui-2-0-review.md`. 2.0 ships only when the
 and right (no interim version, no new features). The plugin builds no workaround for what ArsenalUI gets
 wrong. Done: step A, the real bugs; step B, ArsenalUI 1.2.0 (prompt `docs/agents/prompts/arsenalui-1-2-0.md`,
 released 2026-12-20, pinned); step C, every page on ArsenalUI 1.2.0 (shell, gear, review/goals/relics, teams;
-see the "Done in" sections of the review file). Left: the operator's look in game; the gaps found while
-adopting 1.2.0, collected for the next ArsenalUI version in `docs/agents/prompts/arsenalui-1-2-0-addendum.md`;
-then the frame cost (same four views), new help screenshots, the release.
+see the "Done in" sections of the review file); step D, ArsenalUI 1.3 tested before its release: rounds 2 to 4
+in game, every gap handed over (`docs/agents/prompts/arsenalui-1-3-0.md` items 4 to 34,
+`arsenalui-1-3-0-preview-fixes.md` items 35 to 68), all answered in ArsenalUI's report; the plugin pins the local
+prerelease `[1.3.0-preview.16]` with everything adopted (round 4 closed by the operator 2026-12-20). Left:
+ArsenalUI 1.3.0 published on nuget.org, then the switch below; the frame cost (same four views), new help
+screenshots, the release date of the 2.0.0 note, the release.
 **Before the release:** while testing ArsenalUI 1.3 the plugin may pin a local prerelease `[1.3.0-preview.N]`
 from `../local-feed` through an untracked `nuget.config`; switch back to `[1.3.0]` from nuget.org and delete
 that `nuget.config` before 2.0 is pushed (CI cannot see the local feed).

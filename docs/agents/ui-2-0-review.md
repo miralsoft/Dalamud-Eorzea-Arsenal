@@ -1639,4 +1639,4 @@ The page and block height diagnostics are removed (scroll jump confirmed gone).
 - Calendar day, past date: the "Vergangen" badge sits higher than "Deine Antwort: Ja" and the "?". In the dates
   list they line up (the line holds controls there). ArsenalUI item 68. Otherwise past dates, dimmed days and the
   gone scrollbar are fine for the operator.
-- Pinned `[1.3.0-preview.16]`: item 68 automatic (a badge stands on the line's centre).
+- Pinned `[1.3.0-preview.16]`: item 68 automatic (a badge stands on the line's centre); confirmed in game.
