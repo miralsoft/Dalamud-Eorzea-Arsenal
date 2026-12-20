@@ -39,7 +39,7 @@ Built in `release/v2.0.0`: the whole interface on ArsenalUI, a redesign and noth
   problem report, the image view and the developer window are `ArsenalWindow`s of their own (opened from
   the game's context menu, from any page, or beside the team page). The main window has a toolbar on
   every page with the state, "Push now" and the main switch, the state in the folded bar, and a command
-  palette (Ctrl+K) with the actions and every page. New: a launcher icon on the screen (with a switch on
+  palette (the magnifier in the title bar) with the actions and every page. New: a launcher icon on the screen (with a switch on
   the display tab); the server info bar entry moves onto the library's.
 - **Gear, Reconciliation, Teams and Sharing drawn with ArsenalUI**, the last pages: BiS, advisor and preview
   with game tiles, state marks with their own icons and the library's sourcing steps; the reconciliation one
@@ -218,6 +218,11 @@ Built in `release/v2.0.0`: the whole interface on ArsenalUI, a redesign and noth
   the report form says how many characters are left before you can send.
 
 - **Main window**: at least 980 pixels wide, so the pages never fall into a layout too narrow to read.
+
+- **ArsenalUI 1.3 preview 7**: the overview's sync buttons share one width; a relic track that does not fit
+  folds its done stages into one element a click opens again, and "Nächste Stufe" moves under the stages when
+  there is no room beside them; "iLvl 780" no longer breaks between the word and the number; the quick search
+  opens from the magnifier in the title bar.
 
 ### Fixed
 - **Mitigation plan**: the vertical timeline no longer adds a second scrollbar to a window large enough for it.

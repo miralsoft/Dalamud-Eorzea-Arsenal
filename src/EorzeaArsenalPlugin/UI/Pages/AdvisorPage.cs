@@ -688,11 +688,11 @@ public sealed class AdvisorPage : IMainPage
         DrawItemIcon(ar, itemId, IconSize, (int)(step.From ?? 0));
         ImGui.SameLine();
         // The block centred on the icon before it, or level with its top when taller (ArsenalUI 1.3).
-        var beside = ar.Beside();
+        var beside = ar.Beside($"step.{step.Slot}");
 
         var (whenText, whenMark) = WhenLabel(step);
         var head = $"{rank}. {_sourcing.SlotName(step.Slot)} · {KindLabel(step.Kind)}: " +
-            $"{_gearSource.GetItemName(itemId)} · iLvl {_gearSource.GetItemLevel(itemId)}";
+            $"{_gearSource.GetItemName(itemId)} · iLvl\u00A0{_gearSource.GetItemLevel(itemId)}";
         ar.Paragraph(head, ar.Style.Text);
         ItemActions(ar, itemId, $"##step{step.Slot}", (int)(step.From ?? 0));
 
@@ -966,7 +966,7 @@ public sealed class AdvisorPage : IMainPage
                 : string.Empty;
 
         var sourceText = string.IsNullOrEmpty(source) ? string.Empty : $" · {SourceLabel(source)}";
-        return $"iLvl {_gearSource.GetItemLevel((int)itemId)}{sourceText}{badge}";
+        return $"iLvl\u00A0{_gearSource.GetItemLevel((int)itemId)}{sourceText}{badge}";
     }
 
     private void DrawPlanActions(ArFrame ar, long characterId, string job, BisGearset set, AdvisorOptions options, AdvisorPlan? plan)
@@ -1194,7 +1194,7 @@ public sealed class AdvisorPage : IMainPage
 
         var ilvl = _gearSource.GetItemLevel(itemId);
         var source = info?.Source;
-        var subtitle = ilvl > 0 ? $"iLvl {ilvl}" : string.Empty;
+        var subtitle = ilvl > 0 ? $"iLvl\u00A0{ilvl}" : string.Empty;
         if (!string.IsNullOrEmpty(source))
         {
             subtitle = subtitle.Length > 0 ? $"{subtitle} · {SourceLabel(source)}" : SourceLabel(source);
@@ -1211,7 +1211,7 @@ public sealed class AdvisorPage : IMainPage
         {
             ar.Paragraph(_localizer.Get(
                 LocKeys.BisYouHave,
-                $"{_gearSource.GetItemName(equippedItemId)} · iLvl {_gearSource.GetItemLevel(equippedItemId)}"));
+                $"{_gearSource.GetItemName(equippedItemId)} · iLvl\u00A0{_gearSource.GetItemLevel(equippedItemId)}"));
         }
 
         ar.Divider();

@@ -483,18 +483,22 @@ public sealed class BisTooltip
         };
     }
 
-    private string MainText(OverlayLine line)
+    // "iLvl 780" kept on one line where ArsenalUI wraps (it never breaks at a no-break space); the game's own tooltip
+    // gets a plain space.
+    private const string IlvlGap = "\u00A0";
+
+    private string MainText(OverlayLine line, string gap = " ")
     {
         var slotName = _localizer.Get(SlotNames.LocKey(line.Slot));
         var source = SourceLabel(line.Source);
         var suffix = source is null ? string.Empty : $" · {source}";
         var hq = line.TargetHq ? $" {T(LocKeys.BisHq)}" : string.Empty;
-        return $"{slotName}: {line.TargetName}{hq} · iLvl {line.TargetIlvl}{suffix}";
+        return $"{slotName}: {line.TargetName}{hq} · iLvl{gap}{line.TargetIlvl}{suffix}";
     }
 
     private void DrawLine(ArFrame ar, OverlayLine line)
     {
-        GearMarks.Line(ar, Mark(line), MainText(line));
+        GearMarks.Line(ar, Mark(line), MainText(line, IlvlGap));
 
         ImGui.Indent(ar.Px(SubIndent));
 
@@ -512,7 +516,7 @@ public sealed class BisTooltip
 
         if (line.Status == SlotMatch.ItemDiffers && line.EquippedName is not null)
         {
-            var equipped = line.EquippedIlvl is { } ilvl ? $"{line.EquippedName} · iLvl {ilvl}" : line.EquippedName;
+            var equipped = line.EquippedIlvl is { } ilvl ? $"{line.EquippedName} · iLvl{IlvlGap}{ilvl}" : line.EquippedName;
             ar.Caption(_localizer.Get(LocKeys.BisYouHave, equipped));
         }
 

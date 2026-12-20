@@ -83,25 +83,29 @@ public sealed class OverviewPage : IMainPage
         ar.Gap();
         using (ar.Card(T(LocKeys.SectionActions)))
         {
-            // Each sync with its state the way the toolbar shows the push: a dot, then when it last went through.
-            if (_config.SyncInventory)
+            // Each sync with its state the way the toolbar shows the push: a dot, then when it last went through. The
+            // buttons share the widest one's width, so the states after them start on one line (ArsenalUI 1.3).
+            using (ar.SameWidth("##syncs"))
             {
-                if (ar.Button(T(LocKeys.InventorySyncButton), ButtonKind.Tonal, enabled: ready))
+                if (_config.SyncInventory)
                 {
-                    _actions.SyncInventory();
+                    if (ar.Button(T(LocKeys.InventorySyncButton), ButtonKind.Tonal, enabled: ready))
+                    {
+                        _actions.SyncInventory();
+                    }
+
+                    SyncState(ar, _inventory.LastSuccessfulSyncUtc);
                 }
 
-                SyncState(ar, _inventory.LastSuccessfulSyncUtc);
-            }
-
-            if (_config.SyncWeekly)
-            {
-                if (ar.Button(T(LocKeys.WeeklySyncButton), ButtonKind.Tonal, enabled: ready))
+                if (_config.SyncWeekly)
                 {
-                    _actions.SyncWeekly();
-                }
+                    if (ar.Button(T(LocKeys.WeeklySyncButton), ButtonKind.Tonal, enabled: ready))
+                    {
+                        _actions.SyncWeekly();
+                    }
 
-                SyncState(ar, _weekly.LastSuccessfulSyncUtc);
+                    SyncState(ar, _weekly.LastSuccessfulSyncUtc);
+                }
             }
 
             if (ar.Link(T(LocKeys.OpenWebApp), LinkKind.External))

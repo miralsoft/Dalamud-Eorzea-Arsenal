@@ -82,7 +82,7 @@ public sealed class MainWindowRules
     /// <summary>When the last push went through, or <see langword="null"/> before the first; shown in the toolbar.</summary>
     public Func<DateTimeOffset?>? LastPush { get; init; }
 
-    /// <summary>Actions for the command palette (Ctrl+K) besides the pages: text key, action, icon.</summary>
+    /// <summary>Actions for the command palette (the magnifier in the title bar) besides the pages: text key, action, icon.</summary>
     public IReadOnlyList<(string LabelKey, Action Run, FontAwesomeIcon Icon)> Commands { get; init; } = [];
 }
 
@@ -368,7 +368,7 @@ public sealed class MainWindow : ArsenalWindow
                 Navigation.Add(new NavItem(_localizer.Get(key), icon) { Group = Group(LocKeys.NavGroupPlugin), Action = run });
             }
 
-            // The command palette (Ctrl+K): the plugin's actions, then every page offered, in the language shown.
+            // The command palette (the magnifier in the title bar): the plugin's actions, then every page offered, in the language shown.
             Commands.Clear();
             foreach (var (key, run, icon) in _rules.Commands)
             {

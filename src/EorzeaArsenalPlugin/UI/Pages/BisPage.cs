@@ -803,7 +803,7 @@ public sealed class BisPage : IMainPage
         // item level + source.
         var detail = count > 0
             ? $" · {GearCounts.Needed(_localizer, count)}"
-            : $" · iLvl {_gearSource.GetItemLevel(itemId)}{(string.IsNullOrEmpty(source) ? string.Empty : $" · {SourceLabel(source)}")}";
+            : $" · iLvl\u00A0{_gearSource.GetItemLevel(itemId)}{(string.IsNullOrEmpty(source) ? string.Empty : $" · {SourceLabel(source)}")}";
 
         // One line per row here, so a goal is named at its end rather than below it.
         var goal = _goalActions.MarkFor(itemId) is { } mark ? $"  ·  {mark}" : string.Empty;
@@ -919,11 +919,11 @@ public sealed class BisPage : IMainPage
     {
         var slotName = _localizer.Get(SlotNames.LocKey(slot.Slot));
         var sourceSuffix = string.IsNullOrEmpty(source) ? string.Empty : $" · {SourceLabel(source)}";
-        GearMarks.Line(ar, SlotMark(slot), $"{slotName}: {_gearSource.GetItemName(slot.TargetItemId)} · iLvl {_gearSource.GetItemLevel(slot.TargetItemId)}{sourceSuffix}");
+        GearMarks.Line(ar, SlotMark(slot), $"{slotName}: {_gearSource.GetItemName(slot.TargetItemId)} · iLvl\u00A0{_gearSource.GetItemLevel(slot.TargetItemId)}{sourceSuffix}");
 
         if (slot.Status == SlotMatch.ItemDiffers && slot.CurrentItemId is { } currentId && currentId > 0)
         {
-            ar.Paragraph(_localizer.Get(LocKeys.BisYouHave, $"{_gearSource.GetItemName(currentId)} · iLvl {_gearSource.GetItemLevel(currentId)}"));
+            ar.Paragraph(_localizer.Get(LocKeys.BisYouHave, $"{_gearSource.GetItemName(currentId)} · iLvl\u00A0{_gearSource.GetItemLevel(currentId)}"));
         }
 
         if (slot.HqMissing)
@@ -958,12 +958,12 @@ public sealed class BisPage : IMainPage
         DrawIcon(ar, slot.TargetItemId, IconSize);
         ImGui.SameLine();
         // The block centred on the icon before it, or level with its top when taller (ArsenalUI 1.3).
-        var beside = ar.Beside();
+        var beside = ar.Beside($"slot{gearIndex}.{slot.Slot}");
 
         var slotName = _localizer.Get(SlotNames.LocKey(slot.Slot));
         var sourceSuffix = string.IsNullOrEmpty(source) ? string.Empty : $" · {SourceLabel(source)}";
         var hq = piece?.Hq == true ? $" {T(LocKeys.BisHq)}" : string.Empty;
-        var line = $"{slotName}: {_gearSource.GetItemName(slot.TargetItemId)}{hq} · iLvl {_gearSource.GetItemLevel(slot.TargetItemId)}{sourceSuffix}";
+        var line = $"{slotName}: {_gearSource.GetItemName(slot.TargetItemId)}{hq} · iLvl\u00A0{_gearSource.GetItemLevel(slot.TargetItemId)}{sourceSuffix}";
 
         // The materia of a piece that is not worn yet are its plan, not a difference to fix: they made the list
         // heavy (a line of names under every wrong slot) and now sit in the line's hover. Only a difference on the
@@ -982,7 +982,7 @@ public sealed class BisPage : IMainPage
 
         if (slot.Status == SlotMatch.ItemDiffers && slot.CurrentItemId is { } currentId && currentId > 0)
         {
-            ar.Paragraph(_localizer.Get(LocKeys.BisYouHave, $"{_gearSource.GetItemName(currentId)} · iLvl {_gearSource.GetItemLevel(currentId)}"));
+            ar.Paragraph(_localizer.Get(LocKeys.BisYouHave, $"{_gearSource.GetItemName(currentId)} · iLvl\u00A0{_gearSource.GetItemLevel(currentId)}"));
         }
 
         if (slot.HqMissing)

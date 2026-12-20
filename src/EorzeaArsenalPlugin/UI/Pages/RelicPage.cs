@@ -256,7 +256,7 @@ public sealed class RelicPage : IMainPage, IDisposable
         var left = ImGui.GetCursorPosX();
         var jobWidth = ar.Px(200f);
         // The track's own step per stage (circle and gap), so the column after it starts one gap behind the last
-        // stage of the longest track. Wider than the page, the content area scrolls sideways (ArsenalUI 1.2.0).
+        // stage of the longest track; where that leaves no room, "next" goes under the stages.
         var stagesWidth = ar.Px((StageSize + (ar.Style.SpaceUnit * 3f)) * mostStages);
         foreach (var row in rows)
         {
@@ -265,7 +265,12 @@ public sealed class RelicPage : IMainPage, IDisposable
 
             ImGui.SameLine(left + jobWidth);
             var names = row.Stages.Select((s, i) => StageTip(row, s, i + 1)).ToList();
-            var clicked = ar.StageTrack("##stages", [.. row.Stages.Select(s => State(s.Mark))], names, StageSize);
+            // Kept to the room it has (ArsenalUI 1.3): shorter lines, then the leading done stages as one element a click
+            // opens again, then smaller stages, then only the track scrolls sideways.
+            var clicked = ar.StageTrack(
+                "##stages",
+                [.. row.Stages.Select(s => State(s.Mark))],
+                new StageTrackOptions { Names = names, Size = StageSize, Collapse = true });
             if (clicked >= 0 && !_ticking && row.Stages[clicked].Mark != RelicMark.Held)
             {
                 // The player's own click is the only thing that sends a tick. Clicking the ticked stage takes
@@ -278,7 +283,20 @@ public sealed class RelicPage : IMainPage, IDisposable
             // folded "done" line.
             if (!row.Done && row.Next is { } next)
             {
-                ImGui.SameLine(left + jobWidth + stagesWidth);
+                // Beside the track in its column where it fits, else right under the stages (2.0 review, round 4).
+                ImGui.SameLine();
+                var x = Math.Max(ImGui.GetCursorPosX(), left + jobWidth + stagesWidth);
+                var right = ImGui.GetCursorPosX() + ImGui.GetContentRegionAvail().X;
+                if (right - x >= NextWidth(ar, next))
+                {
+                    ImGui.SameLine(x);
+                }
+                else
+                {
+                    ImGui.NewLine();
+                    ImGui.SetCursorPosX(left + jobWidth);
+                }
+
                 DrawNext(ar, series, row, next);
             }
 
@@ -289,8 +307,7 @@ public sealed class RelicPage : IMainPage, IDisposable
 
     /// <summary>
     /// "Next stage:" and the pieces by name as a link to the job's row on the website, on one line, so an open row
-    /// is as tall as a finished one. A paladin's two pieces may run past a narrow window; the content area then
-    /// scrolls sideways instead of clipping them.
+    /// is as tall as a finished one where it fits beside the track; the row places it under the stages otherwise.
     /// </summary>
     private void DrawNext(ArFrame ar, RelicSeries series, RelicJobRow row, RelicStageMark next)
     {
@@ -302,6 +319,11 @@ public sealed class RelicPage : IMainPage, IDisposable
             _openLink($"{_webAppBase()}/{page}?series={Uri.EscapeDataString(series.Key)}&job={Uri.EscapeDataString(row.Job)}");
         }
     }
+
+    /// <summary>What "Next stage:" and its link take on a line: the label, a gap, the link's icon and text.</summary>
+    private float NextWidth(ArFrame ar, RelicStageMark next) =>
+        ImGui.CalcTextSize(T(LocKeys.RelicNext)).X + ImGui.GetStyle().ItemSpacing.X
+        + ImGui.GetFrameHeight() + ImGui.CalcTextSize(string.Join(" + ", next.Items.Select(ItemName))).X;
 
     /// <summary>The job's icon and name from the library's job list; the code where the game has no row for it.</summary>
     private void DrawJob(ArFrame ar, string code)

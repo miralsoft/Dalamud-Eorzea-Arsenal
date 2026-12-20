@@ -73,8 +73,8 @@ public static class ReleaseNotes
             new ReleaseNoteItem(
                 ReleaseNoteKind.Added,
                 "command-palette",
-                "Schnellsuche: Strg+K im Hauptfenster findet jede Seite und jede Aktion.",
-                "Quick search: Ctrl+K in the main window finds every page and every action."),
+                "Schnellsuche: Die Lupe oben im Hauptfenster findet jede Seite und jede Aktion.",
+                "Quick search: the magnifier at the top of the main window finds every page and every action."),
             new ReleaseNoteItem(
                 ReleaseNoteKind.Improved,
                 "settings-search",

@@ -1583,3 +1583,12 @@ plain symbols (no state).
   (49 / 59, 93 / 103, 209 / 219), with the pointer still too. Cause: ArsenalUI `Beside` (the centring shift makes
   the line taller, and the remembered height is keyed by position, so the layout never settles). ArsenalUI item 58.
   The diagnostics stay until preview 4 is checked, then go.
+
+## Done with ArsenalUI 1.3.0-preview.7 (lead)
+
+Pinned `[1.3.0-preview.7]` (items 45 to 58 answered; preview 4 removed Ctrl+K from the command palette, owner
+decision). Plugin: `SameWidth` around the overview's sync buttons; relic rows use `StageTrackOptions { Collapse }`
+and put "Nächste Stufe" under the stages when there is no room beside them; "iLvl 780" with a no-break space where
+ArsenalUI draws it (the game's own tooltip keeps a plain space); `Beside(id)` on the BiS slots and advisor steps;
+the 2.0.0 note and the changelog name the magnifier instead of Ctrl+K. The page and block height diagnostics stay
+until the scroll jump is checked in game.

@@ -53,11 +53,11 @@
       "source": "plugin",
       "de": {
         "title": "Schnellsuche",
-        "body": "<p>Strg+K im Hauptfenster findet jede Seite und jede Aktion.</p>"
+        "body": "<p>Die Lupe oben im Hauptfenster findet jede Seite und jede Aktion.</p>"
       },
       "en": {
         "title": "Quick search",
-        "body": "<p>Ctrl+K in the main window finds every page and every action.</p>"
+        "body": "<p>The magnifier at the top of the main window finds every page and every action.</p>"
       }
     },
     {
