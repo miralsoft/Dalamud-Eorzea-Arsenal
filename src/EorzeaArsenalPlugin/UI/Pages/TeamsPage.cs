@@ -426,6 +426,8 @@ public sealed partial class TeamsPage : IMainPage, IDisposable
         {
             _teamIndex = index;
             _planIndex = 0;
+            // The mit tab looks up the plan remembered for the team it shows next, on whichever tab the team changed.
+            _mitTeamId = 0;
             _selectedJob = null;
             CloseInvite();
             _coverageOpen = null;
@@ -485,6 +487,8 @@ public sealed partial class TeamsPage : IMainPage, IDisposable
             {
                 _teamIndex = idxRef;
                 _planIndex = 0;
+                // The mit tab looks up the plan remembered for the team it shows next, on whichever tab the team changed.
+                _mitTeamId = 0;
                 _selectedJob = null;
                 _config.TeamsLastTeamId = teams[_teamIndex].Id;
 
