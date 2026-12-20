@@ -586,6 +586,7 @@ public sealed class Plugin : IDalamudPlugin
             Settings = _settingsPage,
             WhatsNew = new WhatsNewPage(_config, _localizer, Save),
         });
+        _teamsPage.Toast = (text, good) => _mainWindow.ShowToast(text, good ? ToastKind.Success : ToastKind.Error);
 
         // Report from where it went wrong. The label is what turns a report into something that can be
         // acted on: "it does not work" from the Advisor is a different search than the same sentence

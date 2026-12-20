@@ -380,7 +380,8 @@ public sealed partial class TeamsPage
                     await _teams.DeleteAbsenceAsync(teamId, oldId, CancellationToken.None).ConfigureAwait(false);
                 }
 
-                _absenceMessage = T(LocKeys.TeamsSaved);
+                _absenceMessage = null;
+                Notify(T(LocKeys.TeamsSaved), true);
                 ResetAbsenceForm();
                 _absenceSlot.Reset();
             }
@@ -400,7 +401,11 @@ public sealed partial class TeamsPage
             try
             {
                 var res = await _teams.DeleteAbsenceAsync(teamId, absenceId, CancellationToken.None).ConfigureAwait(false);
-                _absenceMessage = res.IsSuccess ? T(LocKeys.TeamsSaved) : Describe(res.Error);
+                _absenceMessage = res.IsSuccess ? null : Describe(res.Error);
+                if (res.IsSuccess)
+                {
+                    Notify(T(LocKeys.TeamsSaved), true);
+                }
                 if (res.IsSuccess)
                 {
                     _absenceSlot.Reset();

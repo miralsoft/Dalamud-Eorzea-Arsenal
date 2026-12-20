@@ -329,9 +329,9 @@ public sealed partial class TeamsPage
                 var result = await _goals.SetTeamGoalQtyAsync(teamId, goalId, quantity, language, _boardCts.Token).ConfigureAwait(false);
                 if (result.IsSuccess)
                 {
-                    _boardMessageGood = true;
+                    // The good news as a toast (2.0 review, round 4); a refusal stays on the board.
                     var culture = German ? CultureInfo.GetCultureInfo("de-DE") : CultureInfo.GetCultureInfo("en-US");
-                    _boardMessage = _localizer.Get(LocKeys.TeamGoalQtyChanged, itemName, Math.Clamp(quantity, 1, TeamGoalLimits.MaxQty).ToString("N0", culture));
+                    Notify(_localizer.Get(LocKeys.TeamGoalQtyChanged, itemName, Math.Clamp(quantity, 1, TeamGoalLimits.MaxQty).ToString("N0", culture)), true);
                     if (result.Value?.Data is { } board)
                     {
                         _teamGoalsSlot.Value = new TeamGoalsResponse { Data = board };
@@ -581,10 +581,16 @@ public sealed partial class TeamsPage
             try
             {
                 var result = await _goals.AddTeamGoalAsync(teamId, itemId, quantity, language, _boardCts.Token).ConfigureAwait(false);
-                _boardMessageGood = result.IsSuccess;
-                _boardMessage = result.IsSuccess
-                    ? _localizer.Get(LocKeys.TeamGoalSet, itemName, teamName)
-                    : TeamGoalMessages.Describe(_localizer, result.Error, itemName);
+                // The good news as a toast (2.0 review, round 4); a refusal stays on the board.
+                if (result.IsSuccess)
+                {
+                    Notify(_localizer.Get(LocKeys.TeamGoalSet, itemName, teamName), true);
+                }
+                else
+                {
+                    _boardMessageGood = false;
+                    _boardMessage = TeamGoalMessages.Describe(_localizer, result.Error, itemName);
+                }
                 if (result.IsSuccess && result.Value?.Data is { } board)
                 {
                     _teamGoalsSlot.Value = new TeamGoalsResponse { Data = board };

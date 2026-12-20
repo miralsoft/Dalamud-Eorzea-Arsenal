@@ -47,17 +47,6 @@ public sealed partial class TeamsPage
             }
         }
 
-        // The outcome of an answer, here beside the list it answered rather than under the team header.
-        if (_actionMessage is { } message)
-        {
-            if (pastCount > 0)
-            {
-                ImGui.SameLine();
-            }
-
-            ar.RowText(message, ar.Style.TextMuted);
-        }
-
         ar.Divider();
 
         // The list gets long, so it is drawn at a configurable scale (R31). The main window's content scrolls;
@@ -358,14 +347,13 @@ public sealed partial class TeamsPage
 
     private void SetRsvp(long teamId, long eventId, string date, string status)
     {
-        _actionMessage = T(LocKeys.TeamsWorking);
         _ = Task.Run(async () =>
         {
             try
             {
                 var req = new AttendanceRequest { OccurrenceDate = date, Status = status };
                 var res = await _teams.SetAttendanceAsync(teamId, eventId, req, CancellationToken.None).ConfigureAwait(false);
-                _actionMessage = res.IsSuccess ? T(LocKeys.TeamsSaved) : Describe(res.Error);
+                Notify(res.IsSuccess ? T(LocKeys.TeamsSaved) : Describe(res.Error), res.IsSuccess);
                 if (res.IsSuccess)
                 {
                     _teams.RequestPoll(force: true);
@@ -374,7 +362,7 @@ public sealed partial class TeamsPage
             catch (Exception ex)
             {
                 _log.Error($"RSVP failed: {ex.GetType().Name}.");
-                _actionMessage = T(LocKeys.TeamsErrorGeneric);
+                Notify(T(LocKeys.TeamsErrorGeneric), false);
             }
         });
     }

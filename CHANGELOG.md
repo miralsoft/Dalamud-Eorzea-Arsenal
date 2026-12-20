@@ -224,6 +224,10 @@ Built in `release/v2.0.0`: the whole interface on ArsenalUI, a redesign and noth
   there is no room beside them; "iLvl 780" no longer breaks between the word and the number; the quick search
   opens from the magnifier in the title bar.
 
+- **Teams, confirmations as toasts**: an answer to a date, a team goal set or changed and a saved absence show
+  "Gespeichert." as a short message at the bottom of the main window instead of a line at the top; a refusal
+  stays where it happened.
+
 ### Fixed
 - **Mitigation plan**: the vertical timeline no longer adds a second scrollbar to a window large enough for it.
 - **Mitigation plan**: an action's description shows its values again ("Dauer: 10 Sekunden" instead of

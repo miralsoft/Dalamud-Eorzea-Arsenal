@@ -1592,3 +1592,14 @@ and put "Nächste Stufe" under the stages when there is no room beside them; "iL
 ArsenalUI draws it (the game's own tooltip keeps a plain space); `Beside(id)` on the BiS slots and advisor steps;
 the 2.0.0 note and the changelog name the magnifier instead of Ctrl+K. The page and block height diagnostics stay
 until the scroll jump is checked in game.
+
+### After preview 7 (operator)
+- Fine now: buttons in tables, the scroll jump (gone), time list, launcher menu, "Zu tun" chevron, picker chips,
+  Was ist neu, job icons, overview sync buttons, finished relic jobs folded ("20 von 20"), Eureka tracks.
+- "Gespeichert." at the top of Termine: should be a toast at the bottom of the window. Done for Termine,
+  Kalender, team goals (set, quantity) and absences (`ArsenalWindow.ShowToast`); refusals stay in place.
+- Settings search "au": the window throws (`SettingRow`, `Math.Clamp` min > max). ArsenalUI item 59 (urgent).
+- Buttons in a narrow cell are cut instead of wrapping. ArsenalUI item 60.
+- A sideways scrollbar of a few pixels at the minimum width. ArsenalUI item 61 (or plugin: to check).
+- Relikte: "Nächste Stufe" under the stages on most rows of Phantomwaffen looks uneven (some beside, some under).
+  To discuss.

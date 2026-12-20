@@ -131,7 +131,9 @@ public sealed partial class TeamsPage : IMainPage, IDisposable
     private string _absToTime = "23:00";
     private string _absLevel = AbsenceRules.LevelAway;
     private long _editingAbsenceId;
-    private volatile string? _actionMessage;
+    // Outcomes of an answer, shown as a toast at the bottom of the main window (2.0 review, round 4): queued from the
+    // reply's thread and shown on the next frame.
+    private readonly System.Collections.Concurrent.ConcurrentQueue<(string Text, bool Good)> _toasts = new();
     private string? _absenceError;
 
     /// <summary>Creates the Teams page.</summary>
@@ -203,7 +205,7 @@ public sealed partial class TeamsPage : IMainPage, IDisposable
         _teamGoalWidgets = new TeamGoalParts(localizer, goals, AppUrl, OpenExternal, log);
         _waiting = waiting;
         _timesView = new TeamsTimesTab(localizer, teams, waiting, hasFeature, OpenApp, log);
-        _calendar = new TeamsCalendarTab(teams, config, store, localizer, log, OpenApp);
+        _calendar = new TeamsCalendarTab(teams, config, store, localizer, log, OpenApp, Notify);
         _myCharacterId = myCharacterId;
         _config = config;
         _store = store;
@@ -276,9 +278,20 @@ public sealed partial class TeamsPage : IMainPage, IDisposable
         CloseInvite();
     }
 
+    /// <summary>Shows a short message at the bottom of the main window; good or not. Framework thread only.</summary>
+    internal Action<string, bool>? Toast { get; set; }
+
+    /// <summary>Queues a toast from any thread.</summary>
+    private void Notify(string text, bool good) => _toasts.Enqueue((text, good));
+
     /// <inheritdoc />
     public void Draw(ArFrame ar)
     {
+        while (_toasts.TryDequeue(out var toast))
+        {
+            Toast?.Invoke(toast.Text, toast.Good);
+        }
+
         // Disconnecting drops every team read, not only the new ones. The line-up and the coverage carry
         // member names and the farm always did; none of it belongs in memory once there is no key to have
         // asked for it with.
@@ -381,13 +394,6 @@ public sealed partial class TeamsPage : IMainPage, IDisposable
             _teamGoalsSlot.Reset();
             _teamGoalWidgets.Reset();
             _boardMessage = null;
-        }
-
-        // The header's "Saved." belongs to the tab it answered; carried into another tab it stood beside that
-        // tab's own message as a second "Saved.".
-        if (_activeTab != tab.Slug)
-        {
-            _actionMessage = null;
         }
 
         _activeTab = tab.Slug;

@@ -34,7 +34,7 @@ public sealed class TeamsCalendarTab
     // Set when the tab is opened from outside: the month shown goes back to the current one on the next draw.
     private bool _toThisMonth = true;
     private DateOnly? _selected;
-    private volatile string? _actionMessage;
+    private readonly Action<string, bool> _notify;
 
     // The marks per day, worked out again only when the poll brought a new list or the theme changed.
     private IReadOnlyList<CalendarOccurrence>? _marksSource;
@@ -48,8 +48,10 @@ public sealed class TeamsCalendarTab
     /// <param name="localizer">UI string resolver.</param>
     /// <param name="log">Diagnostics sink.</param>
     /// <param name="openApp">Opens a path of the website (starting with <c>/</c>).</param>
-    public TeamsCalendarTab(TeamsService teams, PluginConfig config, ConfigStore store, Localizer localizer, ILog log, Action<string> openApp)
+    /// <param name="notify">Shows an answer's outcome as a toast (from any thread).</param>
+    public TeamsCalendarTab(TeamsService teams, PluginConfig config, ConfigStore store, Localizer localizer, ILog log, Action<string> openApp, Action<string, bool> notify)
     {
+        _notify = notify;
         _teams = teams;
         _config = config;
         _store = store;
@@ -183,12 +185,6 @@ public sealed class TeamsCalendarTab
         var key = date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
         ar.Heading(date.ToDateTime(TimeOnly.MinValue).ToString("D", Culture));
 
-        // The outcome of an answer, beside the answers it is about.
-        if (_actionMessage is { } msg)
-        {
-            ar.Caption(msg);
-        }
-
         var events = _teams.Calendar.Where(o => o.Date == key).OrderBy(o => o.Time).ToList();
         if (events.Count == 0)
         {
@@ -247,14 +243,13 @@ public sealed class TeamsCalendarTab
 
     private void SetRsvp(long teamId, long eventId, string date, string status)
     {
-        _actionMessage = T(LocKeys.TeamsWorking);
         _ = Task.Run(async () =>
         {
             try
             {
                 var req = new AttendanceRequest { OccurrenceDate = date, Status = status };
                 var res = await _teams.SetAttendanceAsync(teamId, eventId, req, CancellationToken.None).ConfigureAwait(false);
-                _actionMessage = res.IsSuccess ? T(LocKeys.TeamsSaved) : T(LocKeys.TeamsErrorGeneric);
+                _notify(res.IsSuccess ? T(LocKeys.TeamsSaved) : T(LocKeys.TeamsErrorGeneric), res.IsSuccess);
                 if (res.IsSuccess)
                 {
                     _teams.RequestPoll(force: true);
@@ -263,7 +258,7 @@ public sealed class TeamsCalendarTab
             catch (Exception ex)
             {
                 _log.Error($"RSVP failed: {ex.GetType().Name}.");
-                _actionMessage = T(LocKeys.TeamsErrorGeneric);
+                _notify(T(LocKeys.TeamsErrorGeneric), false);
             }
         });
     }
