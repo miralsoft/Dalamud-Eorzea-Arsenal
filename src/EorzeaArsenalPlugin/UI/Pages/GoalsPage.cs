@@ -398,23 +398,6 @@ public sealed class GoalsPage : IMainPage, IDisposable
     {
         ar.Ingredient(Icon(cost.Id), Name(cost.Name, cost.Id), Clamp(cost.Have), Clamp(cost.Need));
         _goalActions.DrawContextPopup(ar, cost.Id, string.Create(CultureInfo.InvariantCulture, $"##goalcost{cost.Id}"));
-
-        DrawMissing(ar, cost.Missing);
-    }
-
-    /// <summary>
-    /// What is still missing as the server says it, as a value in the waiting colour: under the row, not beside it,
-    /// because the row spans the item width and anything beside it ran off the card. No marker of its own; the
-    /// row's clock already says "not enough".
-    /// </summary>
-    private void DrawMissing(ArFrame ar, long missing)
-    {
-        if (missing > 0)
-        {
-            // Body text, number first ("20.000 fehlen"): the whole line in the figure face read like a code (2.0 review);
-            // numbers alone in the figure face wait for ArsenalUI 1.3 (item 19).
-            ar.RowText(T(LocKeys.GoalMissing, Number(missing)), ar.Style.Wait.Text);
-        }
     }
 
     /// <summary>
@@ -432,18 +415,42 @@ public sealed class GoalsPage : IMainPage, IDisposable
                 ImGui.PushItemWidth(ImGui.GetContentRegionAvail().X);
                 ar.Ingredient(Icon(row.Id), Name(row.Name, row.Id), Clamp(row.Have), Clamp(row.Need));
                 _goalActions.DrawContextPopup(ar, row.Id, "##planitem");
-                DrawMissing(ar, row.Missing);
 
-                if (row.Goals.Count > 0)
-                {
-                    ar.Paragraph(T(LocKeys.GoalForGoals, string.Join(", ", row.Goals)), ar.Style.Text);
-                }
+                DrawNeededFor(ar, row.Goals, mine.Goals);
 
                 ImGui.PopItemWidth();
             }
 
             ImGui.PopID();
             ar.Gap();
+        }
+    }
+
+    /// <summary>
+    /// The goals a row of the plan serves, one small line each with its item's icon (2.0 review, round 4): written
+    /// out in one line they were hard to tell apart. The server names them; the icon comes from the open goal of that
+    /// name, and a name with no such goal stands without one.
+    /// </summary>
+    private void DrawNeededFor(ArFrame ar, List<string> names, List<Goal> goals)
+    {
+        if (names.Count == 0)
+        {
+            return;
+        }
+
+        ar.Space();
+        ar.Caption(T(LocKeys.GoalForGoals));
+        foreach (var name in names)
+        {
+            var itemId = goals.Find(g => string.Equals(Name(g.Item?.Name, g.Item?.Id ?? 0), name, StringComparison.Ordinal))?.Item?.Id ?? 0;
+            if (Icon(itemId) is > 0 and var icon)
+            {
+                ar.IconLabel(name, gameIcon: icon);
+            }
+            else
+            {
+                ar.RowText(name);
+            }
         }
     }
 

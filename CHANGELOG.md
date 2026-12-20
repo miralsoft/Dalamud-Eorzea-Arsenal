@@ -208,6 +208,11 @@ Built in `release/v2.0.0`: the whole interface on ArsenalUI, a redesign and noth
   right piece with materia or HQ missing, other piece or empty. The legends of the advisor, the farm, the
   calendar and the relics draw their marks from the same states as the lines they explain.
 
+- **Fourth look**: the overview names only when a sync last went through; the shopping list's hover starts
+  with the item's icon and name; the advisor shows the average item level alone when nothing changes; goals no
+  longer repeat what is missing under the count, and "Gebraucht für" lists each goal on a line with its icon;
+  the report form says how many characters are left before you can send.
+
 ### Fixed
 - **Mitigation plan**: the vertical timeline no longer adds a second scrollbar to a window large enough for it.
 - **Mitigation plan**: an action's description shows its values again ("Dauer: 10 Sekunden" instead of

@@ -788,7 +788,7 @@ public sealed class BisPage : IMainPage
         // One line per row here, so a goal is named at its end rather than below it.
         var goal = _goalActions.MarkFor(itemId) is { } mark ? $"  ·  {mark}" : string.Empty;
         ar.ItemLabel(IconOf(itemId), $"{_gearSource.GetItemName(itemId)}{detail}{goal}");
-        ItemActions(ar, itemId, $"##shop{itemId}");
+        ItemActions(ar, itemId, $"##shop{itemId}", named: true);
     }
 
     /// <summary>Renders one gearset as a character-screen-style two-column icon grid.</summary>
@@ -1003,7 +1003,8 @@ public sealed class BisPage : IMainPage
     /// <param name="id">The id of its right-click menu.</param>
     /// <param name="equippedItemId">The piece worn in its slot, or 0.</param>
     /// <param name="materia">The piece's planned materia, named at the top of the hover; empty for none.</param>
-    private void ItemActions(ArFrame ar, int itemId, string id, int equippedItemId = 0, IReadOnlyList<int>? materia = null)
+    /// <param name="named">Whether the hover starts with the item's icon and name, for a line that does not stand under one.</param>
+    private void ItemActions(ArFrame ar, int itemId, string id, int equippedItemId = 0, IReadOnlyList<int>? materia = null, bool named = false)
     {
         var clicked = ImGui.IsItemClicked(ImGuiMouseButton.Left);
         if (ImGui.IsItemHovered())
@@ -1013,6 +1014,12 @@ public sealed class BisPage : IMainPage
 
         if (BeginTooltip(ar))
         {
+            // The shopping list's hover began with a bare rule above the ways to get it (2.0 review, round 4).
+            if (named)
+            {
+                ar.IconLabel(_gearSource.GetItemName(itemId), gameIcon: IconOf(itemId), color: ar.Style.AccentText);
+            }
+
             if (materia is { Count: > 0 })
             {
                 ar.Paragraph(_localizer.Get(LocKeys.BisMateriaList, MateriaNames(materia)));

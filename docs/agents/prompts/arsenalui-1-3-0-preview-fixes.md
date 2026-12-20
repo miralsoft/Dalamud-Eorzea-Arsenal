@@ -186,5 +186,15 @@ The wrapping of item 37 breaks between "iLvl" and its number ("... · iLvl" / "7
 (U+00A0) is never a break; the plugin then writes "iLvl 780" with one. Check that ImGui's own glyph range draws it
 (as a space).
 
-Two more may follow once the plugin has measured them: the scrollbar of a long page (Gear vs BiS) jumping a
-little while scrolling fast, and the settings search field being shorter on one tab than on the others.
+## 55 The settings search field keeps the full width
+
+On the plugin's Teams settings tab the search field at the top is as wide as the settings' control column
+(about 416 px) instead of the full width it has on the other tabs. `SettingsSearch` -> `SearchField` ->
+`FieldRect` takes `pendingFieldWidth` when it is set, else `CalcItemWidth()`. `pendingFieldWidth` is set by
+`FieldLabel` and only cleared by `FieldRect`, so a labelled component that reads the width but does not reach
+`FieldRect` in a frame leaves it for the next field drawn, which is the search field at the top of the next frame.
+Expected: `SettingsSearch` always takes the full available width, and `pendingFieldWidth` is cleared at the start
+of every frame scope (and wherever a labelled component ends without a field).
+
+One more may follow once the plugin has measured it: the scrollbar of a long page (Gear vs BiS) jumping a
+little while scrolling fast.

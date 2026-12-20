@@ -522,7 +522,10 @@ public sealed class AdvisorPage : IMainPage
         ar.KeyValue(T(LocKeys.AdvisorOnBis), GearCounts.Of(_localizer, onBis, slots.Count));
         if (current.Count > 0 && target.Count > 0)
         {
-            ar.KeyValue(T(LocKeys.AdvisorAvgIlvl), string.Create(CultureInfo.CurrentCulture, $"{current.Average():0} → {target.Average():0}"));
+            // The way there only when there is one: "790 → 790" said nothing (2.0 review, round 4).
+            var now = current.Average().ToString("0", CultureInfo.CurrentCulture);
+            var then = target.Average().ToString("0", CultureInfo.CurrentCulture);
+            ar.KeyValue(T(LocKeys.AdvisorAvgIlvl), now == then ? now : $"{now} → {then}");
         }
 
         // The balance and the cap are facts of the same kind as the two above, so the same rows.

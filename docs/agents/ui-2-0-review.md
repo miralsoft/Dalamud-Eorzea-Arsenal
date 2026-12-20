@@ -1539,3 +1539,16 @@ plain symbols (no state).
 - BiS window at the game tooltip: fine for the operator. Lead: "ausgerüstet: ... · iLvl" / "780" breaks
   between "iLvl" and its number. ArsenalUI's wrapping could honour a no-break space (U+00A0), the plugin then
   writes "iLvl 780" with one.
+
+## Done in feat/2-0-round4-lead (round 4, plugin side)
+
+- Overview: the sync status is only "vor 30 Min." (or "Noch nie", new key `StatusNeverAlone`).
+- Shopping list hover: the item's icon and name on top (`ItemActions(..., named: true)`).
+- Kaufberater: "790" alone when the average does not change.
+- Ziele: the "fehlen" line is gone (Offene Ziele and Was noch fehlt); "Gebraucht für" is a caption with one line
+  per goal and its item's icon (icon from the open goal of that name). `GoalForGoals` is now the caption alone.
+- Problem melden: "Noch {0} Zeichen, dann kannst du senden" (EN "...then you can send it").
+- Settings search width on the Teams tab: ArsenalUI (`pendingFieldWidth` leaks to the next frame's search
+  field); prompt item 55.
+- Scroll jump on Gear vs BiS: a temporary diagnostic logs "Page height changed on <page>: a -> b" at debug
+  level (Log-Detailgrad "Ausführlich"); remove once the cause is known.

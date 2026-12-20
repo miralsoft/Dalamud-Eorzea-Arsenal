@@ -548,6 +548,7 @@ public sealed class Plugin : IDalamudPlugin
         _mainWindow = new MainWindow(_ui, _localizer, _config, Save, new MainWindowRules
         {
             Connected = () => _store.HasKey,
+            Debug = _log.Debug,
             TeamsOffered = () => _config.SyncTeams,
             RelicsOffered = () => _features.Has(FeatureNames.Relics),
             GoalsOffered = GoalsOffered,

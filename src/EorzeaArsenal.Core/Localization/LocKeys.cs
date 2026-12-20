@@ -146,6 +146,9 @@ public static class LocKeys
     /// <summary>"Never" value.</summary>
     public const string StatusNever = "status.never";
 
+    /// <summary>Overview: a sync that never went through, on its own after the sync's button.</summary>
+    public const string StatusNeverAlone = "status.never.alone";
+
     /// <summary>Last result label.</summary>
     public const string StatusLastResult = "status.lastresult";
 

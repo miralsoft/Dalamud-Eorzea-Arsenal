@@ -91,7 +91,7 @@ public sealed class OverviewPage : IMainPage
                     _actions.SyncInventory();
                 }
 
-                SyncState(ar, _inventory.LastSuccessfulSyncUtc, LocKeys.InventorySyncButton);
+                SyncState(ar, _inventory.LastSuccessfulSyncUtc);
             }
 
             if (_config.SyncWeekly)
@@ -101,7 +101,7 @@ public sealed class OverviewPage : IMainPage
                     _actions.SyncWeekly();
                 }
 
-                SyncState(ar, _weekly.LastSuccessfulSyncUtc, LocKeys.WeeklySyncButton);
+                SyncState(ar, _weekly.LastSuccessfulSyncUtc);
             }
 
             if (ar.Link(T(LocKeys.OpenWebApp), LinkKind.External))
@@ -112,18 +112,19 @@ public sealed class OverviewPage : IMainPage
     }
 
     /// <summary>A sync's state beside its button: a dot, and when it last went through or that it never did.</summary>
-    private void SyncState(ArFrame ar, DateTimeOffset? last, string labelKey)
+    private void SyncState(ArFrame ar, DateTimeOffset? last)
     {
         ar.GroupGap();
         ar.StatusDot(last is null ? StatusKind.Offline : StatusKind.Online);
         ImGui.SameLine();
         if (last is { } when)
         {
-            ar.TimeAgo(when, T(labelKey));
+            // Only the time: the button before it already names the sync (2.0 review, round 4).
+            ar.TimeAgo(when);
         }
         else
         {
-            ar.Caption($"{T(labelKey)}: {T(LocKeys.StatusNever)}");
+            ar.Caption(T(LocKeys.StatusNeverAlone));
         }
     }
 
