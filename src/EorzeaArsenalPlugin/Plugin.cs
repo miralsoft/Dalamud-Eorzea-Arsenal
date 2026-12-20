@@ -631,15 +631,19 @@ public sealed class Plugin : IDalamudPlugin
         // The launcher icon (2.0): the plugin is found without knowing a command (blueprint section 8). Its
         // picture is asked for every frame through the shared texture, never a handle kept from an earlier one.
         _launcher = _ui.CreateLauncher("Eorzea Arsenal", OpenStatus, _config.Launcher is { } spot
-            ? new LauncherState { X = spot.X, Y = spot.Y, Hidden = spot.Hidden, Anchored = spot.Anchored }
+            ? new LauncherState { X = spot.X, Y = spot.Y, Hidden = spot.Hidden, Anchored = spot.Anchored, Locked = spot.Locked }
             : null);
         _launcher.PictureSource = textureProvider.GetFromFile(Path.Combine(pluginInterface.AssemblyLocation.DirectoryName ?? string.Empty, "images", "icon.png"));
+
+        // The plugin's own icon in every window title instead of the theme's diamond (2.0 review, ArsenalUI 1.2.0).
+        _ui.WindowIcon = _launcher.PictureSource;
         _launcher.StateChanged += (_, _) =>
         {
-            _config.Launcher = new LauncherLayout { X = _launcher.State.X, Y = _launcher.State.Y, Hidden = _launcher.State.Hidden, Anchored = _launcher.State.Anchored };
+            _config.Launcher = new LauncherLayout { X = _launcher.State.X, Y = _launcher.State.Y, Hidden = _launcher.State.Hidden, Anchored = _launcher.State.Anchored, Locked = _launcher.State.Locked };
             Save();
         };
         _settingsPage.Launcher = _launcher;
+        BuildLauncherMenu();
         UpdateDtr();
 
         _pluginInterface.UiBuilder.Draw += _windowSystem.Draw;
@@ -826,7 +830,25 @@ public sealed class Plugin : IDalamudPlugin
     /// The plugin's catalogue changed (the setting, or Dalamud while following it): the interface library
     /// gets the setting itself, so "auto" keeps following Dalamud there too.
     /// </summary>
-    private void OnPluginLanguageChanged() => _ui.SetLanguage(_config.Language);
+    private void OnPluginLanguageChanged()
+    {
+        _ui.SetLanguage(_config.Language);
+        if (_launcher is not null)
+        {
+            BuildLauncherMenu();
+        }
+    }
+
+    /// <summary>
+    /// The plugin's own entries in the launcher's right-click menu, above ArsenalUI's standard ones (open, lock,
+    /// reset, hide): what a player wants without opening the window. Rebuilt when the language changes.
+    /// </summary>
+    private void BuildLauncherMenu()
+    {
+        _launcher.MenuItems.Clear();
+        _launcher.MenuItems.Add(new LauncherMenuItem(_localizer.Get(LocKeys.PushNow), RequestManualPush) { Icon = FontAwesomeIcon.CloudUploadAlt });
+        _launcher.MenuItems.Add(new LauncherMenuItem(_localizer.Get(LocKeys.NavSettings), OpenConfig) { Icon = FontAwesomeIcon.Cog });
+    }
 
     private void OpenLog() => _mainWindow.OpenOn(MainPage.Log);
 

@@ -104,7 +104,7 @@ public sealed class OverviewPage : IMainPage
                 SyncState(ar, _weekly.LastSuccessfulSyncUtc, LocKeys.WeeklySyncButton);
             }
 
-            if (ar.Button(T(LocKeys.OpenWebApp), ButtonKind.Text))
+            if (ar.Link(T(LocKeys.OpenWebApp), LinkKind.External))
             {
                 OpenWebApp();
             }
@@ -197,7 +197,8 @@ public sealed class OverviewPage : IMainPage
         {
             foreach (var (title, detail, icon, page) in rows)
             {
-                if (ar.ListItem(title, detail, icon))
+                // A row that opens its page says so: chevron, hover and hand (ArsenalUI 1.2.0).
+                if (ar.ListItem(new ListEntry(title) { Subtitle = detail, Icon = icon, Opens = true }))
                 {
                     _actions.Open(page);
                 }

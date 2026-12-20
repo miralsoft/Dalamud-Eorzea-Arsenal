@@ -166,10 +166,10 @@ public sealed class SettingsPage : IMainPage, IDisposable
 
     // ---- rows -------------------------------------------------------------------------------------
 
-    /// <summary>One switch row; the explanation, when there is one, behind the question mark.</summary>
+    /// <summary>One switch row; the explanation, when there is one, behind the question mark after the name.</summary>
     private void SwitchRow(ArFrame ar, string label, string? hint, bool value, Action<bool> set)
     {
-        using (ar.SettingRow(label))
+        using (ar.SettingRow(label, null, hint))
         {
             var current = value;
             if (ar.Switch($"##{label}", ref current))
@@ -177,15 +177,13 @@ public sealed class SettingsPage : IMainPage, IDisposable
                 set(current);
                 _save();
             }
-
-            Help(ar, hint);
         }
     }
 
     /// <summary>One picker row.</summary>
     private void ComboRow(ArFrame ar, string label, string? hint, int index, IReadOnlyList<string> items, Action<int> set)
     {
-        using (ar.SettingRow(label))
+        using (ar.SettingRow(label, null, hint))
         {
             var current = index;
             if (ar.Combo($"##{label}", ref current, items))
@@ -193,15 +191,13 @@ public sealed class SettingsPage : IMainPage, IDisposable
                 set(current);
                 _save();
             }
-
-            Help(ar, hint);
         }
     }
 
     /// <summary>One slider row for a text size between 1 and 1.6.</summary>
     private void ScaleRow(ArFrame ar, string label, string hint, float value, Action<float> set)
     {
-        using (ar.SettingRow(label))
+        using (ar.SettingRow(label, null, hint))
         {
             var current = value;
             if (ar.Slider($"##{label}", ref current, 1f, 1.6f, "0.00"))
@@ -209,8 +205,6 @@ public sealed class SettingsPage : IMainPage, IDisposable
                 set(Math.Clamp(current, 1f, 1.6f));
                 _save();
             }
-
-            Help(ar, hint);
         }
     }
 
@@ -229,7 +223,11 @@ public sealed class SettingsPage : IMainPage, IDisposable
 
     private void DrawTos(ArFrame ar)
     {
-        ar.Paragraph(T(LocKeys.TosBody));
+        using (ar.SettingsBlock(T(LocKeys.TosHeader)))
+        {
+            ar.Paragraph(T(LocKeys.TosBody));
+        }
+
         // A settings row like every other switch: label on the left, switch on the right (2.0 review).
         SwitchRow(ar, T(LocKeys.TosAccept), null, _config.TosAccepted, accepted =>
         {
@@ -339,27 +337,32 @@ public sealed class SettingsPage : IMainPage, IDisposable
 
     private void DrawBaseUrlAndTest(ArFrame ar)
     {
-        if (ar.TextField(T(LocKeys.BaseUrlLabel), ref _baseUrl))
+        // A text setting like every other row, the test as the row's own action (ArsenalUI 1.2.0).
+        var test = false;
+        using (ar.SettingRow(T(LocKeys.BaseUrlLabel), null, T(LocKeys.BaseUrlHint)))
         {
-            _config.BaseUrl = _baseUrl;
+            if (ar.TextField("##baseUrl", ref _baseUrl))
+            {
+                _config.BaseUrl = _baseUrl;
 
-            // Keys belong to an address. Pointing somewhere else must not carry this one along, so the store
-            // re-resolves: the key filed for the new host, or none.
-            _store.OnAddressChanged();
+                // Keys belong to an address. Pointing somewhere else must not carry this one along, so the store
+                // re-resolves: the key filed for the new host, or none.
+                _store.OnAddressChanged();
+            }
+
+            test = ar.SettingAction(T(LocKeys.TestConnection));
         }
 
-        Help(ar, T(LocKeys.BaseUrlHint));
+        if (test)
+        {
+            RunTestConnection();
+        }
 
         // Said plainly when the plugin is not talking to production, or a bug is reported against live that
         // only exists on a test server.
         if (_store.IsCustomAddress)
         {
-            ar.Callout(T(LocKeys.BaseUrlLabel), _localizer.Get(LocKeys.BaseUrlCustom, _store.AddressKey), CalloutKind.Warning);
-        }
-
-        if (ar.Button(T(LocKeys.TestConnection), ButtonKind.Tonal))
-        {
-            RunTestConnection();
+            ar.Callout(_localizer.Get(LocKeys.BaseUrlCustom, _store.AddressKey), CalloutKind.Warning);
         }
 
         if (!string.IsNullOrEmpty(_testStatus))
@@ -395,33 +398,41 @@ public sealed class SettingsPage : IMainPage, IDisposable
 
         // The achievements go with the gear sync and have no switch; the game holds their full list only
         // after its window was opened, and the plugin never asks the game server for it.
-        if (_achievementsNeedWindow())
+        if (_achievementsNeedWindow() && !ar.IsSearchingSettings)
         {
-            ar.Callout(T(LocKeys.SectionWhat), T(LocKeys.AchievementsOpenWindow), CalloutKind.Warning);
+            ar.Callout(T(LocKeys.AchievementsOpenWindow), CalloutKind.Warning);
         }
 
         // The collection (server 1.5): its own consent, shown only where the server takes it.
         if (_collectionOffered())
         {
-            SwitchRow(ar, T(LocKeys.ReportCollection), T(LocKeys.ReportCollectionHint), _config.ReportCollection, v =>
+            // "Sync again" is the row's own action, so it reads as part of the collection (2.0 review). Greyed for a
+            // few minutes after a full sync, which the row's description then says: another so soon sends the same.
+            var justSynced = _collectionJustSynced();
+            var again = false;
+            using (ar.SettingRow(T(LocKeys.ReportCollection), justSynced ? T(LocKeys.CollectionSyncAgainWait) : null, T(LocKeys.ReportCollectionHint)))
             {
-                _config.ReportCollection = v;
-
-                // Just turned on: every kind in full, even if this machine still holds records from before.
-                if (v)
+                var on = _config.ReportCollection;
+                if (ar.Switch("##reportCollection", ref on))
                 {
-                    _syncCollectionAgain();
-                }
-            });
+                    _config.ReportCollection = on;
+                    _save();
 
-            using (ar.DependsOn(_config.ReportCollection))
+                    // Just turned on: every kind in full, even if this machine still holds records from before.
+                    if (on)
+                    {
+                        _syncCollectionAgain();
+                    }
+                }
+
+                ImGui.BeginDisabled(!_config.ReportCollection || justSynced);
+                again = ar.SettingAction(T(LocKeys.CollectionSyncAgain));
+                ImGui.EndDisabled();
+            }
+
+            if (again)
             {
-                // Greyed for a few minutes after a full sync: another so soon would only send the same again.
-                var justSynced = _collectionJustSynced();
-                if (ar.Button(T(LocKeys.CollectionSyncAgain), justSynced ? T(LocKeys.CollectionSyncAgainWait) : null, ButtonKind.Tonal, showReason: true))
-                {
-                    _syncCollectionAgain();
-                }
+                _syncCollectionAgain();
             }
         }
 
@@ -447,11 +458,13 @@ public sealed class SettingsPage : IMainPage, IDisposable
         SwitchRow(ar, T(LocKeys.BisShowSourcing), T(LocKeys.BisShowSourcingHint), _config.BisShowSourcing, v => _config.BisShowSourcing = v);
         SwitchRow(ar, T(LocKeys.ShowDtrBar), T(LocKeys.ShowDtrBarHint), _config.ShowDtrBar, v => _config.ShowDtrBar = v);
 
-        // The launcher's own menu hides it; this is the way back (and the server info bar entry is the other).
+        // The launcher's own rows from ArsenalUI (show, lock, reset): the same in every plugin, its menu hides it and
+        // this is the way back (the server info bar entry is the other).
         if (Launcher is { } launcher)
         {
-            SwitchRow(ar, T(LocKeys.LauncherShow), T(LocKeys.LauncherShowHint), launcher.Visible, v => launcher.Visible = v);
+            ar.LauncherSettings(launcher);
         }
+
         SwitchRow(ar, T(LocKeys.WhatsNewOnUpdate), T(LocKeys.WhatsNewOnUpdateHint), _config.ShowWhatsNewOnUpdate, v => _config.ShowWhatsNewOnUpdate = v);
 
         ar.Heading(T(LocKeys.SectionPlugin));
@@ -459,15 +472,20 @@ public sealed class SettingsPage : IMainPage, IDisposable
         string[] levels = [T(LocKeys.VerbosityQuiet), T(LocKeys.VerbosityNormal), T(LocKeys.VerbosityVerbose)];
         ComboRow(ar, T(LocKeys.Verbosity), null, (int)_config.Verbosity, levels, i => _config.Verbosity = (LogVerbosity)i);
 
-        if (ar.TextField(T(LocKeys.WebAppUrlLabel), ref _webAppUrl))
+        using (ar.SettingRow(T(LocKeys.WebAppUrlLabel), null, T(LocKeys.WebAppUrlHint)))
         {
-            _config.WebAppUrl = string.IsNullOrWhiteSpace(_webAppUrl) ? null : _webAppUrl.Trim();
-            _save();
+            if (ar.TextField("##webAppUrl", ref _webAppUrl))
+            {
+                _config.WebAppUrl = string.IsNullOrWhiteSpace(_webAppUrl) ? null : _webAppUrl.Trim();
+                _save();
+            }
         }
 
-        Help(ar, T(LocKeys.WebAppUrlHint));
         ar.Gap();
-        DrawRestoreDefaults(ar);
+        using (ar.SettingsBlock(T(LocKeys.SettingsRestore)))
+        {
+            DrawRestoreDefaults(ar);
+        }
     }
 
     /// <summary>
@@ -539,7 +557,12 @@ public sealed class SettingsPage : IMainPage, IDisposable
     /// <summary>The connection: the account, the address and its test, and the terms notice.</summary>
     private void DrawConnection(ArFrame ar)
     {
-        DrawAccount(ar);
+        // The account panel is not a row: registered as a block, so the settings search can find or leave it.
+        using (ar.SettingsBlock($"{T(LocKeys.TabConnection)} {T(LocKeys.ConnectHeader)}"))
+        {
+            DrawAccount(ar);
+        }
+
         ar.Gap();
         DrawBaseUrlAndTest(ar);
         ar.Gap();

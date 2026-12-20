@@ -864,3 +864,21 @@ hand cursor, link icons, legend, calendar size, timeline, scrollbars) was built 
   connection label stays "Guild #…" until the server sends a name.
 - Abwesenheit: table with "Bearbeiten" / "Löschen" buttons (delete confirms), "Gilt nur für <Team>." with a
   "?" on absences for all teams, the note beside the dates in the form, "Gespeichert." beside the button.
+
+## ArsenalUI 1.2.0: shell part (branch feat/2-0-arsenalui-1-2-0, lead)
+
+- Pin raised to ArsenalUI 1.2.0 (source compatible, nothing broke).
+- `ui.WindowIcon` = the plugin icon; rail groups via `NavItem.Group` (Übersicht ungrouped; Charakter:
+  Ausrüstung, Abgleich, Ziele, Relikte; Gruppe: Teams, Freigaben; Plugin: Einstellungen, Was ist neu,
+  Problem melden); toolbar state in `ar.AlignEnd`.
+- Overview: "Zu tun" as `ListEntry { Opens }`; "Webapp öffnen" as `ar.Link(External)`.
+- Settings: `SettingRow(label, null, help)` (help after the name); collection resync and connection test as
+  `SettingAction`; URL fields as rows; `ar.LauncherSettings` (show, lock, reset) replaces the own switch;
+  non-row content registered with `SettingsBlock` or hidden while `IsSearchingSettings`.
+- Log: `LogViewOptions { NewestFirst, Wrap, AllowClear }`; the own copy/clear buttons removed (the view has
+  copy, selection with Ctrl+C and clear).
+- Launcher: `Locked` saved; plugin menu entries "Jetzt übertragen" and "Einstellungen" with icons.
+- Small windows: `DialogButtons` in the quantity dialog; `ShowWindowMenu = false` on the quantity, report and
+  image windows; `KeepTitleCase` on the image window; Discord and "Alle Änderungen auf GitHub" as links.
+- Still open (addendum, not in 1.2.0): WhatsNew folding older notes itself, a rail state with no entry lit,
+  `AccountConnect`'s "Trennen" as a confirmed button.

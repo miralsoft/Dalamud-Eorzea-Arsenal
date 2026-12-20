@@ -105,4 +105,7 @@ public sealed class LauncherLayout
 
     /// <summary>Attached to its anchor.</summary>
     public bool Anchored { get; set; }
+
+    /// <summary>Locked in place by the player (ArsenalUI 1.2.0): it cannot be dragged.</summary>
+    public bool Locked { get; set; }
 }

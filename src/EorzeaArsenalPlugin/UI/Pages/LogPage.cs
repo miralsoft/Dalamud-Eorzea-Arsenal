@@ -47,27 +47,22 @@ public sealed class LogPage : IMainPage
             }
         }
 
-        if (ar.Button(_localizer.Get(LocKeys.LogCopy), ButtonKind.Tonal))
-        {
-            ImGui.SetClipboardText(_buffer.ToText());
-        }
-
-        ImGui.SameLine();
-        if (ar.Button(_localizer.Get(LocKeys.LogClear), ButtonKind.Text))
-        {
-            _buffer.Clear();
-        }
-
-        ar.Gap();
         if (_view.Count == 0)
         {
             ar.EmptyState(_localizer.Get(LocKeys.OpenLog), _localizer.Get(LocKeys.LogEmpty), FontAwesomeIcon.ClipboardList);
             return;
         }
 
-        // The view fills what is left of the page; its height is given unscaled.
-        var height = MathF.Max(160f, (ImGui.GetContentRegionAvail().Y - ImGui.GetFrameHeightWithSpacing()) / ar.Scale);
-        ar.LogView("##log", _view, height);
+        // The library's log view (1.2.0): newest first (operator), lines that wrap, selection with Ctrl+C, copy and
+        // a clear that asks twice. It fills what is left of the page; its height is given unscaled.
+        var height = MathF.Max(160f, (ImGui.GetContentRegionAvail().Y - (ImGui.GetFrameHeightWithSpacing() * 2f)) / ar.Scale);
+        ar.LogView("##log", _view, new LogViewOptions { Height = height, NewestFirst = true, Wrap = true, AllowClear = true });
+
+        // Its clear empties the view's copy; the plugin's own buffer follows, or the lines would come back.
+        if (_view.Count == 0)
+        {
+            _buffer.Clear();
+        }
     }
 
     private static UiLogLevel Level(LogLevel level) => level switch

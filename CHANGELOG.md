@@ -96,6 +96,14 @@ Built in `release/v2.0.0`: the whole interface on ArsenalUI, a redesign and noth
   absences as a table with "Bearbeiten" and "Löschen" as buttons (deleting asks first), the note beside the
   dates in the form, "Gespeichert." beside the button, and whether an absence holds for this team or all.
 
+- **Shell on ArsenalUI 1.2.0**: the plugin icon in every window title; rail groups "Charakter", "Gruppe",
+  "Plugin"; the toolbar state at the right edge; "to do" rows that show they open their page; links with
+  icons; settings with the "?" after the name, "sync again" and "test connection" on their rows, the address
+  fields as rows, ArsenalUI's launcher rows (show, lock, reset) and a search that hides what does not match;
+  the log newest first with selection, Ctrl+C and wrapping; the launcher menu offers "push now" and the
+  settings above the standard entries; the quantity dialog with the dialog button pair; no window menu on the
+  small dialogs; the image window keeps the file name's case.
+
 ### Fixed
 - Folding sections no longer show their id in the title ("##needs10") on BiS, advisor and team contents.
 - The own answer to a date or a poll was marked with a dot the font does not have and read "= Ja"; the

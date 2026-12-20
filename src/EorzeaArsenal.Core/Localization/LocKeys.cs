@@ -1059,12 +1059,6 @@ public static class LocKeys
     /// <summary>"Open log" button.</summary>
     public const string OpenLog = "status.openlog";
 
-    /// <summary>"Copy" button.</summary>
-    public const string LogCopy = "log.copy";
-
-    /// <summary>"Clear" button.</summary>
-    public const string LogClear = "log.clear";
-
     /// <summary>Empty-log placeholder.</summary>
     public const string LogEmpty = "log.empty";
 
@@ -2760,6 +2754,15 @@ public static class LocKeys
     /// <summary>Main window rail: the settings page.</summary>
     public const string NavSettings = "nav.settings";
 
+    /// <summary>Main window rail: the group heading over the character's own pages.</summary>
+    public const string NavGroupCharacter = "nav.group.character";
+
+    /// <summary>Main window rail: the group heading over the team pages.</summary>
+    public const string NavGroupTeam = "nav.group.team";
+
+    /// <summary>Main window rail: the group heading over the plugin's own pages.</summary>
+    public const string NavGroupPlugin = "nav.group.plugin";
+
     /// <summary>Main window, gear page: the tab with the preview of what will be sent.</summary>
     public const string GearTabPreview = "gear.tab.preview";
 
@@ -2768,10 +2771,4 @@ public static class LocKeys
 
     /// <summary>Overview page: the card listing what waits for the player.</summary>
     public const string OverviewToDo = "overview.todo";
-
-    /// <summary>Settings: show the launcher icon.</summary>
-    public const string LauncherShow = "settings.launcher";
-
-    /// <summary>Settings: what the launcher icon is and does.</summary>
-    public const string LauncherShowHint = "settings.launcher.hint";
 }

@@ -130,15 +130,15 @@ public sealed class MainWindow : ArsenalWindow
 
         Add(MainPage.Overview, LocKeys.NavOverview, FontAwesomeIcon.Home, () => _rules.Connected(), [pages.Overview], []);
         Add(MainPage.Gear, LocKeys.NavGear, FontAwesomeIcon.BalanceScale, () => _rules.Connected(),
-            [pages.Bis, pages.Advisor, pages.Preview], [LocKeys.BisOpen, LocKeys.AdvisorOpen, LocKeys.GearTabPreview]);
-        Add(MainPage.Review, LocKeys.NavReview, FontAwesomeIcon.QuestionCircle, () => _rules.Connected() && _rules.ReviewWaiting() is not null, [pages.Review], []);
-        Add(MainPage.Goals, LocKeys.GoalOpen, FontAwesomeIcon.Bullseye, () => _rules.Connected() && _rules.GoalsOffered(), [pages.Goals], []);
-        Add(MainPage.Relics, LocKeys.RelicOpen, FontAwesomeIcon.Gem, () => _rules.Connected() && _rules.RelicsOffered(), [pages.Relics], []);
-        Add(MainPage.Teams, LocKeys.TeamsOpen, FontAwesomeIcon.Users, () => _rules.Connected() && _rules.TeamsOffered(), [pages.Teams], []);
+            [pages.Bis, pages.Advisor, pages.Preview], [LocKeys.BisOpen, LocKeys.AdvisorOpen, LocKeys.GearTabPreview], group: LocKeys.NavGroupCharacter);
+        Add(MainPage.Review, LocKeys.NavReview, FontAwesomeIcon.QuestionCircle, () => _rules.Connected() && _rules.ReviewWaiting() is not null, [pages.Review], [], group: LocKeys.NavGroupCharacter);
+        Add(MainPage.Goals, LocKeys.GoalOpen, FontAwesomeIcon.Bullseye, () => _rules.Connected() && _rules.GoalsOffered(), [pages.Goals], [], group: LocKeys.NavGroupCharacter);
+        Add(MainPage.Relics, LocKeys.RelicOpen, FontAwesomeIcon.Gem, () => _rules.Connected() && _rules.RelicsOffered(), [pages.Relics], [], group: LocKeys.NavGroupCharacter);
+        Add(MainPage.Teams, LocKeys.TeamsOpen, FontAwesomeIcon.Users, () => _rules.Connected() && _rules.TeamsOffered(), [pages.Teams], [], group: LocKeys.NavGroupTeam);
         Add(MainPage.Log, LocKeys.OpenLog, FontAwesomeIcon.ClipboardList, () => true, [pages.Log], [], inRail: false);
-        Add(MainPage.Sharing, LocKeys.NavSharing, FontAwesomeIcon.ShieldAlt, () => _rules.Connected(), [pages.Sharing], []);
-        Add(MainPage.Settings, LocKeys.NavSettings, FontAwesomeIcon.Cog, () => true, [pages.Settings], []);
-        Add(MainPage.WhatsNew, LocKeys.WhatsNewOpen, FontAwesomeIcon.Gift, () => true, [pages.WhatsNew], []);
+        Add(MainPage.Sharing, LocKeys.NavSharing, FontAwesomeIcon.ShieldAlt, () => _rules.Connected(), [pages.Sharing], [], group: LocKeys.NavGroupTeam);
+        Add(MainPage.Settings, LocKeys.NavSettings, FontAwesomeIcon.Cog, () => true, [pages.Settings], [], group: LocKeys.NavGroupPlugin);
+        Add(MainPage.WhatsNew, LocKeys.WhatsNewOpen, FontAwesomeIcon.Gift, () => true, [pages.WhatsNew], [], group: LocKeys.NavGroupPlugin);
 
         // The calendar is drawn by the Teams page as one of its tabs; asking for it opens that tab.
         _requests[pages.Calendar.Page] = (MainPage.Teams, 0, pages.Calendar.Select);
@@ -264,17 +264,21 @@ public sealed class MainWindow : ArsenalWindow
             push();
         }
 
-        ImGui.SameLine();
-        ar.StatusDot(on ? StatusKind.Online : StatusKind.Offline);
-        ImGui.SameLine();
-        if (_rules.LastPush?.Invoke() is { } last)
+        // The state at the right edge (operator order, ArsenalUI 1.2.0 toolbar layout); on a narrow window it
+        // starts the next line.
+        using (ar.AlignEnd("toolbar-state"))
         {
-            // The same localized "... vor 4 Std." as on the overview, not the server-info bar's short "4h".
-            ar.TimeAgo(last, _localizer.Get(LocKeys.StatusLastPush));
-        }
-        else
-        {
-            ar.Caption($"{_localizer.Get(LocKeys.StatusLastPush)}: {_localizer.Get(LocKeys.StatusNever)}");
+            ar.StatusDot(on ? StatusKind.Online : StatusKind.Offline);
+            ImGui.SameLine();
+            if (_rules.LastPush?.Invoke() is { } last)
+            {
+                // The same localized "... vor 4 Std." as on the overview, not the server-info bar's short "4h".
+                ar.TimeAgo(last, _localizer.Get(LocKeys.StatusLastPush));
+            }
+            else
+            {
+                ar.RowText($"{_localizer.Get(LocKeys.StatusLastPush)}: {_localizer.Get(LocKeys.StatusNever)}");
+            }
         }
     }
 
@@ -313,15 +317,18 @@ public sealed class MainWindow : ArsenalWindow
         }
     }
 
-    private void Add(MainPage id, string labelKey, FontAwesomeIcon icon, Func<bool> offered, IMainPage[] tabs, string[] tabKeys, bool inRail = true)
+    private void Add(MainPage id, string labelKey, FontAwesomeIcon icon, Func<bool> offered, IMainPage[] tabs, string[] tabKeys, bool inRail = true, string? group = null)
     {
-        var entry = new PageEntry(id, labelKey, icon, offered, tabs, tabKeys) { InRail = inRail };
+        var entry = new PageEntry(id, labelKey, icon, offered, tabs, tabKeys) { InRail = inRail, GroupKey = group };
         _pages[id] = entry;
         for (var i = 0; i < tabs.Length; i++)
         {
             _requests[tabs[i]] = (id, i, null);
         }
     }
+
+    /// <summary>A rail group's heading in the language shown; null for an entry without a group (the overview).</summary>
+    private string? Group(string? key) => key is null ? null : _localizer.Get(key);
 
     /// <summary>Rebuilds the rail when what is offered or the language changed, keeping the page shown.</summary>
     private void RefreshNavigation()
@@ -346,12 +353,12 @@ public sealed class MainWindow : ArsenalWindow
             Navigation.Clear();
             foreach (var entry in _rail)
             {
-                Navigation.Add(new NavItem(_localizer.Get(entry.LabelKey), entry.Icon));
+                Navigation.Add(new NavItem(_localizer.Get(entry.LabelKey), entry.Icon) { Group = Group(entry.GroupKey) });
             }
 
             foreach (var (key, icon, _) in _railActions)
             {
-                Navigation.Add(new NavItem(_localizer.Get(key), icon));
+                Navigation.Add(new NavItem(_localizer.Get(key), icon) { Group = Group(LocKeys.NavGroupPlugin) });
             }
 
             // The command palette (Ctrl+K): the plugin's actions, then every page offered, in the language shown.
@@ -477,6 +484,8 @@ public sealed class MainWindow : ArsenalWindow
         public int Tab { get; set; }
 
         public bool InRail { get; init; } = true;
+
+        public string? GroupKey { get; init; }
 
         public IReadOnlyList<string> TabLabels(Localizer localizer) => [.. tabKeys.Select(localizer.Get)];
     }

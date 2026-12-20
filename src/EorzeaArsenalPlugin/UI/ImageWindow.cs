@@ -43,6 +43,9 @@ public sealed class ImageWindow : ArsenalWindow, IDisposable
     public ImageWindow(ArsenalUi ui, TeamsService teams, ITextureProvider textures, Localizer localizer, ILog log)
         : base(ui, "Eorzea Arsenal", "image")
     {
+        // The title is the file name: its case is kept, not set in capitals (2.0 review).
+        KeepTitleCase = true;
+        ShowWindowMenu = false;
         _teams = teams;
         _textures = textures;
         _localizer = localizer;

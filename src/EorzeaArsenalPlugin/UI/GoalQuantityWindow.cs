@@ -39,6 +39,8 @@ public sealed class GoalQuantityWindow : ArsenalWindow
     public GoalQuantityWindow(ArsenalUi ui, Localizer localizer)
         : base(ui, "Eorzea Arsenal", "goalquantity")
     {
+        // A one-question dialog: no window menu (2.0 review).
+        ShowWindowMenu = false;
         _localizer = localizer;
         AllowCompact = false;
         FitHeightToContent = true;
@@ -134,19 +136,19 @@ public sealed class GoalQuantityWindow : ArsenalWindow
 
         ar.Gap();
         var confirmLabel = _team is null ? LocKeys.GoalQtyAdd : _change ? LocKeys.TeamGoalQtyApply : LocKeys.TeamGoalQtySet;
-        if (ar.Button(T(confirmLabel)))
+        // The dialog's two answers as ArsenalUI's pair: the primary filled, cancel as a quiet button beside it.
+        switch (ar.DialogButtons(T(confirmLabel), T(LocKeys.GoalQtyCancel)))
         {
-            var confirm = _confirm;
-            _confirm = null;
-            IsOpen = false;
-            confirm?.Invoke(_quantity);
-        }
-
-        ImGui.SameLine();
-        if (ar.Button(T(LocKeys.GoalQtyCancel), ButtonKind.Tonal))
-        {
-            _confirm = null;
-            IsOpen = false;
+            case DialogChoice.Primary:
+                var confirm = _confirm;
+                _confirm = null;
+                IsOpen = false;
+                confirm?.Invoke(_quantity);
+                break;
+            case DialogChoice.Secondary:
+                _confirm = null;
+                IsOpen = false;
+                break;
         }
     }
 

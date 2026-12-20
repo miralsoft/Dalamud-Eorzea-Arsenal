@@ -58,6 +58,7 @@ public sealed class ReportWindow : ArsenalWindow
     public ReportWindow(ArsenalUi ui, ConfigStore store, Localizer localizer, IApiClient api, ILog log, Func<string?, ContactClient> describeClient)
         : base(ui, "Eorzea Arsenal", "report")
     {
+        ShowWindowMenu = false;
         _store = store;
         _localizer = localizer;
         _api = api;
@@ -247,7 +248,7 @@ public sealed class ReportWindow : ArsenalWindow
 
         ar.Caption(_localizer.Get(LocKeys.ReportDirect, directly));
         ImGui.SameLine();
-        if (ar.Button(T(LocKeys.ReportDiscord), ButtonKind.Text))
+        if (ar.Link(T(LocKeys.ReportDiscord), LinkKind.External))
         {
             Dalamud.Utility.Util.OpenLink(invite);
         }
