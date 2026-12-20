@@ -1470,3 +1470,14 @@ plain symbols (no state).
   fixed stage size (plugin passes 26). Proposal: ArsenalUI's track fits its room (smaller stages down to a
   minimum, then a second line); the "next stage" link wraps under the track when there is no room. ArsenalUI
   for the track (to discuss), plugin for where the link goes.
+- Relikte, decided (operator) for a track short of room, in this order (ArsenalUI `StageTrack`):
+  1. shorten the connectors down to a small minimum;
+  2. collapse the leading run of done stages (held or ticked) into one element "1–10 ✓", the open stages
+     after it as single circles; a click expands the full track (single stages can be taken back as today),
+     hover says so; a finished job shows "✓ 14 von 14", a click expands it too. Only when it helps (a
+     minimum run, e.g. 3, or only when the full track does not fit). Held and ticked are not told apart inside
+     the range (both are done); hover and the expanded track still show it;
+  3. shrink the stages down to about 22 px, not smaller (two-digit numbers);
+  4. then the track alone scrolls sideways, never the whole page. No wrapping.
+  Plugin: decide per row whether it collapses; "Nächste Stufe" moves right under the numbers when there is no
+  room beside the track.
