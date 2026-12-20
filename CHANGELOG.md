@@ -109,6 +109,15 @@ Built in `release/v2.0.0`: the whole interface on ArsenalUI, a redesign and noth
   the log newest first with selection, Ctrl+C and wrapping; the launcher menu offers "push now" and the
   settings above the standard entries; the quantity dialog with the dialog button pair; no window menu on the
   small dialogs; the image window keeps the file name's case.
+- **Reconciliation on ArsenalUI 1.2.0**: "show the gear" puts both sets side by side in the library's gear
+  comparison (no more switching which set is shown); "open on the website" is a link; notices without the
+  page's name as title; the confirm button waits while a call runs or the rate limit holds.
+- **Goals on ArsenalUI 1.2.0**: item names and "open on the website" are links with their icon; a goal of
+  several shows a bar with "3 von 10"; "Remove goal" keeps its size while it asks and greys while a change
+  is sent; what is missing is a value instead of a clock badge.
+- **Relics on ArsenalUI 1.2.0**: a filter "All / Only open" and the stage legend in its own quiet frame on
+  one row; "4 of 21 jobs done", the bar and its percent on one line; the next stage as a link on one line,
+  so open and finished rows are equally tall; larger stage circles.
 
 ### Fixed
 - Folding sections no longer show their id in the title ("##needs10") on BiS, advisor and team contents.

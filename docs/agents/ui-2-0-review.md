@@ -908,3 +908,29 @@ hand cursor, link icons, legend, calendar size, timeline, scrollbars) was built 
 - Not done: `GearSlots`/`GearCompare` for the grids (no materia, goal mark, owned state or own hover);
   `SourceStep.Done/Unavailable/Counts` (built in `SourcingView`, not here); vertical centring of the slot rows,
   steps and grid cells beside their icons (no 1.2.0 component for a state line beside a taller icon).
+
+## Done in feat/2-0-ui12-a (2026-12-20, on ArsenalUI 1.2.0)
+
+Review, Goals and Relics only; the workarounds these pages named for 1.2.0 items are gone (R-24).
+
+- Review: the confirm dialog's button greys while a call runs or the rate-limit wait holds
+  (`confirmEnabled`). "Ausrüstung zeigen" is the library's `GearCompare` (both sets side by side: same,
+  other materia, different, one side empty), with one muted line naming left and right; the hand-made tile
+  grid and "Gezeigtes Set wechseln" are gone. "Auf der Webseite öffnen" is `Link(External)` with the address
+  on hover, the set's name `RowText` so name, link and "?" share a centre line; notices without the filler
+  title "Gearset-Abgleich"; "3 von 8" a `Value`; the hand-made adoption warning a warning callout; "keeps its
+  pin / share" as `StateLine`s; the look controls on their own row with the section step above.
+- Goals: item names and "Auf der Webseite öffnen" are `Link(External)` (no hand-made cursor); "Ziel
+  entfernen" an `ArmButton` greyed (not hidden) while a change is sent; a goal of several a `ProgressBar`
+  with "3 von 10"; "fehlen 200" a `Value` in the waiting colour instead of a clock badge; "Erledigte
+  entfernen" greys its confirm while sending; notices without the filler title.
+- Relics: a `SegmentedControl` "Alle / Nur offene" and the `Legend` (held, ticked, missing; quiet frame,
+  never reacts) on one row with the "?"; per group "n von m Jobs fertig" as `RowText`, then a `ProgressBar`
+  with the percent beside it ("100 %" reserved), label column as wide as the widest count; the next stage as
+  "Nächste Stufe:" plus a `Link` on one line, so open and finished rows are equally tall; stage size the
+  library's 26 (numbers 10 to 20 were cramped); no own gaps between groups.
+- For ArsenalUI (not bridged here): `GearCompare` rows show hover and the hand although the page does
+  nothing on a click, show no full name for a shortened one, and always draw the off hand (empty on both
+  sides for a job without one); `JobBadge` and `StageTrack` do not take the row's centre line, so beside
+  `RowText` or a `Link` they sit a few pixels high; the legend's held and missing marks are diamonds, the
+  stage track draws circles; by its code `HelpMarker` after a control sits at the row's top (check in game).
