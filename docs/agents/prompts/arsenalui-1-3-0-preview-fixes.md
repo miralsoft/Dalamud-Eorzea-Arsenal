@@ -242,3 +242,36 @@ Expected: centring never changes the height of the line (offset the group's cont
 the taller of item and block, not at the shifted start plus the item's height), and a key that does not depend on
 where the block happens to be (an id from the id stack, as other components do). The plugin uses `Beside` on the
 BiS slot rows and on the Kaufberater's "Jetzt am besten" and steps.
+
+## Added after preview 7 (items 59 to 61)
+
+## 59 SettingRow throws while searching (urgent: the window cannot be drawn)
+
+With the settings search on (query "au"), the plugin's settings page throws every frame and Dalamud replaces the
+window with its error panel:
+
+```
+System.ArgumentException: '140' cannot be greater than 0,58.
+   at System.Math.ThrowMinMaxException[T](T min, T max)
+   at ArsenalUI.ArFrame.SettingRow(String label, String description, String help, Boolean wideControl) in Settings.cs:line 94
+   at EorzeaArsenal.Plugin.UI.Pages.SettingsPage.DrawBaseUrlAndTest(ArFrame ar)   (a wideControl row, "API-Basis-URL")
+```
+
+`textWidth = Math.Clamp(name, Px(120f), settingWidth * 0.58f)`: here `settingWidth` (`CalcItemWidth()`) was 1,
+so the maximum (0.58) is below the minimum (140) and `Math.Clamp` throws. Expected: never throw (the minimum may
+not exceed the maximum, for any width), and find why the item width is 1 for that row while searching (the row does
+not match "au"; rows before it are left out). Without the search the same row draws fine.
+
+## 60 Buttons in a narrow cell are cut
+
+Item 50 keeps buttons inside their cell, but on a narrow window they are cut at the cell's edge instead of going to
+the cell's next line (the plugin's absence table: "Bearbeiten" and "Löschen" cut, the columns before them cut to
+"Ganzer...", "Nich..."). Expected: a button that does not fit beside the one before it goes to the next line of
+the cell, and a button wider than the whole cell shows its icon only (label in the tooltip) rather than being cut.
+
+## 61 A sideways scrollbar of a few pixels at the minimum width
+
+At the plugin's minimum window width (980) the pages that fill the width (Teams: Farm, Abwesenheit) show a
+sideways scrollbar that moves only a few pixels. Probably the content width does not leave room for the vertical
+scrollbar on the right (content drawn to the full width, then the vertical scrollbar takes its width). Expected: no
+sideways scrollbar when the content fits beside the vertical scrollbar.
