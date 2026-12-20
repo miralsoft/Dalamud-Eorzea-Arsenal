@@ -1231,3 +1231,16 @@ Known from the operator: the account panel changes in ArsenalUI 1.3; What's new 
 - Inhalte: note text below its button or beside it?
 - Which ArsenalUI points are needed for 2.0, which can wait (suggestion: centre line and settings alignment
   13, 17, 20; fit-to-content 24; count form 19/30; the rest later).
+
+## Done in feat/2-0-round2-shell (lead, 2026-12-20, on ArsenalUI 1.2.0)
+
+- Review: job badge icon only; set-aside card with the same callout, verbs, divider, evidence as an open card;
+  `OrphanAdvisor` marks the release for a copy with a team share (test updated).
+- Goals: "{0} fehlen" in body text (`RowText`); button widths stay (ArsenalUI's arm button reserves its second
+  text).
+- Relics: "Alle / Nur offene" removed with its keys.
+- Sharing: setting rows with the description as help, on the first question too (save button stays there).
+- Report window: "Discord öffnen" on its own line.
+- Log: `ILog.Debug` (default no-op), `LogLevel.Debug` in the buffer and the page filter, Dalamud debug only
+  at verbose; the weekly refresh internals moved there.
+- Counts: goal tooltip hints and "Zuordnungen übernehmen" in "x von y".

@@ -246,8 +246,8 @@ public sealed class ReportWindow : ArsenalWindow
         var who = new[] { _info.Character, _info.World }.Where(p => !string.IsNullOrWhiteSpace(p));
         var directly = string.Join(" · ", who);
 
+        // The link on its own line under the sentence it belongs to; beside it, it hung far to the right (2.0 review).
         ar.Caption(_localizer.Get(LocKeys.ReportDirect, directly));
-        ImGui.SameLine();
         if (ar.Link(T(LocKeys.ReportDiscord), LinkKind.External))
         {
             Dalamud.Utility.Util.OpenLink(invite);

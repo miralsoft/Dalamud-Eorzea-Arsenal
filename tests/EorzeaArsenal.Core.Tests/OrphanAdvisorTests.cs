@@ -83,15 +83,15 @@ public sealed class OrphanAdvisorTests
         Assert.Null(advice.Recommended);
     }
 
-    /// <summary>Same, for a row other people are following. Deleting it is performed as a release.</summary>
+    /// <summary>A copy other people are following cannot be deleted, only released: the release is the one marked.</summary>
     [Fact]
-    public void ACopyCarryingATeamShareRecommendsNothing()
+    public void ACopyCarryingATeamShareRecommendsTheRelease()
     {
         var gear = Set(("Weapon", Piece(1)));
         var advice = Advise(Row(share: true, items: gear, similar: Set(("Weapon", Piece(1)))));
 
         Assert.Equal(OrphanVerdict.Copy, advice.Verdict);
-        Assert.Null(advice.Recommended);
+        Assert.Equal(ReviewAction.Release, advice.Recommended);
     }
 
     /// <summary>

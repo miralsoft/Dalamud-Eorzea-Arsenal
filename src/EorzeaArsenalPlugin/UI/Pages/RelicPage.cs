@@ -14,7 +14,7 @@ namespace EorzeaArsenal.Plugin.UI.Pages;
 /// The relic page (server 1.5), laid out like the website's relic page: per series a section with "x of y
 /// jobs done" and a progress bar on one row, per open job its icon and name, its stages as a track (held, ticked by hand,
 /// missing) and the next stage by name, which opens the job's row on the website; the finished jobs fold under
-/// one line. Combat and crafting/gathering are two tabs; the filter "only open" hides finished jobs. Everything shown comes
+/// one line. Combat and crafting/gathering are two tabs (the folded line replaced the old "only open" filter). Everything shown comes
 /// from the server through <see cref="RelicService"/>; a stage is ticked only when the player clicks it.
 /// </summary>
 public sealed class RelicPage : IMainPage, IDisposable
@@ -36,8 +36,7 @@ public sealed class RelicPage : IMainPage, IDisposable
     private volatile string? _message;
     private volatile bool _ticking;
 
-    /// <summary>The filter: 0 shows every job, 1 only the open ones.</summary>
-    private int _filter;
+    /// <summary>The tab: 0 combat, 1 crafting and gathering.</summary>
     private int _tab;
 
     /// <summary>Creates the page.</summary>
@@ -144,10 +143,6 @@ public sealed class RelicPage : IMainPage, IDisposable
 
         ar.Tabs("##relicTabs", ref _tab, [T(LocKeys.RelicCombat), T(LocKeys.RelicCraft)]);
 
-        // The filter and the legend share one row, the toolbar's two groups: what is shown, then what the marks
-        // mean. A segmented control says "filter" where a switch read like a setting.
-        ar.SegmentedControl("##relicFilter", ref _filter, [T(LocKeys.RelicShowAll), T(LocKeys.RelicOnlyOpen)]);
-        ar.GroupGap();
         DrawLegend(ar);
 
         var kind = _tab == 0 ? "combat" : "craft";
@@ -223,8 +218,8 @@ public sealed class RelicPage : IMainPage, IDisposable
 
     /// <summary>
     /// A group's jobs: the open ones as rows, the finished ones folded under one line ("17 jobs done"), so a
-    /// group with many finished jobs does not push its two open ones out of view. "Only open" leaves the
-    /// folded line out as well.
+    /// group with many finished jobs does not push its two open ones out of view.
+    /// The fold is the filter: the operator dropped "all / only open" as one click too many (2.0 review).
     /// </summary>
     private void DrawSeries(ArFrame ar, RelicSeries series, MyRelicSeries? progress, long? characterId)
     {
@@ -239,7 +234,7 @@ public sealed class RelicPage : IMainPage, IDisposable
         DrawRows(ar, series, [.. rows.Where(r => !r.Done)], mostStages, characterId);
 
         var finished = rows.Where(r => r.Done).ToList();
-        if (finished.Count == 0 || _filter == 1)
+        if (finished.Count == 0)
         {
             return;
         }

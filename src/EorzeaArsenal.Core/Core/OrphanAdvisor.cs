@@ -137,7 +137,9 @@ public static class OrphanAdvisor
             Verdict = OrphanVerdict.Copy,
             OtherName = other,
             OtherUid = otherUid,
-            Recommended = Attached(row) ? null : ReviewAction.Delete,
+            // A team share blocks the delete, so the card offers the release in its place: that is the one to mark
+            // (2.0 review). A pin alone leaves the choice to the player.
+            Recommended = row.HasTeamShare ? ReviewAction.Release : Attached(row) ? null : ReviewAction.Delete,
         };
     }
 

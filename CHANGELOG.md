@@ -137,6 +137,13 @@ Built in `release/v2.0.0`: the whole interface on ArsenalUI, a redesign and noth
   neighbours, the invitation numbers and the absence hours side by side, the absence note as wide as a short
   sentence under the dates.
 
+- **Second in-game review, shell part**: the review page shows the job as its icon (sets are often named after
+  their job), a set put aside reads like an open one (callout, actions, then the gear), and a shared exact copy
+  marks "Nicht vom Plugin verwalten"; goals say "20.000 fehlen"; relics drop the "all / only open" filter, the
+  folded "Fertige Jobs" does it; sharing as settings rows with the description behind the "?"; the problem report
+  puts "Discord öffnen" under its sentence; developer lines go to a new debug level (log page filter, Dalamud
+  log only when verbose); goal hints and the bulk accept say "x von y".
+
 ### Fixed
 - Folding sections no longer show their id in the title ("##needs10") on BiS, advisor and team contents.
 - The own answer to a date or a poll was marked with a dot the font does not have and read "= Ja"; the

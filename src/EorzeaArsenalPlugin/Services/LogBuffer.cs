@@ -13,6 +13,9 @@ public enum LogLevel
 
     /// <summary>Error.</summary>
     Error,
+
+    /// <summary>Detail for finding faults; filtered under "Debug" on the log page.</summary>
+    Debug,
 }
 
 /// <summary>A single captured log entry.</summary>
@@ -46,6 +49,9 @@ public sealed class LogBuffer : ILog
 
     /// <inheritdoc />
     public void Error(string message) => Add(LogLevel.Error, message);
+
+    /// <inheritdoc />
+    public void Debug(string message) => Add(LogLevel.Debug, message);
 
     /// <summary>Returns a snapshot of the current entries, oldest first.</summary>
     /// <returns>The captured entries.</returns>
@@ -81,6 +87,7 @@ public sealed class LogBuffer : ILog
     {
         LogLevel.Error => "ERR ",
         LogLevel.Warning => "WARN",
+        LogLevel.Debug => "DBG ",
         _ => "INFO",
     };
 

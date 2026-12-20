@@ -533,7 +533,8 @@ public sealed class ReviewPage : IMainPage
     {
         if (JobId(job) is { } id)
         {
-            ar.JobBadge(id, showName: true);
+            // The icon alone: sets are often named after their job, and "Piktomant  Piktomant" read doubled (2.0 review).
+            ar.JobBadge(id);
             ImGui.SameLine();
         }
         else if (job is { Length: > 0 })
@@ -1348,10 +1349,14 @@ public sealed class ReviewPage : IMainPage
             return;
         }
 
-        // A row put aside: the same evidence behind "show the gear", and its verbs at the bottom.
-        DrawSimilar(ar, row, advice: null);
+        // A row put aside reads like an open one (2.0 review): the same callout for what it is, then its verbs,
+        // then the evidence. Nothing is marked: putting it aside was already the answer for now.
+        var judged = OrphanAdvisor.For(row, ComparisonFor(row));
+        DrawAdvice(ar, row, judged);
         ar.Gap();
         DrawVerbs(ar, row, recommended: null);
+        ar.Divider();
+        DrawSimilar(ar, row, judged);
     }
 
     /// <summary>

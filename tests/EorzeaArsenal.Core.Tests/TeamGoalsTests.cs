@@ -416,7 +416,7 @@ public sealed class TeamGoalsTests
         var mine = Mine();
 
         Assert.Equal(
-            [("Teamziel von Static A · Offen", GoalHintTone.Missing), ("37 / 99 Totem, fehlen 62", GoalHintTone.Missing)],
+            [("Teamziel von Static A · Offen", GoalHintTone.Missing), ("37 von 99 Totem, 62 fehlen", GoalHintTone.Missing)],
             GoalHints.For(mine, 52270, de).Select(l => (l.Text, l.Tone)));
 
         Assert.Contains(GoalHints.For(mine, 44505, de), l => l.Text == "Auch Teamziel von FC-Runde");

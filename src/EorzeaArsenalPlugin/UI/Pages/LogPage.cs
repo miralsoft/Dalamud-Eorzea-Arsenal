@@ -69,6 +69,7 @@ public sealed class LogPage : IMainPage
     {
         LogLevel.Error => UiLogLevel.Error,
         LogLevel.Warning => UiLogLevel.Warning,
+        LogLevel.Debug => UiLogLevel.Debug,
         _ => UiLogLevel.Info,
     };
 }

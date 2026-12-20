@@ -2226,12 +2226,6 @@ public static class LocKeys
     /// <summary>Relic view: the key may not tick (characters:write missing).</summary>
     public const string RelicScopeHint = "relic.scopehint";
 
-    /// <summary>Relic view: show only jobs not done yet.</summary>
-    public const string RelicOnlyOpen = "relic.onlyopen";
-
-    /// <summary>Relic view filter: show every job.</summary>
-    public const string RelicShowAll = "relic.showall";
-
     /// <summary>Relic legend: held.</summary>
     public const string RelicLegendHeld = "relic.legend.held";
 

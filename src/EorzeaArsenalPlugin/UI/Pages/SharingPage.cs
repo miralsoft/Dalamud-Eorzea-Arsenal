@@ -5,8 +5,8 @@ using EorzeaArsenal.Plugin.Configuration;
 namespace EorzeaArsenal.Plugin.UI.Pages;
 
 /// <summary>
-/// The sharing page: what the plugin may send, each kind with what it is for and its switch (the library's
-/// consent panel). It is the question of 1.3.0, asked once after connecting (the plugin requests the page),
+/// The sharing page: what the plugin may send, each kind as a settings row with what it is for behind the "?"
+/// and its switch. It is the question of 1.3.0, asked once after connecting (the plugin requests the page),
 /// and afterwards an entry of the rail where every switch can be changed again.
 /// </summary>
 /// <remarks>
@@ -106,7 +106,7 @@ public sealed class SharingPage : IMainPage
         if (!_firstAsk)
         {
             // A rail page: a switch applies the moment it is flipped.
-            if (ar.ConsentPanel("##sharing", [.. _items.Select(i => i.Item)]))
+            if (DrawRows(ar))
             {
                 Apply();
             }
@@ -117,7 +117,7 @@ public sealed class SharingPage : IMainPage
         ar.Display(T(LocKeys.ConsentHeading));
         ar.Paragraph(T(LocKeys.ConsentIntro));
         ar.Gap();
-        ar.ConsentPanel("##sharing", [.. _items.Select(i => i.Item)]);
+        DrawRows(ar);
         ar.Gap();
         if (ar.Button(T(LocKeys.ConsentApply)))
         {
@@ -125,6 +125,30 @@ public sealed class SharingPage : IMainPage
             _firstAsk = false;
             _finished = true;
         }
+    }
+
+    /// <summary>
+    /// One settings row per kind: the name, what it sends behind the "?" after it, the switch on the right, the same
+    /// rows as the settings page (2.0 review: long texts go behind the "?", on the first question too).
+    /// </summary>
+    /// <returns><see langword="true"/> on the frame a switch changed.</returns>
+    private bool DrawRows(ArFrame ar)
+    {
+        var changed = false;
+        foreach (var (key, item) in _items)
+        {
+            using (ar.SettingRow(item.Title, null, item.Description))
+            {
+                var on = item.Enabled;
+                if (ar.Switch($"##consent.{key}", ref on))
+                {
+                    item.Enabled = on;
+                    changed = true;
+                }
+            }
+        }
+
+        return changed;
     }
 
     /// <summary>Writes the switches into the config, marks the question as answered and saves.</summary>

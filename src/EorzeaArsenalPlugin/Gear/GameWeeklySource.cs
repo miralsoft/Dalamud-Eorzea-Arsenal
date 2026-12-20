@@ -1029,7 +1029,7 @@ public sealed class GameWeeklySource : IWeeklySource
                 {
                     ((AtkUnitBase*)addr)->IsVisible = false;
                     _hiddenRefreshSuppressed = true;
-                    _log.Info("weekopen2: RaidFinder window suppressed.");
+                    _log.Debug("weekopen2: RaidFinder window suppressed.");
                 }
             }
 
@@ -1037,7 +1037,7 @@ public sealed class GameWeeklySource : IWeeklySource
             if (IsSavageReadable)
             {
                 var (f1, f2, f3, f4) = ReadSavageFloors(); // live read — also fills the fresh cache
-                _log.Info($"Weekly refresh: Savage data arrived after {elapsed}ms (f1={f1} f2={f2} f3={f3} f4={f4}).");
+                _log.Debug($"Weekly refresh: Savage data arrived after {elapsed}ms (f1={f1} f2={f2} f3={f3} f4={f4}).");
                 agent->Hide();
                 _hiddenRefreshStartTicks = 0;
 
@@ -1199,7 +1199,7 @@ public sealed class GameWeeklySource : IWeeklySource
             _cfPrevIc = selected > 0 ? (uint)selected : 0u;
             _cfPrevIsRoulette = _cfPrevIc != 0 && _rouletteIds.Contains(_cfPrevIc);
             _cfPrevCfc = !_cfPrevIsRoulette && _cfPrevIc != 0 && _cfcByInstanceContent.TryGetValue(_cfPrevIc, out var prevCfc) ? prevCfc : 0u;
-            _log.Info($"Weekly refresh: ContentsFinder selection before = {_cfPrevIc} ({(_cfPrevIsRoulette ? "roulette" : $"duty, cfc {_cfPrevCfc}")}).");
+            _log.Debug($"Weekly refresh: ContentsFinder selection before = {_cfPrevIc} ({(_cfPrevIsRoulette ? "roulette" : $"duty, cfc {_cfPrevCfc}")}).");
 
             _freshNormal = null;
             _freshAlliance = null;
@@ -1355,7 +1355,7 @@ public sealed class GameWeeklySource : IWeeklySource
                 : $"now {agent->InterfaceSub.SelectedDutyId}, wanted {_cfPrevIc} ({(_cfPrevIsRoulette ? "roulette" : "duty")})";
         agent->Hide();
         _cfRefreshStartTicks = 0;
-        _log.Info($"Weekly refresh: ContentsFinder read (normal={_freshNormal} alliance={_freshAlliance}); selection restored: {restored}.");
+        _log.Debug($"Weekly refresh: ContentsFinder read (normal={_freshNormal} alliance={_freshAlliance}); selection restored: {restored}.");
         try
         {
             ContentsRefreshCompleted?.Invoke();

@@ -37,4 +37,13 @@ public sealed class CompositeLog : ILog
             target.Error(message);
         }
     }
+
+    /// <inheritdoc />
+    public void Debug(string message)
+    {
+        foreach (var target in _targets)
+        {
+            target.Debug(message);
+        }
+    }
 }

@@ -79,7 +79,7 @@ public static class GoalHints
 
             foreach (var cost in goal.Progress?.Cost ?? [])
             {
-                lines.Add(CostLine($"{N(cost.Have)} / {N(cost.Need)} {cost.Name}", cost.Missing, localizer, N));
+                lines.Add(CostLine($"{localizer.Get(LocKeys.BisCountOf, N(cost.Have), N(cost.Need))} {cost.Name}", cost.Missing, localizer, N));
             }
 
             // The item is a goal of a team too: the server shows it once, on the own goal.
@@ -101,7 +101,7 @@ public static class GoalHints
             {
                 foreach (var cost in participant.Progress?.Cost ?? [])
                 {
-                    lines.Add(CostLine($"{N(cost.Have)} / {N(cost.Need)} {cost.Name}", cost.Missing, localizer, N));
+                    lines.Add(CostLine($"{localizer.Get(LocKeys.BisCountOf, N(cost.Have), N(cost.Need))} {cost.Name}", cost.Missing, localizer, N));
                 }
             }
         }
@@ -153,7 +153,7 @@ public static class GoalHints
         {
             var goals = row.Goals.Count > 0 ? string.Join(", ", row.Goals) : string.Empty;
             lines.Add(new GoalHintLine(localizer.Get(LocKeys.GoalTooltipNeededFor, goals), GoalHintTone.Plain));
-            lines.Add(CostLine($"{n(row.Have)} / {n(row.Need)}", row.Missing, localizer, n));
+            lines.Add(CostLine(localizer.Get(LocKeys.BisCountOf, n(row.Have), n(row.Need)), row.Missing, localizer, n));
         }
 
         return lines;

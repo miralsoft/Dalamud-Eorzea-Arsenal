@@ -411,7 +411,9 @@ public sealed class GoalsPage : IMainPage, IDisposable
     {
         if (missing > 0)
         {
-            ar.Value(T(LocKeys.GoalMissing, Number(missing)), ar.Style.Wait.Text);
+            // Body text, number first ("20.000 fehlen"): the whole line in the figure face read like a code (2.0 review);
+            // numbers alone in the figure face wait for ArsenalUI 1.3 (item 19).
+            ar.RowText(T(LocKeys.GoalMissing, Number(missing)), ar.Style.Wait.Text);
         }
     }
 
