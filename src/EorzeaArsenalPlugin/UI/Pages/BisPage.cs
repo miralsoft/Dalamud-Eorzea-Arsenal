@@ -1039,7 +1039,7 @@ public sealed class BisPage : IMainPage
             _sourcing.DrawMapMenuItem(ar, info?.Routes);
         }
 
-        _goalActions.DrawMenuItems(itemId);
+        _goalActions.DrawMenuItems(ar, itemId);
         ar.EndMenu();
     }
 

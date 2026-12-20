@@ -1,3 +1,4 @@
+using ArsenalUI;
 using Dalamud.Bindings.ImGui;
 using Dalamud.Plugin.Services;
 using EorzeaArsenal.Abstractions;
@@ -176,9 +177,10 @@ public sealed class GoalItemActions : IDisposable
     /// Draws the entries for an item inside a right-click popup that is already open, after a separator when
     /// the popup holds other entries above. Draws nothing where nothing applies.
     /// </summary>
+    /// <param name="ar">The frame of the menu.</param>
     /// <param name="itemId">The item.</param>
     /// <param name="separatorFirst">Whether to draw a separator before the entries.</param>
-    public void DrawMenuItems(long itemId, bool separatorFirst = true)
+    public void DrawMenuItems(ArFrame ar, long itemId, bool separatorFirst = true)
     {
         try
         {
@@ -190,27 +192,28 @@ public sealed class GoalItemActions : IDisposable
 
             if (separatorFirst)
             {
-                ImGui.Separator();
+                ar.MenuSeparator();
             }
 
+            // The library's rows and submenu, so the teams open in the themed frame like the rest of the menu.
             foreach (var entry in entries)
             {
                 if (entry.Children is { } children)
                 {
-                    if (ImGui.BeginMenu(entry.Label))
+                    if (ar.BeginSubmenu(entry.Label))
                     {
                         foreach (var child in children)
                         {
-                            if (ImGui.MenuItem(child.Label))
+                            if (ar.MenuItem(child.Label))
                             {
                                 child.Run?.Invoke();
                             }
                         }
 
-                        ImGui.EndMenu();
+                        ar.EndMenu();
                     }
                 }
-                else if (ImGui.MenuItem(entry.Label))
+                else if (ar.MenuItem(entry.Label))
                 {
                     entry.Run?.Invoke();
                 }
@@ -227,22 +230,23 @@ public sealed class GoalItemActions : IDisposable
     /// entries. Call right after drawing the item. The entries are worked out on the click, not every frame,
     /// and nothing opens where none applies.
     /// </summary>
+    /// <param name="ar">The frame of the page.</param>
     /// <param name="itemId">The item.</param>
     /// <param name="popupId">The popup's id, unique among the items drawn in the window this frame.</param>
-    public void DrawContextPopup(long itemId, string popupId)
+    public void DrawContextPopup(ArFrame ar, long itemId, string popupId)
     {
         if (ImGui.IsItemClicked(ImGuiMouseButton.Right) && HasEntries(itemId))
         {
             ImGui.OpenPopup(popupId);
         }
 
-        if (!ImGui.BeginPopup(popupId))
+        if (!ar.BeginMenu(popupId))
         {
             return;
         }
 
-        DrawMenuItems(itemId, separatorFirst: false);
-        ImGui.EndPopup();
+        DrawMenuItems(ar, itemId, separatorFirst: false);
+        ar.EndMenu();
     }
 
     /// <summary>Whether a right-click on the item would offer anything. Framework thread only.</summary>

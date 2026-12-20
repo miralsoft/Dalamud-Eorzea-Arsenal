@@ -397,7 +397,7 @@ public sealed class GoalsPage : IMainPage, IDisposable
     private void DrawCost(ArFrame ar, GoalCost cost)
     {
         ar.Ingredient(Icon(cost.Id), Name(cost.Name, cost.Id), Clamp(cost.Have), Clamp(cost.Need));
-        _goalActions.DrawContextPopup(cost.Id, string.Create(CultureInfo.InvariantCulture, $"##goalcost{cost.Id}"));
+        _goalActions.DrawContextPopup(ar, cost.Id, string.Create(CultureInfo.InvariantCulture, $"##goalcost{cost.Id}"));
 
         DrawMissing(ar, cost.Missing);
     }
@@ -431,7 +431,7 @@ public sealed class GoalsPage : IMainPage, IDisposable
                 // Ingredient right-aligns its count on the item width, which inside a card is the card's.
                 ImGui.PushItemWidth(ImGui.GetContentRegionAvail().X);
                 ar.Ingredient(Icon(row.Id), Name(row.Name, row.Id), Clamp(row.Have), Clamp(row.Need));
-                _goalActions.DrawContextPopup(row.Id, "##planitem");
+                _goalActions.DrawContextPopup(ar, row.Id, "##planitem");
                 DrawMissing(ar, row.Missing);
 
                 if (row.Goals.Count > 0)
@@ -575,7 +575,7 @@ public sealed class GoalsPage : IMainPage, IDisposable
         }
 
         // A right-click offers the goal entries, as the game's context menu does.
-        _goalActions.DrawContextPopup(itemId, string.Create(CultureInfo.InvariantCulture, $"##goalitem{itemId}"));
+        _goalActions.DrawContextPopup(ar, itemId, string.Create(CultureInfo.InvariantCulture, $"##goalitem{itemId}"));
     }
 
     /// <summary>

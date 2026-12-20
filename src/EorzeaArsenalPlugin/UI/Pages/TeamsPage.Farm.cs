@@ -591,7 +591,7 @@ public sealed partial class TeamsPage
             if (ar.BeginMenu("##farmctx"))
             {
                 _sourcing.DrawMapMenuItem(ar, piece.Routes);
-                _goalActions.DrawMenuItems(piece.Item.Id, separatorFirst: mapTarget);
+                _goalActions.DrawMenuItems(ar, piece.Item.Id, separatorFirst: mapTarget);
                 ar.EndMenu();
             }
 

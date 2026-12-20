@@ -740,7 +740,7 @@ public sealed class AdvisorPage : IMainPage
                 ar,
                 owned >= material.Count ? GearMark.Done : GearMark.Short,
                 $"{_gearSource.GetItemName((int)material.Id)} · {GearCounts.Of(_localizer, owned, material.Count)}");
-            _goalActions.DrawContextPopup(material.Id, $"##stepmat{step.Slot}_{material.Id}");
+            _goalActions.DrawContextPopup(ar, material.Id, $"##stepmat{step.Slot}_{material.Id}");
         }
 
         ImGui.Unindent(ar.Px(16f));
@@ -1269,7 +1269,7 @@ public sealed class AdvisorPage : IMainPage
             _sourcing.DrawMapMenuItem(ar, info?.Routes);
         }
 
-        _goalActions.DrawMenuItems(itemId);
+        _goalActions.DrawMenuItems(ar, itemId);
         ar.EndMenu();
     }
 

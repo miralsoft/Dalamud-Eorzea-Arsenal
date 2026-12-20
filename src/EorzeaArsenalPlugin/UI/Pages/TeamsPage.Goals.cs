@@ -423,7 +423,7 @@ public sealed partial class TeamsPage
                 ImGui.BeginGroup();
                 var name = GoalItemName(entry.Item?.Name, itemId);
                 ImGui.TextUnformatted(name);
-                _goalActions.DrawContextPopup(itemId, "##shareditem");
+                _goalActions.DrawContextPopup(ar, itemId, "##shareditem");
                 DrawSetFromShared(ar, team, entry, name, language);
                 if (entry.Way is { Cost.Count: > 0 } way)
                 {
@@ -615,7 +615,7 @@ public sealed partial class TeamsPage
             OpenApp($"/item/{itemId.ToString(CultureInfo.InvariantCulture)}");
         }
 
-        _goalActions.DrawContextPopup(itemId, "##teamgoalitem");
+        _goalActions.DrawContextPopup(ar, itemId, "##teamgoalitem");
     }
 
     private void DrawGoalIcon(ArFrame ar, long itemId)
