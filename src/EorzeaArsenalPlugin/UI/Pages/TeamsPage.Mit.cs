@@ -213,8 +213,29 @@ public sealed partial class TeamsPage
             cache.Mechanics,
             cache.Lanes,
             cache.Duration,
-            new MitTimelineOptions { Vertical = _config.TeamsMitVertical, Phases = cache.Phases, PhaseTimes = cache.Phases is not null });
+            new MitTimelineOptions
+            {
+                Vertical = _config.TeamsMitVertical,
+                Phases = cache.Phases,
+                PhaseTimes = cache.Phases is not null,
+                Height = VerticalTimelineHeight(ar),
+            });
     }
+
+    /// <summary>
+    /// The vertical timeline's scrolling area down to the window's bottom (2.0 review): what is left below the
+    /// cursor, less the library's fixed row of job names above it and the gap the tabs end with; never below the
+    /// library's own 420, so a small window scrolls as before. In unscaled pixels, as the option takes it.
+    /// </summary>
+    private static float VerticalTimelineHeight(ArFrame ar)
+    {
+        var header = ImGui.GetTextLineHeight() + ar.Px(ar.Style.SpaceUnit * 3f);
+        var below = ar.Px(ar.Style.Gap) + ImGui.GetStyle().ItemSpacing.Y;
+        var left = (ImGui.GetContentRegionAvail().Y - header - below) / ar.Px(1f);
+        return Math.Max(MitMinHeight, left);
+    }
+
+    private const float MitMinHeight = 420f;
 
     /// <summary>
     /// The timeline of the visible phases: their mechanics (filtered by kind), one lane per job with its planned

@@ -190,6 +190,9 @@ Built in `release/v2.0.0`: the whole interface on ArsenalUI, a redesign and noth
 - **Overview to-do, teams**: the entry opens the first team where something waits and in it the tab where it
   waits: events first, then polls, then join requests on the line-up.
 
+- **Mitigation plan**: the vertical timeline reaches down to the bottom of the window instead of ending
+  halfway.
+
 ### Fixed
 - Folding sections no longer show their id in the title ("##needs10") on BiS, advisor and team contents.
 - The own answer to a date or a poll was marked with a dot the font does not have and read "= Ja"; the

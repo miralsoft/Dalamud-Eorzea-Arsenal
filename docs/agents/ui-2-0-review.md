@@ -1381,4 +1381,9 @@ Known from the operator: the account panel changes in ArsenalUI 1.3; What's new 
 - Mit-Plan (vertical): the timeline's scroll area is ArsenalUI's fixed default height (420), so it ends halfway
   down a tall window. Wanted: take the space down to the window's bottom. `MitTimelineOptions.Height` exists, the
   plugin can pass the remaining height (never below today's 420); the timeline is the last thing on the tab.
-  Waiting for the operator's go.
+  Go given, done (`VerticalTimelineHeight`). It subtracts the library's job-name row by its formula; a fill
+  option in ArsenalUI (height 0 = down to the bottom) would let that go: for the ArsenalUI list.
+- Mit-Plan action tooltip (1.3.0-preview.1): a large empty area above the text, the text at the bottom of a
+  tall frame. The tooltip is ArsenalUI's (the plugin only hands the string): for the ArsenalUI list.
+- Mit-Plan action tooltip: "Dauer:  Sekunden" without the number. Plugin side: the game's action description
+  has value macros that `ExtractText()` drops; evaluate it with Dalamud's SeString evaluator. Not built yet.
