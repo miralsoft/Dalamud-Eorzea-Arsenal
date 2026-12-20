@@ -1323,3 +1323,10 @@ Known from the operator: the account panel changes in ArsenalUI 1.3; What's new 
 - Local prerelease feed prepared: `../local-feed` and an untracked `nuget.config` (in `.git/info/exclude`);
   the pin moves to `[1.3.0-preview.N]` once the ArsenalUI session packs one. Before the 2.0 release: back to
   `[1.3.0]` from nuget.org and delete `nuget.config`.
+
+## Round 3, later note (operator, 2026-12-20)
+
+- Overview "Zu tun" > Teams: opens only the Teams page. Wanted: open the team where something waits and the tab
+  where it waits. Data is there (`WaitingCounter.For(teamId)`: `Termine`, `Zeiten`, `Members`). Proposal: first
+  team in the selector's order with something waiting; tab order Termine, then Zeiten, then Aufstellung (join
+  requests are only counted there, answered on the website). Waiting for the operator's go.
