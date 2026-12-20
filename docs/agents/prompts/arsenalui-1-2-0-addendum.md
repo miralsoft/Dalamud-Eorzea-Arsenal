@@ -24,3 +24,12 @@ Points found while reworking the plugin after `arsenalui-1-2-0.md` was handed ov
    steps, gear grid tiles, the "becomes" arrow between two icons); `ListItem` does it, nothing else does.
 8. **`KeyValue` values in the figure face**, like list values and table numbers.
 9. **Picker list text size**: the picker's popup ignores a page's own text scale (`FontScope`).
+
+## Found while adopting 1.2.0 (review, goals, relics)
+
+10. **`GearCompare`**: rows highlight and show the hand although a click does nothing (make rows
+    non-interactive unless a click handler is given); a shortened item name has no full-name hover; the
+    off-hand row is drawn even for jobs without an off hand (show "empty / empty" only when asked).
+11. **`JobBadge` and `StageTrack` on the row centre line** (A1 covers the other inline controls).
+12. **Legend and stage track agree**: the legend draws held/missing as diamonds, the stage track as circles.
+13. **`HelpMarker` after a control** should sit on the row's centre line, not at its top.
