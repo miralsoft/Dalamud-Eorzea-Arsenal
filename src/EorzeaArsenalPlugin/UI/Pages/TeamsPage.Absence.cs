@@ -84,15 +84,17 @@ public sealed partial class TeamsPage
     /// </summary>
     private void DrawAbsenceTable(ArFrame ar, long teamId, List<Absence> absences)
     {
+        // The dates, hours, level, teams and the two buttons as wide as they are drawn; the note takes the room
+        // left. By weight the button columns took room the dates and "Dieses Team" then lacked (2.0 review, round 4).
         TableColumn[] columns =
         [
-            new(T(LocKeys.TeamsAbsenceColDates), 1.5f) { Sortable = false },
-            new(T(LocKeys.TeamsAbsenceColHours), 1f) { Sortable = false },
-            new(T(LocKeys.TeamsAbsenceColLevel), 0.8f) { Sortable = false },
-            new(T(LocKeys.TeamsAbsenceColFor), 0.9f) { Sortable = false },
-            new(T(LocKeys.TeamsAbsenceNote), 1.4f) { Sortable = false },
-            new(string.Empty, 1.0f) { Sortable = false },
-            new(string.Empty, 0.9f) { Sortable = false },
+            new(T(LocKeys.TeamsAbsenceColDates)) { Sortable = false, Fit = true },
+            new(T(LocKeys.TeamsAbsenceColHours)) { Sortable = false, Fit = true },
+            new(T(LocKeys.TeamsAbsenceColLevel)) { Sortable = false, Fit = true },
+            new(T(LocKeys.TeamsAbsenceColFor)) { Sortable = false, Fit = true },
+            new(T(LocKeys.TeamsAbsenceNote)) { Sortable = false },
+            new(string.Empty) { Sortable = false, Fit = true },
+            new(string.Empty) { Sortable = false, Fit = true },
         ];
 
         Absence? edit = null;

@@ -546,7 +546,8 @@ public sealed partial class TeamsPage
     /// <remarks>
     /// Columns by position rather than <c>ar.Table</c>: the steps cell has its hover and a right-click menu on
     /// it, which a library row (itself a clickable item) would swallow. The columns are as wide as their longest
-    /// text and a section step apart.
+    /// text and a section step apart; the steps take the room left and wrap in it, so the page never scrolls
+    /// sideways (2.0 review, round 4).
     /// </remarks>
     private void DrawFarmMissing(ArFrame ar, List<FarmPiece> missing, bool isSelf)
     {
@@ -600,7 +601,10 @@ public sealed partial class TeamsPage
         }
     }
 
-    /// <summary>The "how to get it" cell: the steps in one line, every way in the library's sourcing steps on hover.</summary>
+    /// <summary>
+    /// The "how to get it" cell: the steps, wrapped within the room left on the line, every way in the library's
+    /// sourcing steps on hover. One group, so the hover and the right-click cover every line of it.
+    /// </summary>
     /// <returns>Whether the cell was right-clicked, read before the hover opens a tooltip window.</returns>
     private bool DrawFarmHow(ArFrame ar, FarmPiece piece, bool isSelf)
     {

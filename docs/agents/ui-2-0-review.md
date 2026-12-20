@@ -1539,3 +1539,23 @@ plain symbols (no state).
 - BiS window at the game tooltip: fine for the operator. Lead: "ausgerüstet: ... · iLvl" / "780" breaks
   between "iLvl" and its number. ArsenalUI's wrapping could honour a no-break space (U+00A0), the plugin then
   writes "iLvl 780" with one.
+
+## Done in feat/2-0-round4-teams (on ArsenalUI 1.3.0-preview.3)
+
+- Abwesenheit "Deine Abwesenheiten": Zeitraum, Uhrzeit, Status, Gilt für and both button columns are `Fit`; the
+  note is the only column by weight and takes the room left. The buttons overflowing on a narrow window stay
+  ArsenalUI item 50.
+- Farm by member: `SourcingView.DrawCompact` lays its parts out within the room left on the line (the content
+  region's right edge, `PushTextWrapPos(0)`): a part that does not fit beside the one before starts a new line
+  at the steps' left edge, an arrow stays with the step after it, a part wider than the whole room wraps inside
+  it, "Jetzt machbar" on a line of its own drops its "·". Still one group, so hover and right-click cover every
+  line.
+- Aufstellung job icons: the cell already uses `table.CellContent()`; nothing changed in the plugin. Cause in
+  ArsenalUI (`Practical.cs`): `TableContent` keys the height it centres by on `ImGui.PushID(++tableCellIds)`,
+  and `tableCellIds` is never reset (not in `ArFrame.Open`, nowhere). The key is new every frame, the lookup in
+  `cellContentHeights` never hits, the content always takes the default height (row height minus 4 px) and so
+  sits 2 px under the cell's top. Side effects of the same counter: `cellContentHeights` gains one entry per
+  content cell per frame and never shrinks, and every ID inside a content cell (and of `CellIcon`,
+  `CellButton`, `CellCheckbox`, `CellStar`) changes every frame, which ImGui's click-on-release needs to stay
+  stable. ArsenalUI: reset `tableCellIds` per table or per frame (or key by table, row and column). Also seen:
+  `Table` pushes `ImGui.PushID(id)` and neither it nor `EndTable` pops it.
