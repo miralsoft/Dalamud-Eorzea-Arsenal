@@ -1623,3 +1623,6 @@ The page and block height diagnostics are removed (scroll jump confirmed gone).
 - Search with no match: the empty state stands off to the right and is cut. ArsenalUI item 64.
 - Narrow settings: the switch covers a name's "?". ArsenalUI item 65.
 - The error page can be tried from the developer window ("Test error page": the page shown throws once).
+- Error page "Problem melden" (operator): the report should carry the full technical details. Done: type, message,
+  stack and inner errors (`ErrorReportText`, Core, tested), file paths cut to the file name so no Windows user name
+  leaves the machine, at most 2000 characters, two empty lines above for the player's words.

@@ -2,6 +2,7 @@ using System.Numerics;
 using ArsenalUI;
 using Dalamud.Bindings.ImGui;
 using EorzeaArsenal.Abstractions;
+using EorzeaArsenal.Core;
 using EorzeaArsenal.Localization;
 using EorzeaArsenal.Model;
 using EorzeaArsenal.Plugin.Configuration;
@@ -87,8 +88,9 @@ public sealed class ReportWindow : ArsenalWindow
     private string? _where;
 
     /// <summary>
-    /// Opens the window for a page that failed to draw (ArsenalUI's error page): a bug report, the subject and the first
-    /// line naming what went wrong, for the player to add what they did. Nothing is sent until they send it.
+    /// Opens the window for a page that failed to draw (ArsenalUI's error page): a bug report with the subject and the
+    /// technical details filled in (paths cut to file names, see <see cref="ErrorReportText"/>), empty lines above them
+    /// for what the player did. Nothing is sent until they send it.
     /// </summary>
     /// <param name="where">The page that failed.</param>
     /// <param name="error">What it threw.</param>
@@ -104,7 +106,8 @@ public sealed class ReportWindow : ArsenalWindow
 
         if (_message.Length == 0)
         {
-            _message = $"{error.GetType().Name}: {error.Message}\n\n";
+            // The full technical details (paths cut to file names), and room under them for what the player did.
+            _message = $"\n\n{ErrorReportText.For(error)}";
         }
     }
 
