@@ -85,11 +85,24 @@ icon's top when it is taller than the icon.
 
 ## Added after preview 2
 
-## 44 Legend: a symbol for the half diamond
+## 44 Legend entries from the states themselves, and any symbol
 
-`BadgeState.Partly` draws a half-filled diamond (left half in the wait colour, right half empty), in state
-lines and gear marks. `LegendSymbol` has no such symbol, so a legend cannot explain it; the operator did not know
-what it meant on Gear vs BiS ("the piece is right, its materia or high quality are not"). Expected:
-`LegendSymbol.Partly`, drawn exactly as the state's mark, as `Owned` and `Best` were added in 1.3. Please check
-that every `BadgeState` has its legend symbol. Pack as `1.3.0-preview.3`; the plugin then adds a legend to Gear
-vs BiS (on BiS, partly, wrong or empty).
+`BadgeState.Partly` draws a half-filled diamond (left half in the wait colour, right half empty) in state lines
+and gear marks, but `LegendSymbol` has no such symbol, so no legend can explain it; the operator did not know
+what it meant on Gear vs BiS. The cause is general: the legend keeps its own list of symbols apart from the
+states the components draw, so every new state needs a new legend symbol, and it is easily forgotten (as here).
+Adding more fixed symbols would only move the problem. Expected, decided with the operator:
+
+1. **A legend entry from a state.** An entry takes a `BadgeState` (and the other states the library draws with
+   their own marks, such as a stage of `StageTrack`) and draws exactly that state's mark and colour, from the same
+   code the component uses. Every state, present and future, then has its legend symbol, and the line and the
+   legend can never differ. This is the main part.
+2. **An entry with any symbol** for what is not a state: a FontAwesome icon, a game icon by id, and as the last
+   resort a drawing callback of the plugin (draw list, the symbol's box, the colour). A plugin can then put any
+   symbol into a legend without a change in ArsenalUI. Document that states are explained with 1, never redrawn
+   with 2, so they cannot drift apart.
+3. **The existing `LegendSymbol` values stay**, so nothing breaks. Where one of them duplicates a state's mark,
+   it may draw through the state's code.
+
+Pack as `1.3.0-preview.3`. The plugin then adds a legend at the top of Gear vs BiS from the states (on BiS,
+partly, wrong or empty) and moves its other legends that explain states to entries from states.

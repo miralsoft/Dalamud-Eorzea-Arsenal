@@ -1418,4 +1418,4 @@ the BiS slot rows, the Kaufberater's "Jetzt am besten" and its steps.
 - Mit-Plan vertical: a second (page) scrollbar by a few pixels. The plugin's gap after the tab made the page
   taller than the window; no gap after the vertical timeline. Done.
 - Gear vs BiS: a legend at the top for the marks (the half diamond was not understood). Needs
-  `LegendSymbol.Partly` from ArsenalUI (item 44); the legend follows with preview 3.
+  legend entries from states from ArsenalUI (item 44, widened with the operator); the legend follows with preview 3.
