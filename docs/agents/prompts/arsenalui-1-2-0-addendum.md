@@ -12,3 +12,15 @@ Points found while reworking the plugin after `arsenalui-1-2-0.md` was handed ov
    change the selection (the plugin's "Problem melden" entry opens a window).
 3. **`AccountConnect` disconnect.** Its "Trennen" is a bare text link for a far-reaching action: a real
    button with a confirmation.
+
+## Found while adopting 1.2.0 (gear pages)
+
+4. **`FlowBlock` sized by its content.** Today a block takes a fixed width; the plugin guesses widths for the
+   German texts, so English wraps early. Let a block measure its content (last frame, like `AlignEnd`).
+5. **An "owned" state** in `StateLine`, `Legend` and the gear marks (a box): "you own it, not equipped" is a
+   distinct state on BiS pages; today it is shown as a filled square.
+6. **A dash/neutral "already best possible" state** for `StateLine` and `Legend`.
+7. **Centring beside a taller game icon** for state lines, plain text and grid cells (slot rows, sourcing
+   steps, gear grid tiles, the "becomes" arrow between two icons); `ListItem` does it, nothing else does.
+8. **`KeyValue` values in the figure face**, like list values and table numbers.
+9. **Picker list text size**: the picker's popup ignores a page's own text scale (`FontScope`).
