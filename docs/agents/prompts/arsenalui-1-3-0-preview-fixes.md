@@ -275,3 +275,12 @@ At the plugin's minimum window width (980) the pages that fill the width (Teams:
 sideways scrollbar that moves only a few pixels. Probably the content width does not leave room for the vertical
 scrollbar on the right (content drawn to the full width, then the vertical scrollbar takes its width). Expected: no
 sideways scrollbar when the content fits beside the vertical scrollbar.
+
+## 62 A link that wraps
+
+`Link` draws its label on one line. The plugin's relic rows show "Nächste Stufe:" and the pieces as one link to the
+website; a paladin's two pieces ("Phantomschwert Penumbrae + Phantom-Drachenschild Penumbrae") run past the
+window's right edge and the whole page scrolls sideways. Expected, as the operator asked: a link wraps within the
+room left on its line like the library's other text (item 37: at spaces and after hyphens, never at a no-break
+space), the following lines starting under the first letter of the label (not under the icon), one hover and one
+click area over all its lines, the external-link icon once before the first line.

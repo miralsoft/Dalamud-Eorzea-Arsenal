@@ -1603,3 +1603,5 @@ until the scroll jump is checked in game.
 - A sideways scrollbar of a few pixels at the minimum width. ArsenalUI item 61 (or plugin: to check).
 - Relikte: "Nächste Stufe" under the stages on most rows of Phantomwaffen looks uneven (some beside, some under).
   To discuss.
+- Relikte: a paladin's "Nächste Stufe" (two pieces) runs past the right edge and the page scrolls sideways.
+  Operator: wrap it, the next line under the first piece's text. `Link` cannot wrap: ArsenalUI item 62.
