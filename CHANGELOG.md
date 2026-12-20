@@ -164,6 +164,10 @@ Built in `release/v2.0.0`: the whole interface on ArsenalUI, a redesign and noth
   without key scopes or technical terms ("Deiner Verbindung fehlt ein Recht. Verbinde dich in den Einstellungen
   neu." instead of "Deinem Schlüssel fehlt die Berechtigung gear:write").
 
+- **Third look, teams**: the absence hint on a date is one short sentence; the drops on the contents tab stand
+  in a table, one column per drop, so the icons line up; farm by boss is a table per fight, one row per piece
+  with everybody who needs it beside it, for loot decisions at a glance.
+
 ### Fixed
 - Folding sections no longer show their id in the title ("##needs10") on BiS, advisor and team contents.
 - The own answer to a date or a poll was marked with a dot the font does not have and read "= Ja"; the

@@ -1296,3 +1296,30 @@ Known from the operator: the account panel changes in ArsenalUI 1.3; What's new 
   count column: that bypassed ArsenalUI (owner rule: no workarounds). The column shows "2/4" until ArsenalUI
   1.3.0 formats it (prompt item 33). The take-back button after the poll's segmented control stays for now;
   prompt item 34 asks ArsenalUI for a clearable segmented control.
+
+# Review round 3 (2026-12-21, Teams and Review after the round-2 work)
+
+- Termine: much better, nothing shifts any more. The absence tooltip ("Hier gilt deine Abwesenheit, deshalb
+  steht dein Status auf Nein. Unter Zeiten kannst du sie löschen.") explains too much: short, for example
+  "Du hast hier eine Abwesenheit eingetragen." The "?" height is ArsenalUI item 13.
+- Mit-Plan: the mechanic names are English while the plugin is German. Agent (checked): the plan's mechanic
+  rows carry one `label`, as typed on the website; only the cooldowns have `name_de`. So the plugin cannot pick
+  a German name; a server point (a German label per mechanic, or a localized label), prompt for the website.
+- Inhalte: looks untidy; the drop icons should stand in columns (a table), so "Hals" sits under "Reittier" one
+  row up, whatever the length of "Ohrringe". Agent: the plugin can do this itself with ArsenalUI's table or
+  fixed columns per drop slot (the widest label per column); no ArsenalUI change needed.
+- Farm by boss: show at a glance who needs which piece: per dropped slot the members who need it (for loot
+  decisions in the fight). If a component is missing, ask for it in ArsenalUI 1.3.0. Agent: a table "slot icon +
+  name | members (job icon + name)" does it with the existing table; no new component needed.
+- Farm by member: much better, little left (operator, agent agrees).
+- Review: the text after the job badge is not on its centre line; expected from ArsenalUI 1.3.0 (item 11).
+
+## Done in feat/2-0-round3-teams (lead)
+
+- Absence hint: "Du hast hier eine Abwesenheit eingetragen." (EN "You have entered an absence for this date.")
+- Inhalte: bosses as an ArsenalUI table, boss column plus one column per drop (icons in columns).
+- Farm by boss: per fight a table "Teil | Braucht es", one row per slot in character-sheet order, the members
+  with job icon and name (full "name · job" on hover).
+- Local prerelease feed prepared: `../local-feed` and an untracked `nuget.config` (in `.git/info/exclude`);
+  the pin moves to `[1.3.0-preview.N]` once the ArsenalUI session packs one. Before the 2.0 release: back to
+  `[1.3.0]` from nuget.org and delete `nuget.config`.

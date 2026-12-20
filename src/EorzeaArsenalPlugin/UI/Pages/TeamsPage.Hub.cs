@@ -69,10 +69,10 @@ public sealed partial class TeamsPage
     }
 
     /// <summary>
-    /// Each boss on a line with its drops after it, every drop with an icon: an upgrade material with its item's
-    /// icon where the server names the item, any other drop with the game's own generic icon of its kind (the
-    /// slot's category, the orchestrion roll's, the mount guide's; 2.0 review, round 2). In the order of the
-    /// floors, without "[1]" before every name.
+    /// The bosses as a table, one row per boss and one column per drop, so the drops stand in columns whatever the
+    /// length of a name before them (2.0 review, round 3). Every drop with an icon: an upgrade material with its
+    /// item's icon where the server names the item, any other drop with the game's own generic icon of its kind
+    /// (the slot's category, the orchestrion roll's, the mount guide's). In the order of the floors.
     /// </summary>
     private void DrawBosses(ArFrame ar, List<BossEntry>? bosses)
     {
@@ -81,38 +81,47 @@ public sealed partial class TeamsPage
             return;
         }
 
-        ar.Caption(T(LocKeys.TeamsBosses));
         var german = _localizer.Language == Localizer.German;
-        // The drops start in one column after the longest name, a section step apart, as the drops between them.
-        var nameWidth = bosses.Max(b => ImGui.CalcTextSize(b.Name ?? string.Empty).X) + ar.Px(ar.Style.SpaceSection);
-        var left = ImGui.GetCursorPosX();
-        foreach (var boss in bosses.OrderBy(b => b.Floor ?? int.MaxValue))
+        var dropColumns = Math.Clamp(bosses.Max(b => b.Drops?.Count ?? 0), 1, 15);
+        var columns = new List<TableColumn> { new(T(LocKeys.TeamsBosses), 1.4f) { Sortable = false } };
+        for (var i = 0; i < dropColumns; i++)
         {
-            ImGui.TextUnformatted(boss.Name ?? string.Empty);
-            var first = true;
-            foreach (var drop in boss.Drops ?? [])
-            {
-                if (first)
-                {
-                    ImGui.SameLine(left + nameWidth);
-                    first = false;
-                }
-                else
-                {
-                    ar.GroupGap();
-                }
+            columns.Add(new TableColumn(string.Empty, 1f) { Sortable = false });
+        }
 
-                var text = drop.Text(german);
-                var icon = drop.ItemId is { } itemId && ItemIcon(itemId) is > 0 and var itemIcon
-                    ? itemIcon
-                    : SheetIcon(DropIconRules.ForDrop(drop.Kind, drop.Value));
-                if (icon > 0)
+        var sort = -1;
+        var ascending = true;
+        using (var table = ar.Table("##bosses", columns, ref sort, ref ascending))
+        {
+            foreach (var boss in bosses.OrderBy(b => b.Floor ?? int.MaxValue))
+            {
+                table.Row();
+                table.Cell(boss.Name ?? string.Empty);
+                var drops = boss.Drops ?? [];
+                for (var i = 0; i < dropColumns; i++)
                 {
-                    ar.IconLabel(text, gameIcon: icon, color: ar.Style.TextSecondary);
-                }
-                else
-                {
-                    ImGui.TextColored(ImGui.ColorConvertU32ToFloat4(ar.Style.TextSecondary), text);
+                    if (i >= drops.Count)
+                    {
+                        table.Cell(string.Empty);
+                        continue;
+                    }
+
+                    var drop = drops[i];
+                    var text = drop.Text(german);
+                    var icon = drop.ItemId is { } itemId && ItemIcon(itemId) is > 0 and var itemIcon
+                        ? itemIcon
+                        : SheetIcon(DropIconRules.ForDrop(drop.Kind, drop.Value));
+                    using (table.CellContent())
+                    {
+                        if (icon > 0)
+                        {
+                            ar.IconLabel(text, gameIcon: icon, color: ar.Style.TextSecondary);
+                        }
+                        else
+                        {
+                            ImGui.TextColored(ImGui.ColorConvertU32ToFloat4(ar.Style.TextSecondary), text);
+                        }
+                    }
                 }
             }
         }

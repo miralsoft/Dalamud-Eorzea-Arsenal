@@ -19,11 +19,10 @@ public sealed partial class TeamsPage
     private const float FarmTooltipWidth = 420f;
 
     // In unscaled pixels: the BiS bar of a set (as on Gear vs BiS), a job's icon beside it, a piece's icon on its
-    // line and a slot's icon under a fight.
+    // line.
     private const float FarmBarWidth = 280f;
     private const float FarmJobIconSize = 24f;
     private const float FarmItemIconSize = 20f;
-    private const float FarmSlotIconSize = 28f;
 
     // 0 = by member, 1 = by boss. Not remembered: the member view is where the tab starts.
     private int _farmView;
@@ -267,47 +266,74 @@ public sealed partial class TeamsPage
             return;
         }
 
-        // The fight as a heading, under it the icons of the slots somebody needs from it (the slot's own category
-        // icon, its name on hover), then who needs what, each with the job's icon (2.0 review, round 2).
+        // The fight as a heading, under it a table: one row per piece somebody needs from it (the slot's own icon and
+        // name), beside it everybody who needs that piece with the job's icon, so a loot decision in the fight is
+        // one look (2.0 review, round 3).
         foreach (var (fight, needs) in byFight)
         {
             ImGui.PushID(fight);
             ar.Heading(fight);
-            // One icon per kind of piece: both rings share one, their names together on its hover.
-            var first = true;
-            var kinds = needs
-                .Select(n => n.Slot)
-                .Distinct(StringComparer.Ordinal)
-                .GroupBy(SlotIcon)
-                .Where(g => g.Key > 0);
-            foreach (var kind in kinds)
+            TableColumn[] columns =
+            [
+                new(T(LocKeys.TeamsFarmColPiece), 1f) { Sortable = false },
+                new(T(LocKeys.TeamsFarmColNeededBy), 3f) { Sortable = false },
+            ];
+
+            var sort = -1;
+            var ascending = true;
+            using (var table = ar.Table("##boss", columns, ref sort, ref ascending))
             {
-                if (!first)
+                foreach (var slot in needs.GroupBy(n => n.Slot, StringComparer.Ordinal).OrderBy(g => DisplayIndex(g.Key)))
                 {
-                    ImGui.SameLine();
+                    table.Row();
+                    using (table.CellContent())
+                    {
+                        if (SlotIcon(slot.Key) is > 0 and var icon)
+                        {
+                            ar.IconLabel(_sourcing.SlotName(slot.Key), gameIcon: icon);
+                        }
+                        else
+                        {
+                            ar.RowText(_sourcing.SlotName(slot.Key));
+                        }
+                    }
+
+                    using (table.CellContent())
+                    {
+                        var first = true;
+                        foreach (var member in slot.Select(n => n.Row).Distinct())
+                        {
+                            if (!first)
+                            {
+                                ar.GroupGap();
+                            }
+
+                            first = false;
+                            var name = member.Entry.CharacterName ?? member.Entry.Member ?? "?";
+                            if (JobIcons.Of(member.Entry.Job?.Trim() ?? string.Empty) is { } jobIcon)
+                            {
+                                ar.IconLabel(name, gameIcon: jobIcon);
+                                ar.Tooltip(member.WhoAndJob);
+                            }
+                            else
+                            {
+                                ar.RowText(member.WhoAndJob);
+                            }
+                        }
+                    }
                 }
-
-                first = false;
-                ar.GameIcon(kind.Key, FarmSlotIconSize);
-                ar.Tooltip(string.Join(", ", kind.Select(_sourcing.SlotName)));
-            }
-
-            ar.Space(Spacing.Tight);
-            foreach (var member in needs.GroupBy(n => n.Row))
-            {
-                if (JobIcons.Of(member.Key.Entry.Job?.Trim() ?? string.Empty) is { } jobIcon)
-                {
-                    ar.GameIcon(jobIcon, FarmJobIconSize);
-                    ImGui.SameLine();
-                }
-
-                var slots = string.Join(", ", member.Select(n => _sourcing.SlotName(n.Slot)));
-                ar.RowText($"{member.Key.WhoAndJob}: {slots}");
             }
 
             ImGui.PopID();
             ar.Gap();
         }
+    }
+
+    /// <summary>Where a slot stands in the character sheet's order; unknown slots last.</summary>
+    private static int DisplayIndex(string slot)
+    {
+        var index = EorzeaArsenal.Gear.EquipmentSlots.DisplayOrder.ToList().IndexOf(slot);
+        return index < 0 ? int.MaxValue : index;
     }
 
     /// <summary>A job's name in the player's language from its code, or the code where the library does not know it.</summary>

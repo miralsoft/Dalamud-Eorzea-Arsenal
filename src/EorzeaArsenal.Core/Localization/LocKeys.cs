@@ -1413,6 +1413,12 @@ public static class LocKeys
     /// <summary>Farm by boss: nobody needs a drop.</summary>
     public const string TeamsFarmNoDrops = "teams.farm.nodrops";
 
+    /// <summary>Farm by boss: the column of the piece.</summary>
+    public const string TeamsFarmColPiece = "teams.farm.col.piece";
+
+    /// <summary>Farm by boss: the column of who needs the piece.</summary>
+    public const string TeamsFarmColNeededBy = "teams.farm.col.neededby";
+
     /// <summary>FFLogs not connected placeholder.</summary>
     public const string TeamsLogsNotConnected = "teams.logs.notconnected";
 
