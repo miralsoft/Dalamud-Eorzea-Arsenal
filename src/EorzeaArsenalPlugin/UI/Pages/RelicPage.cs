@@ -258,6 +258,13 @@ public sealed class RelicPage : IMainPage, IDisposable
         // The track's own step per stage (circle and gap), so the column after it starts one gap behind the last
         // stage of the longest track; where that leaves no room, "next" goes under the stages.
         var stagesWidth = ar.Px((StageSize + (ar.Style.SpaceUnit * 3f)) * mostStages);
+
+        // One place for "next" in the whole series (2.0 review, round 4): beside the tracks when the widest of them fits
+        // there, else under the stages on every row, so the rows do not alternate.
+        var column = left + jobWidth + stagesWidth;
+        var right = left + ImGui.GetContentRegionAvail().X;
+        var widest = rows.Where(r => !r.Done && r.Next is not null).Select(r => NextWidth(ar, r.Next!)).DefaultIfEmpty(0f).Max();
+        var beside = right - column >= widest;
         foreach (var row in rows)
         {
             ImGui.PushID($"{series.Key}.{row.Job}");
@@ -283,17 +290,13 @@ public sealed class RelicPage : IMainPage, IDisposable
             // folded "done" line.
             if (!row.Done && row.Next is { } next)
             {
-                // Beside the track in its column where it fits, else right under the stages (2.0 review, round 4).
-                ImGui.SameLine();
-                var x = Math.Max(ImGui.GetCursorPosX(), left + jobWidth + stagesWidth);
-                var right = ImGui.GetCursorPosX() + ImGui.GetContentRegionAvail().X;
-                if (right - x >= NextWidth(ar, next))
+                if (beside)
                 {
-                    ImGui.SameLine(x);
+                    ImGui.SameLine(column);
                 }
                 else
                 {
-                    ImGui.NewLine();
+                    // The track ended its line: the next line, in the stages' column.
                     ImGui.SetCursorPosX(left + jobWidth);
                 }
 
