@@ -95,6 +95,12 @@ Built in `release/v2.0.0`: the whole interface on ArsenalUI, a redesign and noth
 - **Teams FFLogs and absences**: one row per report (date, kills in green, wipes in red, a marker per fight);
   absences as a table with "Bearbeiten" and "Löschen" as buttons (deleting asks first), the note beside the
   dates in the form, "Gespeichert." beside the button, and whether an absence holds for this team or all.
+- **Gear pages on ArsenalUI 1.2.0**: both filter bars as labelled blocks that wrap on a narrow window; the
+  advisor's set and every "Mein Layout" slot as a picker with search, item icon and a second line (sources as
+  filter chips); the set progress as a bar with its share beside it; the advisor grid's legend with the real
+  marks; state lines with the library's tick, clock, cross and half diamond; material rows as list rows
+  centred on their icon with the count on the right; website links with their icon; callouts without a
+  filler title.
 
 - **Shell on ArsenalUI 1.2.0**: the plugin icon in every window title; rail groups "Charakter", "Gruppe",
   "Plugin"; the toolbar state at the right edge; "to do" rows that show they open their page; links with

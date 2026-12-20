@@ -33,15 +33,32 @@ internal enum GearMark
 /// <summary>Draws a <see cref="GearMark"/> with the theme's state colours and an icon per state.</summary>
 internal static class GearMarks
 {
-    /// <summary>The icon of a state.</summary>
+    /// <summary>
+    /// The icon of a state where a line is drawn as an icon and a text on one line (the hover overlay, which
+    /// sizes itself to its content). Owned is a filled square, the symbol the legend can show for it.
+    /// </summary>
     public static FontAwesomeIcon Icon(GearMark mark) => mark switch
     {
         GearMark.Done => FontAwesomeIcon.Check,
         GearMark.Partly => FontAwesomeIcon.ExclamationTriangle,
         GearMark.Short => FontAwesomeIcon.Clock,
         GearMark.Wrong => FontAwesomeIcon.Times,
-        GearMark.Owned => FontAwesomeIcon.BoxOpen,
+        GearMark.Owned => FontAwesomeIcon.Square,
         _ => FontAwesomeIcon.Minus,
+    };
+
+    /// <summary>
+    /// The library's state for a mark, so a line carries the same tick, clock, cross and diamonds as every other
+    /// state in the window and in the legend; null for owned, which the library has no state for.
+    /// </summary>
+    public static BadgeState? State(GearMark mark) => mark switch
+    {
+        GearMark.Done => BadgeState.Ok,
+        GearMark.Partly => BadgeState.Partly,
+        GearMark.Short => BadgeState.Wait,
+        GearMark.Wrong => BadgeState.Miss,
+        GearMark.Settled => BadgeState.Neutral,
+        _ => null,
     };
 
     /// <summary>The theme's colour of a state.</summary>
@@ -55,9 +72,10 @@ internal static class GearMarks
     };
 
     /// <summary>
-    /// A line with the state's icon and the text in the state's colour. Wrapped at the available width in a
-    /// page; on one line where the window sizes itself to its content (the hover overlay), because wrapped
-    /// text there would never let the window grow.
+    /// A line led by the state's icon. In a page it is the library's state line: the icon in the state's
+    /// colour, the text in the body colour, wrapping beneath itself. Where the window sizes itself to its
+    /// content (the hover overlay) it stays on one line in the state's colour, because wrapped text there would
+    /// never let the window grow.
     /// </summary>
     /// <param name="ar">The frame scope.</param>
     /// <param name="mark">The state.</param>
@@ -65,18 +83,33 @@ internal static class GearMarks
     /// <param name="wrap">Whether the text wraps.</param>
     public static void Line(ArFrame ar, GearMark mark, string text, bool wrap = true)
     {
-        var color = Color(ar, mark);
         if (!wrap)
         {
-            ar.IconLabel(text, Icon(mark), color: color);
+            ar.IconLabel(text, Icon(mark), color: Color(ar, mark));
             return;
         }
 
-        // The icon alone, then the text beside it, so a long line wraps under itself and not under the icon.
-        ar.IconLabel(string.Empty, Icon(mark), color: color);
+        if (State(mark) is { } state)
+        {
+            ar.StateLine(state, text);
+            return;
+        }
+
+        // Owned has no state of its own in the library: its icon, then the text beside it, wrapping under itself.
+        ar.IconLabel(string.Empty, Icon(mark), color: Color(ar, mark));
         ImGui.SameLine(0f, 0f);
-        ar.Paragraph(text, color);
+        ar.Paragraph(text, ar.Style.Text);
     }
+}
+
+/// <summary>The game icon of a job, for the rows and pickers that name a gearset by its job.</summary>
+internal static class JobIcons
+{
+    /// <summary>The job's game icon for a job code ("PLD"), or null for a code the library does not know.</summary>
+    /// <param name="code">The job's abbreviation.</param>
+    /// <returns>The icon id, or null.</returns>
+    public static uint? Of(string code) =>
+        ArsenalUI.Core.Game.Jobs.All.FirstOrDefault(j => string.Equals(j.Abbreviation, code, StringComparison.OrdinalIgnoreCase))?.IconId;
 }
 
 /// <summary>

@@ -32,6 +32,15 @@ public sealed class AdvisorPage : IMainPage
     private const float IconSize = 32f;
     private const float TileSize = 40f;
     private const float TooltipWidth = 380f;
+
+    // The filter bar's blocks, in unscaled pixels at the page's text size 1: wide enough for the German texts.
+    private const float SetBlockWidth = 320f;
+    private const float ViewBlockWidth = 410f;
+    private const float SortBlockWidth = 220f;
+
+    /// <summary>The least width of a layout slot's picker: the item names are long.</summary>
+    private const float PlanPickerWidth = 360f;
+
     private static readonly string[] Sorts = ["power", "value", "cheap"];
 
     // The character-screen layout, row by row: the same shape as the BiS grid, so a player reads both
@@ -170,8 +179,13 @@ public sealed class AdvisorPage : IMainPage
         {
             ar.Paragraph(T(LocKeys.AdvisorIntro));
             ar.Gap();
-            var comparison = DrawSetPicker(ar);
-            DrawToolbar(ar);
+            var sets = OfferedSets();
+            var comparison = DrawToolbar(ar, sets);
+            if (sets.Count == 0)
+            {
+                DrawNoSets(ar);
+            }
+
             ar.Divider();
 
             DrawSetBody(ar, comparison);
@@ -186,85 +200,121 @@ public sealed class AdvisorPage : IMainPage
     }
 
     /// <summary>
-    /// The set picker. Defaults to the gearset the character currently wears, so the page opens on
-    /// what the player is playing; the selection then sticks until they change it.
+    /// The sets the advisor ranks. A crafter or gatherer set is not ranked at all: the advisor is about
+    /// tomestones and raids, and the server refuses such a set with a 422. A set without an identity stays,
+    /// and says why it has nothing.
     /// </summary>
-    private GearsetComparison? DrawSetPicker(ArFrame ar)
+    private List<GearsetComparison> OfferedSets() => _bis.Comparisons
+        .Where(c => _bis.TargetGearset(c.GearIndex) is not { } t || (!t.IsCraft && (t.Target is null || _advisor.Offers(t.Target))))
+        .ToList();
+
+    /// <summary>No set to advise on: still loading, or none with a target.</summary>
+    private void DrawNoSets(ArFrame ar)
     {
-        // A crafter or gatherer set is not ranked at all: the advisor is about tomestones and raids, and the
-        // server refuses such a set with a 422. A set without an identity stays, and says why it has nothing.
-        var sets = _bis.Comparisons
-            .Where(c => _bis.TargetGearset(c.GearIndex) is not { } t || (!t.IsCraft && (t.Target is null || _advisor.Offers(t.Target))))
-            .ToList();
-        if (sets.Count == 0)
+        if (_bis.IsLoading)
         {
-            if (_bis.IsLoading)
-            {
-                ar.Caption(T(LocKeys.BisLoading));
-                ar.Skeleton(3);
-            }
-            else
-            {
-                ar.EmptyState(T(LocKeys.AdvisorOpen), T(LocKeys.BisNone), FontAwesomeIcon.ShoppingCart);
-            }
-
-            return null;
+            ar.Caption(T(LocKeys.BisLoading));
+            ar.Skeleton(3);
         }
-
-        FollowWornGearset(sets);
-
-        var labels = sets.Select(SetLabel).ToList();
-        var index = 0;
-        for (var i = 0; i < sets.Count; i++)
+        else
         {
-            if (sets[i].GearIndex == _selectedGearIndex)
-            {
-                index = i;
-            }
+            ar.EmptyState(T(LocKeys.AdvisorOpen), T(LocKeys.BisNone), FontAwesomeIcon.ShoppingCart);
         }
-
-        ImGui.PushItemWidth(ar.Px(320f));
-        if (ar.Combo(T(LocKeys.AdvisorSetLabel), ref index, labels))
-        {
-            _selectedGearIndex = sets[index].GearIndex;
-        }
-
-        ImGui.PopItemWidth();
-        return sets[index];
     }
 
-    private void DrawToolbar(ArFrame ar)
+    /// <summary>
+    /// The filter bar as labelled blocks side by side, wrapping on a narrow window (the in-game review of 2.0):
+    /// the set, the view with the refresh beside it, and the order for the recommendation.
+    /// </summary>
+    /// <remarks>
+    /// A block's width only decides when it wraps; the switch and the button take the width of their texts.
+    /// The widths fit the German texts at the theme's size and grow with the page's own text size.
+    /// </remarks>
+    /// <returns>The set shown, or null when there is none.</returns>
+    private GearsetComparison? DrawToolbar(ArFrame ar, List<GearsetComparison> sets)
     {
-        var view = _showPlanView ? 1 : 0;
-        ar.SegmentedControl("##advisorView", ref view, [T(LocKeys.AdvisorViewRecommendation), T(LocKeys.AdvisorViewPlan)]);
-        _showPlanView = view == 1;
-
-        // The refresh right of the switch, named and placed as on the BiS page: the same kind of action.
-        ImGui.SameLine();
-        if (ar.Button(T(LocKeys.AdvisorRefresh), ButtonKind.Tonal))
+        GearsetComparison? shown = null;
+        using var flow = ar.Flow();
+        if (sets.Count > 0)
         {
-            _advisor.InvalidateOptions();
-            _holdings.Invalidate();
-            _stockRequested.Clear();
+            using (ar.FlowBlock(T(LocKeys.AdvisorSetLabel), SetBlockWidth * TextScale))
+            {
+                shown = DrawSetPicker(ar, sets);
+            }
         }
 
-        ar.Tooltip(T(LocKeys.AdvisorRefreshHint));
+        using (ar.FlowBlock(T(LocKeys.AdvisorViewLabel), ViewBlockWidth * TextScale))
+        {
+            var view = _showPlanView ? 1 : 0;
+            ar.SegmentedControl("##advisorView", ref view, [T(LocKeys.AdvisorViewRecommendation), T(LocKeys.AdvisorViewPlan)]);
+            _showPlanView = view == 1;
+
+            // The refresh right of the switch, named and placed as on the BiS page: the same kind of action.
+            ImGui.SameLine();
+            if (ar.Button(T(LocKeys.AdvisorRefresh), ButtonKind.Tonal))
+            {
+                _advisor.InvalidateOptions();
+                _holdings.Invalidate();
+                _stockRequested.Clear();
+            }
+
+            ar.Tooltip(T(LocKeys.AdvisorRefreshHint));
+        }
 
         // The ranking is the server's, not ours: it schedules purchases against the weekly cap, so a
         // client that re-sorted would show an order its own schedule no longer matches.
         if (_showPlanView)
         {
-            return;
+            return shown;
         }
 
-        var sort = _sortIndex;
-        ImGui.PushItemWidth(ar.Px(200f));
-        if (ar.Combo(T(LocKeys.AdvisorSortLabel), ref sort, [T(LocKeys.AdvisorSortPower), T(LocKeys.AdvisorSortValue), T(LocKeys.AdvisorSortCheap)]))
+        using (ar.FlowBlock(T(LocKeys.AdvisorSortLabel), SortBlockWidth * TextScale))
         {
-            _sortIndex = sort;
+            var sort = _sortIndex;
+            if (ar.Combo("##advisorSort", ref sort, [T(LocKeys.AdvisorSortPower), T(LocKeys.AdvisorSortValue), T(LocKeys.AdvisorSortCheap)]))
+            {
+                _sortIndex = sort;
+            }
         }
 
-        ImGui.PopItemWidth();
+        return shown;
+    }
+
+    /// <summary>
+    /// The set picker: every set with its job icon and how far it is, found by typing. Defaults to the gearset
+    /// the character currently wears, so the page opens on what the player is playing; the selection then
+    /// sticks until they change it.
+    /// </summary>
+    private GearsetComparison DrawSetPicker(ArFrame ar, List<GearsetComparison> sets)
+    {
+        FollowWornGearset(sets);
+
+        var items = new PickerItem[sets.Count];
+        var index = 0;
+        for (var i = 0; i < sets.Count; i++)
+        {
+            var set = sets[i];
+            if (set.GearIndex == _selectedGearIndex)
+            {
+                index = i;
+            }
+
+            items[i] = new PickerItem(SetLabel(set))
+            {
+                GameIcon = JobIcons.Of(set.Job),
+                Icon = FontAwesomeIcon.Tshirt,
+                Subtitle = set.IsComplete
+                    ? T(LocKeys.BisComplete)
+                    : _localizer.Get(LocKeys.BisSummary, set.FullyMatchedSlots, set.Slots.Count),
+            };
+        }
+
+        if (ar.Picker("##advisorSet", ref index, items) && index >= 0 && index < sets.Count)
+        {
+            _selectedGearIndex = sets[index].GearIndex;
+        }
+
+        return sets[Math.Clamp(index, 0, sets.Count - 1)];
     }
 
     /// <summary>
@@ -354,7 +404,8 @@ public sealed class AdvisorPage : IMainPage
     {
         if (_advisor.LastErrorKind == ApiErrorKind.Forbidden)
         {
-            ar.Callout(T(LocKeys.AdvisorOpen), T(LocKeys.AdvisorScopeHint), CalloutKind.Warning);
+            // No title: the page's name above the sentence said nothing the tab does not.
+            ar.Callout(T(LocKeys.AdvisorScopeHint), CalloutKind.Warning);
             return;
         }
 
@@ -367,15 +418,14 @@ public sealed class AdvisorPage : IMainPage
     /// <summary>The server's ranked steps: what to do, what it costs, and when it is affordable.</summary>
     private void DrawRecommendation(ArFrame ar, AdvisorOptions options)
     {
-        // Headings and rules rather than cards: a card limits the width of everything drawn while it is open,
-        // the hover's sourcing steps included, which then wrapped into a narrow column beside the pointer.
+        // Headings and rules rather than cards, the same as on the BiS page: the page is long already.
         DrawHeadline(ar, options);
         DrawSummary(ar, options);
         ar.Gap();
 
         ar.Heading(T(LocKeys.AdvisorYourSet));
         DrawSlotGrid(ar, options, planned: null);
-        ar.Caption(T(LocKeys.AdvisorLegend));
+        DrawLegend(ar);
 
         ar.Divider();
         ar.Heading(T(LocKeys.AdvisorOrderHeading));
@@ -520,7 +570,7 @@ public sealed class AdvisorPage : IMainPage
         // Every row fills all four, the arrow and the second icon left empty where nothing changes, so the
         // names in a column start at the same place whether a row has an arrow or not (the in-game review of
         // 2.0). The three narrow columns size to their content; the labels take the rest. A table, because the
-        // library's gear slots draw one piece per slot and no state, hover or menu.
+        // library's gear slots and gear comparison have no owned state and no hover of the plugin's own.
         if (!ImGui.BeginTable("##advisorgrid", 8, ImGuiTableFlags.PadOuterX))
         {
             return;
@@ -593,6 +643,18 @@ public sealed class AdvisorPage : IMainPage
         ar.IconLabel(string.Empty, FontAwesomeIcon.ArrowRight, color: ar.Style.TextMuted);
         ImGui.SetCursorPosY(y);
     }
+
+    /// <summary>
+    /// What the grid's marks mean, with the marks themselves in the library's legend: the tick, the filled
+    /// square, the clock and the outlined diamond the lines draw, never a colour named in words.
+    /// </summary>
+    private void DrawLegend(ArFrame ar) => ar.Legend(
+    [
+        new LegendEntry(LegendSymbol.Check, T(LocKeys.AdvisorOnBis)),
+        new LegendEntry(LegendSymbol.Swatch, T(LocKeys.AdvisorLegendOwned), GearMarks.Color(ar, GearMark.Owned)),
+        new LegendEntry(LegendSymbol.Clock, T(LocKeys.AdvisorLegendNext)),
+        new LegendEntry(LegendSymbol.Outlined, T(LocKeys.AdvisorLegendBest)),
+    ]);
 
     /// <summary>
     /// The slot's state, matching the web advisor: done = already on BiS, owned = you own the piece and
@@ -702,17 +764,16 @@ public sealed class AdvisorPage : IMainPage
         ar.Heading(T(LocKeys.AdvisorNeeds));
         foreach (var need in needs)
         {
+            // A list row: the name centred on the item icon, have against need as a value on the right. Whether
+            // it is held is the first line of the hover.
             var owned = Math.Max(need.Owned, Owned((int)need.Id));
-            DrawItemIcon(ar, (int)need.Id, IconSize);
-            ImGui.SameLine();
-            ImGui.BeginGroup();
-            ItemLine(
-                ar,
-                owned >= need.Need ? GearMark.Done : GearMark.Short,
-                $"{_gearSource.GetItemName((int)need.Id)} · {GearCounts.Of(_localizer, owned, need.Need)}",
-                (int)need.Id,
-                $"##need{need.Id}");
-            ImGui.EndGroup();
+            ar.ListItem(new ListEntry($"{_gearSource.GetItemName((int)need.Id)}##need{need.Id}")
+            {
+                GameIcon = IconOf((int)need.Id),
+                GameIconSize = IconSize,
+                Trailing = GearCounts.Of(_localizer, owned, need.Need),
+            });
+            ItemActions(ar, (int)need.Id, $"##needmenu{need.Id}");
         }
     }
 
@@ -789,7 +850,7 @@ public sealed class AdvisorPage : IMainPage
         // The same grid as the recommendation, so switching views does not relearn the layout: only
         // the "next" piece changes from the advisor's pick to the player's.
         DrawSlotGrid(ar, options, _draft);
-        ar.Caption(T(LocKeys.AdvisorLegend));
+        DrawLegend(ar);
 
         ar.Divider();
         foreach (var slot in SlotOrder(options.Slots?.Keys ?? Enumerable.Empty<string>()))
@@ -848,48 +909,60 @@ public sealed class AdvisorPage : IMainPage
             return;
         }
 
-        DrawItemIcon(ar, (int)chosen, IconSize, (int)(entry.Current?.Id ?? 0));
-        ImGui.SameLine();
-        ImGui.BeginGroup();
+        // A picker rather than a combo of long full lines (the in-game review of 2.0): the item with its icon,
+        // the item level, source and whether it is the recommendation or BiS on a second line, a search, and
+        // the sources as filter chips once there is more than one. The slot names the field.
+        var sources = new List<string>();
+        var items = new PickerItem[ids.Count];
+        for (var i = 0; i < ids.Count; i++)
+        {
+            var source = (entry.Options ?? []).FirstOrDefault(o => o.Id == ids[i])?.Source;
+            var category = -1;
+            if (!string.IsNullOrEmpty(source))
+            {
+                var label = SourceLabel(source);
+                category = sources.IndexOf(label);
+                if (category < 0)
+                {
+                    category = sources.Count;
+                    sources.Add(label);
+                }
+            }
 
-        var labels = ids.Select(id => OptionLabel(id, entry)).ToList();
-        var index = Math.Max(0, ids.IndexOf(chosen));
+            items[i] = new PickerItem(_gearSource.GetItemName((int)ids[i]))
+            {
+                GameIcon = IconOf((int)ids[i]) is var icon and > 0 ? icon : null,
+                Icon = FontAwesomeIcon.Tshirt,
+                Subtitle = OptionDetail(ids[i], entry, source),
+                Category = category,
+            };
+        }
 
-        // The picker holds every current-tier piece for the slot and the names are long, so give it as
-        // much of the page as there is: a cramped list is unusable.
-        ImGui.PushItemWidth(Math.Max(ar.Px(360f), ImGui.GetContentRegionAvail().X));
-        if (ar.Combo($"{_sourcing.SlotName(slot)}##planslot{slot}", ref index, labels))
+        // Nothing chosen shows an empty field rather than the first option, which the layout does not hold.
+        var index = ids.IndexOf(chosen);
+
+        // The names are long, so the field takes as much of the page as there is.
+        ImGui.SetNextItemWidth(Math.Max(ar.Px(PlanPickerWidth * TextScale), ImGui.GetContentRegionAvail().X));
+        if (ar.Picker($"{_sourcing.SlotName(slot)}##planslot{slot}", ref index, items, null, sources.Count > 1 ? sources : null)
+            && index >= 0 && index < ids.Count)
         {
             _draft[slot] = ids[index];
             _draftDirty = true;
             _saveMessage = null;
         }
 
-        ImGui.PopItemWidth();
-        if (chosen > 0 && BeginTooltip(ar))
+        // The chosen piece answers on the field as its icon did: the full picture on hover, the item menu on a
+        // right-click.
+        if (chosen > 0)
         {
-            if (_obtain.TryGet((int)chosen, out var info) && info?.Routes is { Count: > 0 } routes)
-            {
-                _sourcing.Draw(ar, info.Source, routes, (int)(entry.Current?.Id ?? 0));
-            }
-            else
-            {
-                ar.Caption(T(LocKeys.SourceNoInfo));
-            }
-
-            ar.EndRichTooltip();
-        }
-
-        ImGui.EndGroup();
-
-        if (chosen > 0 && !_obtain.TryGet((int)chosen, out _))
-        {
-            _ = _obtain.PrefetchAsync([chosen], CancellationToken.None);
+            DrawItemTooltip(ar, (int)chosen, (int)(entry.Current?.Id ?? 0));
+            ItemMenu(ar, (int)chosen, $"##planmenu{slot}");
+            WarmSourcing((int)chosen);
         }
     }
 
-    /// <summary>An option's label: name, item level, source, and whether it is the recommendation or BiS.</summary>
-    private string OptionLabel(long itemId, AdvisorSlot entry)
+    /// <summary>An option's second line: item level, source, and whether it is the recommendation or BiS.</summary>
+    private string OptionDetail(long itemId, AdvisorSlot entry, string? source)
     {
         var badge = itemId == entry.Recommended
             ? $" · {T(LocKeys.AdvisorIsRecommended)}"
@@ -897,9 +970,8 @@ public sealed class AdvisorPage : IMainPage
                 ? $" · {T(LocKeys.AdvisorIsBis)}"
                 : string.Empty;
 
-        var source = (entry.Options ?? []).FirstOrDefault(o => o.Id == itemId)?.Source;
         var sourceText = string.IsNullOrEmpty(source) ? string.Empty : $" · {SourceLabel(source)}";
-        return $"{_gearSource.GetItemName((int)itemId)} · iLvl {_gearSource.GetItemLevel((int)itemId)}{sourceText}{badge}";
+        return $"iLvl {_gearSource.GetItemLevel((int)itemId)}{sourceText}{badge}";
     }
 
     private void DrawPlanActions(ArFrame ar, long characterId, string job, BisGearset set, AdvisorOptions options, AdvisorPlan? plan)
@@ -986,11 +1058,7 @@ public sealed class AdvisorPage : IMainPage
             return;
         }
 
-        // Section shows its title verbatim, "##" included: the identity goes on the ID stack.
-        ImGui.PushID("advisorStock");
-        var stockOpen = ar.Section(T(LocKeys.AdvisorStockHeading), defaultOpen: false);
-        ImGui.PopID();
-        if (!stockOpen)
+        if (!ar.Section($"{T(LocKeys.AdvisorStockHeading)}##advisorStock", defaultOpen: false))
         {
             return;
         }
@@ -1262,8 +1330,8 @@ public sealed class AdvisorPage : IMainPage
     }
 
     /// <summary>
-    /// Opens a tooltip on the item before it. A tooltip sizes itself to its content and the sourcing steps
-    /// take the width they find, so a floor at the tooltip's width keeps them from wrapping into a column.
+    /// Opens a tooltip on the item before it, at one width. A tooltip sizes itself to its content while the
+    /// state lines and paragraphs in it wrap at the width it has, so the floor gives it that width.
     /// </summary>
     private static bool BeginTooltip(ArFrame ar)
     {

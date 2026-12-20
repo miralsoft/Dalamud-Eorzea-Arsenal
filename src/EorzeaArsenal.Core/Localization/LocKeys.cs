@@ -421,6 +421,12 @@ public static class LocKeys
     /// <summary>BiS window: filter label.</summary>
     public const string BisFilterLabel = "bis.filter";
 
+    /// <summary>BiS page: label of the filter bar's block with the set switch and the refresh.</summary>
+    public const string BisScopeLabel = "bis.scope.label";
+
+    /// <summary>BiS page: label of the filter bar's block with the view switch.</summary>
+    public const string BisViewLabel = "bis.view.label";
+
     /// <summary>BiS window filter: all slots.</summary>
     public const string BisFilterAll = "bis.filter.all";
 
@@ -1808,6 +1814,9 @@ public static class LocKeys
     /// <summary>Advisor: ranking label.</summary>
     public const string AdvisorSortLabel = "advisor.sort.label";
 
+    /// <summary>Advisor: label of the filter bar's block with the view switch and the refresh.</summary>
+    public const string AdvisorViewLabel = "advisor.view.label";
+
     /// <summary>Advisor ranking: biggest gain first.</summary>
     public const string AdvisorSortPower = "advisor.sort.power";
 
@@ -2102,8 +2111,14 @@ public static class LocKeys
     /// <summary>Advisor: heading of the ranked step list.</summary>
     public const string AdvisorOrderHeading = "advisor.order";
 
-    /// <summary>Advisor: what the tile colours mean.</summary>
-    public const string AdvisorLegend = "advisor.legend";
+    /// <summary>Advisor legend: the filled square, a piece you own and only have to put on.</summary>
+    public const string AdvisorLegendOwned = "advisor.legend.owned";
+
+    /// <summary>Advisor legend: the clock, the next purchase.</summary>
+    public const string AdvisorLegendNext = "advisor.legend.next";
+
+    /// <summary>Advisor legend: the outlined diamond, nothing left that can be planned.</summary>
+    public const string AdvisorLegendBest = "advisor.legend.best";
 
     /// <summary>Holdings: heading of the "where it sits" breakdown.</summary>
     public const string HoldingWhere = "holding.where";
