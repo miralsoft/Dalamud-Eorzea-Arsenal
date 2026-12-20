@@ -603,7 +603,7 @@ public sealed partial class TeamsPage : IMainPage, IDisposable
     }
 
     /// <summary>The legend entries of <see cref="EventStatus"/>: the marks its markers carry, in their colours.</summary>
-    internal static LegendEntry[] EventStatusLegend(ArFrame ar, Localizer loc) =>
+    internal static LegendEntry[] EventStatusLegend(Localizer loc) =>
     [
         LegendEntry.FromState(BadgeState.Ok, loc.Get(LocKeys.TeamsCalAllPresent)),
         LegendEntry.FromState(BadgeState.Wait, loc.Get(LocKeys.TeamsCalUnclear)),

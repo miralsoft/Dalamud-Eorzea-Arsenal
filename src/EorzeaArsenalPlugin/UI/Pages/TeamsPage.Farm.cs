@@ -70,7 +70,7 @@ public sealed partial class TeamsPage
         // What the marks of the lines below mean, with the marks themselves (2.0 review: the colours in words
         // explained nothing).
         ar.Space();
-        ar.Legend(FarmLegend(ar));
+        ar.Legend(FarmLegend());
         ar.Space(Spacing.Section);
 
         // The main window's content scrolls; the list draws no scroll region of its own.
@@ -93,7 +93,7 @@ public sealed partial class TeamsPage
     /// The farm's marks: a cross for a piece still to get, a clock for one only waiting to be put on, a tick for one
     /// on BiS, in the colours the lines draw them in.
     /// </summary>
-    private LegendEntry[] FarmLegend(ArFrame ar) =>
+    private LegendEntry[] FarmLegend() =>
     [
         LegendEntry.FromState(BadgeState.Miss, T(LocKeys.TeamsFarmLegendMissing)),
         LegendEntry.FromState(BadgeState.Wait, T(LocKeys.TeamsFarmLegendEquip)),

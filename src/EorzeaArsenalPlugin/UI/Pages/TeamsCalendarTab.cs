@@ -166,7 +166,7 @@ public sealed class TeamsCalendarTab
             return;
         }
 
-        entries.AddRange(TeamsPage.EventStatusLegend(ar, _localizer));
+        entries.AddRange(TeamsPage.EventStatusLegend(_localizer));
         ar.Space();
         ar.Legend(entries);
     }
