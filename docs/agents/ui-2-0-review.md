@@ -1378,3 +1378,7 @@ Known from the operator: the account panel changes in ArsenalUI 1.3; What's new 
   Kaufberater's "Jetzt am besten" and its steps) now has its first line centred on the icon and the rest
   below it; if that reads worse than top-aligned, it is an ArsenalUI point (centre the whole group, or not at all
   when it is taller than the icon), not a plugin workaround.
+- Mit-Plan (vertical): the timeline's scroll area is ArsenalUI's fixed default height (420), so it ends halfway
+  down a tall window. Wanted: take the space down to the window's bottom. `MitTimelineOptions.Height` exists, the
+  plugin can pass the remaining height (never below today's 420); the timeline is the last thing on the tab.
+  Waiting for the operator's go.
