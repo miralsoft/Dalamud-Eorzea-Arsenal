@@ -395,7 +395,13 @@ public sealed partial class TeamsPage : IMainPage, IDisposable
         // Tabs that can preselect something on the web page set this while drawing.
         _activeQuery = string.Empty;
         tab.Draw(ar);
-        ar.Gap();
+
+        // The vertical mit timeline fills the room down to the window's bottom; a gap after it would make the page
+        // a few pixels taller than the window and add a second scrollbar.
+        if (tab.Slug != "mit" || !_config.TeamsMitVertical)
+        {
+            ar.Gap();
+        }
     }
 
     /// <summary>

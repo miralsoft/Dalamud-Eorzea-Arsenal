@@ -82,3 +82,14 @@ icon's top when it is taller than the icon.
 - The unreadable submenu "Als Teamziel festlegen" is the plugin's own: it drew raw ImGui menus inside the
   library's context menu. Fixed in the plugin with `BeginSubmenu` and `MenuItem`.
 - A pre-pull band with phase times is not needed (the operator decided against it).
+
+## Added after preview 2
+
+## 44 Legend: a symbol for the half diamond
+
+`BadgeState.Partly` draws a half-filled diamond (left half in the wait colour, right half empty), in state
+lines and gear marks. `LegendSymbol` has no such symbol, so a legend cannot explain it; the operator did not know
+what it meant on Gear vs BiS ("the piece is right, its materia or high quality are not"). Expected:
+`LegendSymbol.Partly`, drawn exactly as the state's mark, as `Owned` and `Best` were added in 1.3. Please check
+that every `BadgeState` has its legend symbol. Pack as `1.3.0-preview.3`; the plugin then adds a legend to Gear
+vs BiS (on BiS, partly, wrong or empty).

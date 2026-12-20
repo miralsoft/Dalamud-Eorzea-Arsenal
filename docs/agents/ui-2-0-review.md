@@ -1411,3 +1411,11 @@ filter, Kaufberater set and order, Mit plan and job, absence hours), the measuri
 columns; the farm-by-boss piece column too), the mit timeline height formula (`Height = 0`), the companion's
 padding measuring (`outerWidth`) and its own screen clamping. Several lines beside an icon use `ar.Beside()` on
 the BiS slot rows, the Kaufberater's "Jetzt am besten" and its steps.
+
+## Notes after preview 2 (operator, 2026-12-20)
+
+- Farm: by boss first and the default, by member second. Done.
+- Mit-Plan vertical: a second (page) scrollbar by a few pixels. The plugin's gap after the tab made the page
+  taller than the window; no gap after the vertical timeline. Done.
+- Gear vs BiS: a legend at the top for the marks (the half diamond was not understood). Needs
+  `LegendSymbol.Partly` from ArsenalUI (item 44); the legend follows with preview 3.

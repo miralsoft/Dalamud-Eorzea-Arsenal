@@ -24,7 +24,8 @@ public sealed partial class TeamsPage
     private const float FarmJobIconSize = 24f;
     private const float FarmItemIconSize = 20f;
 
-    // 0 = by member, 1 = by boss. Not remembered: the member view is where the tab starts.
+    // 0 = by boss, 1 = by member. Not remembered: the boss view, the one for loot decisions, is where the tab
+    // starts (operator, 2.0 review).
     private int _farmView;
 
     private void DrawFarm(ArFrame ar)
@@ -61,7 +62,7 @@ public sealed partial class TeamsPage
         PrefetchFarmObtain(entries);
 
         var view = _farmView;
-        if (ar.SegmentedControl("##farmview", ref view, [T(LocKeys.TeamsFarmByMember), T(LocKeys.TeamsFarmByBoss)]))
+        if (ar.SegmentedControl("##farmview", ref view, [T(LocKeys.TeamsFarmByBoss), T(LocKeys.TeamsFarmByMember)]))
         {
             _farmView = view;
         }
@@ -74,7 +75,7 @@ public sealed partial class TeamsPage
 
         // The main window's content scrolls; the list draws no scroll region of its own.
         var rows = entries.OrderByDescending(e => e.IsCore).Select(FarmRowOf).ToList();
-        if (_farmView == 1)
+        if (_farmView == 0)
         {
             DrawFarmByBoss(ar, rows);
             return;

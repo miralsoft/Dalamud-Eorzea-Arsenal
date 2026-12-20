@@ -202,7 +202,10 @@ Built in `release/v2.0.0`: the whole interface on ArsenalUI, a redesign and noth
   the piece column of farm by boss and every column of the bosses table fit their content; blocks of several
   lines next to an item icon sit on its middle.
 
+- **Farm**: the tab starts with the view by boss, the view by member comes second.
+
 ### Fixed
+- **Mitigation plan**: the vertical timeline no longer adds a second scrollbar to a window large enough for it.
 - **Mitigation plan**: an action's description shows its values again ("Dauer: 10 Sekunden" instead of
   "Dauer:  Sekunden").
 - Folding sections no longer show their id in the title ("##needs10") on BiS, advisor and team contents.
