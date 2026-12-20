@@ -1434,3 +1434,5 @@ plain symbols (no state).
   ArsenalUI: `Button` takes no width; needs a width or an equal-width button column (to discuss).
 - Zu tun: hover works. With the hover, the chevron should go back to the row's far right end. ArsenalUI
   (`ListItem`, item 18 had kept it within a readable line of the text; to discuss).
+- Aktionen: the status after each sync button repeats the button's label ("Inventar synchronisieren vor 30
+  Min."). Decided: only "vor 30 Min.". Plugin text.
