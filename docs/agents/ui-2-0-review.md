@@ -1330,3 +1330,25 @@ Known from the operator: the account panel changes in ArsenalUI 1.3; What's new 
   where it waits. Data is there (`WaitingCounter.For(teamId)`: `Termine`, `Zeiten`, `Members`). Proposal: first
   team in the selector's order with something waiting; tab order Termine, then Zeiten, then Aufstellung (join
   requests are only counted there, answered on the website). Waiting for the operator's go.
+## Done in feat/2-0-ui13-teams (2026-12-20, on ArsenalUI 1.3.0-preview.1)
+
+- Mit-Plan: one `MitigationTimeline` for all visible phases (`PhaseTimes`, `MitMechanic.Phase`,
+  `MitAction.Phase` as the index among the visible phases, `MitPhase.Length` = last mechanic or effect + 10 s,
+  at least 30; the last phase runs on to its last recast). The lists are cached per sheet and filter signature;
+  the orientation is read per frame. The "Vor dem Pull" band is gone: with phase times the library reads every
+  time inside a band from that band's start, so a pre-pull band would read "0:05" for -0:05 (`TeamsMitPrePull`
+  removed). The guessed chip widths of the phase and filter blocks are gone (`FlowBlock` sizes itself).
+- Zeiten: the poll answer uses the clearable `SegmentedControl` (`int?`); a click on the chosen answer sends
+  the empty answer. The undo button and `TimesTakeBack` are gone. Termine keeps the `int` overload: the
+  attendance write takes only yes, maybe or no (`AttendanceRequest.Status`), there is no empty answer.
+- Kalender: nothing framed it, so nothing to remove. Its two unlabelled flow blocks each get an id scope: a flow
+  block remembers its width by its label's id, and two empty labels shared one width.
+- Abwesenheit: dates and note in one `Flow` (dates `DateField(..., 160f)`, note 360 wide), labels from the flow
+  blocks; the hours flow has its own id scope (its labels are the dates').
+- Inhalte (operator, via the lead): the bosses table's columns are weighted by measured width (boss name, widest
+  drop per place incl. icon), the leftover space in an empty last column.
+- Team goals: the folded "Erreicht und abgeschlossen" section shows its count as the library's badge.
+- Checked, nothing to remove: tables (no manual centring left in Aufstellung, Ziele, Abwesenheit, FFLogs,
+  Inhalte, Farm), Farm member sections (the summary under the title is the round-2 design, not a workaround),
+  badge padding (none found). The resource tags on Inhalte keep `AlignTextToFramePadding`: the tag stands
+  before its button, and the library centres only on a taller item before.

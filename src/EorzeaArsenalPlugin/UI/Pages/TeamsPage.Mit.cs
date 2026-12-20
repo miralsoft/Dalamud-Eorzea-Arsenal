@@ -12,9 +12,9 @@ using LuminaAction = Lumina.Excel.Sheets.Action;
 namespace EorzeaArsenal.Plugin.UI.Pages;
 
 /// <summary>
-/// The mit cheat sheet: per plan its mechanics and each job's planned cooldowns on a time axis, one timeline per
-/// phase (each phase counts from its own start, as the server's times do), its name on the timeline's band. Job,
-/// phases and the mechanic kinds filter what is shown; the orientation follows the setting.
+/// The mit cheat sheet: per plan its mechanics and each job's planned cooldowns on one time axis, the phases one
+/// after the other (each counts from its own start, as the server's times do), their names on the library's phase
+/// boundaries. Job, phases and the mechanic kinds filter what is shown; the orientation follows the setting.
 /// </summary>
 public sealed partial class TeamsPage
 {
@@ -146,7 +146,9 @@ public sealed partial class TeamsPage
         }
 
         var names = Enumerable.Range(0, _phaseChecked.Length).Select(p => PhaseName(phases, p)).ToList();
-        using var block = ar.FlowBlock(T(LocKeys.TeamsPhasesLabel), ChipsWidth(ar, names));
+
+        // The block takes the chips' width by itself (it remembers what it drew).
+        using var block = ar.FlowBlock(T(LocKeys.TeamsPhasesLabel));
         for (var p = 0; p < _phaseChecked.Length; p++)
         {
             if (p > 0)
@@ -165,29 +167,12 @@ public sealed partial class TeamsPage
     private void DrawTagFilter(ArFrame ar)
     {
         string[] names = [T(LocKeys.TeamsTagRaidwide), T(LocKeys.TeamsTagTankbuster), T(LocKeys.TeamsTagOther)];
-        using var block = ar.FlowBlock(T(LocKeys.TeamsFilterLabel), ChipsWidth(ar, names));
+        using var block = ar.FlowBlock(T(LocKeys.TeamsFilterLabel));
         ar.Chip(names[0] + "##tRw", ref _tagRaidwide);
         ImGui.SameLine();
         ar.Chip(names[1] + "##tTb", ref _tagTankbuster);
         ImGui.SameLine();
         ar.Chip(names[2] + "##tOt", ref _tagOther);
-    }
-
-    /// <summary>
-    /// How wide a row of chips is when every one is ticked (a ticked chip carries a tick before its text), in
-    /// unscaled pixels for a flow block: the library's chip measures, padding on both sides and the tick.
-    /// </summary>
-    private static float ChipsWidth(ArFrame ar, IReadOnlyList<string> labels)
-    {
-        var unit = ar.Px(ar.Style.SpaceUnit);
-        var mark = ImGui.GetTextLineHeight() * 0.8f;
-        var width = ImGui.GetStyle().ItemSpacing.X * Math.Max(0, labels.Count - 1);
-        foreach (var label in labels)
-        {
-            width += (unit * 7f) + mark + ImGui.CalcTextSize(label).X;
-        }
-
-        return width / ar.Px(1f);
     }
 
     /// <summary>The kinds of mechanic in the colours the timeline draws them in, as the filter chips name them.</summary>
@@ -210,46 +195,39 @@ public sealed partial class TeamsPage
             _tagOther);
         if (_mitCache is not { } cache || !ReferenceEquals(cache.Sheet, sheet) || cache.Signature != signature)
         {
-            cache = new MitCache(sheet, signature, BuildPhases(sheet, jobs));
+            cache = BuildTimeline(sheet, signature, jobs);
             _mitCache = cache;
         }
 
-        if (cache.Phases.Count == 0)
+        if (cache.Mechanics.Count == 0 && cache.Lanes.All(l => l.Actions.Count == 0))
         {
             ar.Caption(T(LocKeys.TeamsNoPlacements));
             return;
         }
 
-        // One timeline per phase, its name on its band; each scrolls along its time axis by itself, and the page
-        // scrolls down. Left to right or top to bottom as the settings say (operator decision 6).
-        var first = true;
-        foreach (var phase in cache.Phases)
-        {
-            if (!first)
-            {
-                ar.Space(Spacing.Section);
-            }
-
-            first = false;
-            ar.MitigationTimeline(
-                $"##mit{phase.Index}",
-                phase.Mechanics,
-                phase.Lanes,
-                phase.Duration,
-                new MitTimelineOptions { Vertical = _config.TeamsMitVertical, Phases = phase.Bands });
-        }
+        // Every visible phase on one timeline, one after the other, its name on the library's phase boundary; the
+        // times read from each phase's own start, as the server sends them. Left to right or top to bottom as the
+        // settings say (operator decision 6). The lists are the cached ones: the library converts them once.
+        ar.MitigationTimeline(
+            "##mit",
+            cache.Mechanics,
+            cache.Lanes,
+            cache.Duration,
+            new MitTimelineOptions { Vertical = _config.TeamsMitVertical, Phases = cache.Phases, PhaseTimes = cache.Phases is not null });
     }
 
     /// <summary>
-    /// The visible phases with their mechanics (filtered by kind) and one lane per job with its planned actions. A
-    /// phase shows when it is ticked and has anything left after the filters.
+    /// The timeline of the visible phases: their mechanics (filtered by kind), one lane per job with its planned
+    /// actions, and the phases themselves. A phase shows when it is ticked and has anything left after the filters.
     /// </summary>
     /// <remarks>
-    /// The server counts each phase from its own start (0:30 in phase three is not 0:30 in phase one), so every
-    /// phase is a timeline of its own from 0. Its band names it; a use before the pull, which only the first phase
-    /// can have, gets a band of its own before it.
+    /// The server counts each phase from its own start (0:30 in phase three is not 0:30 in phase one). Each entry
+    /// keeps that time and names its phase by its index among the visible ones; the library places the phases one
+    /// after the other. A phase's length is its last mechanic or effect and ten seconds (at least thirty), so a
+    /// mechanic's own duration counts too. A plan without phase names and with one phase has no phases at all: its
+    /// times are the pull's. A use before the pull stays before the first phase's start.
     /// </remarks>
-    private List<MitPhaseView> BuildPhases(MitSheet sheet, string[] jobs)
+    private MitCache BuildTimeline(MitSheet sheet, string signature, string[] jobs)
     {
         var cooldowns = (sheet.Cooldowns ?? []).ToDictionary(c => c.Id, c => c);
         var rows = sheet.Rows ?? [];
@@ -257,7 +235,15 @@ public sealed partial class TeamsPage
         var phases = sheet.Plan?.Phases ?? [];
         var phaseCount = Math.Max(1, _phaseChecked.Length);
         var named = phaseCount > 1 || phases.Count > 0;
-        var visible = new List<MitPhaseView>();
+        var mechanics = new List<MitMechanic>();
+        var actions = new Dictionary<string, List<MitAction>>(StringComparer.OrdinalIgnoreCase);
+        foreach (var job in jobs)
+        {
+            actions.TryAdd(job, []);
+        }
+
+        var bands = new List<ArsenalUI.MitPhase>();
+        var duration = 0;
         for (var p = 0; p < phaseCount; p++)
         {
             if (p < _phaseChecked.Length && !_phaseChecked[p])
@@ -266,55 +252,39 @@ public sealed partial class TeamsPage
             }
 
             var mechs = rows.Where(r => r.Phase == p && TagVisible(r.Tag)).OrderBy(r => r.TimeS).ToList();
-            var places = placements.Where(pl => pl.Phase == p && jobs.Contains(pl.Job, StringComparer.OrdinalIgnoreCase)).ToList();
+            var places = placements.Where(pl => pl.Phase == p && pl.Job is not null && actions.ContainsKey(pl.Job)).OrderBy(pl => pl.TimeS).ToList();
             if (mechs.Count == 0 && places.Count == 0)
             {
                 continue;
             }
 
-            var mechanics = mechs
-                .Select(m => new MitMechanic(m.TimeS, m.Label ?? string.Empty, Heavy(m.Tag)) { Kind = KindOf(m.Tag) })
-                .ToList();
-            var lanes = jobs
-                .Select(job => new MitLane(
-                    job,
-                    JobId(job) is { } id ? 62100 + id : null,
-                    places
-                        .Where(pl => string.Equals(pl.Job, job, StringComparison.OrdinalIgnoreCase))
-                        .OrderBy(pl => pl.TimeS)
-                        .Select(pl => MitUse(pl, cooldowns.GetValueOrDefault(pl.CatalogId)))
-                        .ToList()))
-                .ToList();
+            var index = bands.Count;
+            mechanics.AddRange(mechs.Select(m => new MitMechanic(m.TimeS, m.Label ?? string.Empty, Heavy(m.Tag)) { Kind = KindOf(m.Tag), Phase = index }));
+            foreach (var pl in places)
+            {
+                actions[pl.Job!].Add(MitUse(pl, cooldowns.GetValueOrDefault(pl.CatalogId)) with { Phase = index });
+            }
 
             var end = mechs.Select(m => m.TimeS + Math.Max(0, m.DurationS))
-                .Concat(places.Select(pl => pl.TimeS + Math.Max(cooldowns.GetValueOrDefault(pl.CatalogId)?.DurationS ?? 0, cooldowns.GetValueOrDefault(pl.CatalogId)?.RecastS ?? 0)))
+                .Concat(places.Select(pl => pl.TimeS + Math.Max(0, cooldowns.GetValueOrDefault(pl.CatalogId)?.DurationS ?? 0)))
                 .DefaultIfEmpty(0)
                 .Max();
-            var earliest = mechs.Select(m => m.TimeS).Concat(places.Select(pl => pl.TimeS)).DefaultIfEmpty(0).Min();
-            visible.Add(new MitPhaseView(p, mechanics, lanes, Math.Max(30, end + 10), Bands(PhaseName(phases, p), earliest, named)));
+            var length = Math.Max(30, end + 10);
+            bands.Add(new ArsenalUI.MitPhase(0f, PhaseName(phases, p)) { Length = length });
+
+            // The last phase shown runs on until its last cooldown is back, so no cooldown bar is cut at the end.
+            var recastEnd = places.Select(pl => pl.TimeS + (cooldowns.GetValueOrDefault(pl.CatalogId)?.RecastS ?? 0)).DefaultIfEmpty(0).Max();
+            duration = Math.Max(length, recastEnd + 10);
         }
 
-        return visible;
-    }
-
-    /// <summary>
-    /// The bands of one phase's timeline: "Pre-pull" from its earliest use where one lies before the pull, then the
-    /// phase's name from 0. Nothing for a plan without phases and without a use before the pull.
-    /// </summary>
-    private List<ArsenalUI.MitPhase>? Bands(string name, int earliest, bool named)
-    {
-        var bands = new List<ArsenalUI.MitPhase>(2);
-        if (earliest < 0)
+        var lanes = jobs.Select(job => new MitLane(job, JobId(job) is { } id ? 62100 + id : null, actions[job])).ToList();
+        if (!named || bands.Count == 0)
         {
-            bands.Add(new ArsenalUI.MitPhase(earliest, T(LocKeys.TeamsMitPrePull)));
+            return new MitCache(sheet, signature, mechanics, lanes, null, duration);
         }
 
-        if (named || bands.Count > 0)
-        {
-            bands.Add(new ArsenalUI.MitPhase(0f, name));
-        }
-
-        return bands.Count > 0 ? bands : null;
+        bands[^1] = bands[^1] with { Length = duration };
+        return new MitCache(sheet, signature, mechanics, lanes, bands, 0f);
     }
 
     /// <summary>The kind of a mechanic from its tag, which gives its colour on the timeline.</summary>
@@ -507,9 +477,16 @@ public sealed partial class TeamsPage
         }
     }
 
-    /// <summary>One phase's timeline, ready to draw: its mechanics, a lane per job, its length and its bands.</summary>
-    private sealed record MitPhaseView(int Index, IReadOnlyList<MitMechanic> Mechanics, IReadOnlyList<MitLane> Lanes, float Duration, IReadOnlyList<ArsenalUI.MitPhase>? Bands);
-
-    /// <summary>The timelines of one sheet under one set of filters.</summary>
-    private sealed record MitCache(MitSheet Sheet, string Signature, IReadOnlyList<MitPhaseView> Phases);
+    /// <summary>
+    /// The timeline of one sheet under one set of filters, ready to draw and kept between frames (the library
+    /// converts the phase times once per list): the mechanics, a lane per job, the visible phases (null for a plan
+    /// without phases) and, without phases, the timeline's length.
+    /// </summary>
+    private sealed record MitCache(
+        MitSheet Sheet,
+        string Signature,
+        IReadOnlyList<MitMechanic> Mechanics,
+        IReadOnlyList<MitLane> Lanes,
+        IReadOnlyList<ArsenalUI.MitPhase>? Phases,
+        float Duration);
 }
