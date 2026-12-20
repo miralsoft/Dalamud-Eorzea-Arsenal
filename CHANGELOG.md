@@ -234,7 +234,8 @@ Built in `release/v2.0.0`: the whole interface on ArsenalUI, a redesign and noth
   the page.
 
 - **Past dates**: in the dates and in the calendar's day a past date shows a "Vergangen" badge and "Deine Antwort:
-  Ja" instead of a bare "Ja"; how the others answered is behind the "?".
+  Ja" instead of a bare "Ja"; how the others answered is behind the "?". In the calendar's month the days before today
+  are dimmed.
 
 ### Fixed
 - **Mitigation plan**: the vertical timeline no longer adds a second scrollbar to a window large enough for it.

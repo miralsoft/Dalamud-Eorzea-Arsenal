@@ -123,7 +123,8 @@ public sealed class TeamsCalendarTab
 
         var selected = _selected;
         var marks = _marks;
-        if (ar.Calendar(CalendarId, ref selected, date => marks.TryGetValue(date, out var colours) ? colours : []))
+        // Days before today dimmed, still clickable (2.0 review, round 4; ArsenalUI 1.3).
+        if (ar.Calendar(CalendarId, ref selected, date => marks.TryGetValue(date, out var colours) ? colours : [], new CalendarOptions { DimPast = true }))
         {
             _selected = selected;
         }

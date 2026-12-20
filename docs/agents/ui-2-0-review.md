@@ -1634,3 +1634,5 @@ The page and block height diagnostics are removed (scroll jump confirmed gone).
   the calendar's day; the others' answers only behind the "?". Done. The month's past days dimmed: ArsenalUI 66.
 - Calendar sideways scrollbar still there: ArsenalUI 67 (a flow block that wraps after `SameLine` widens the
   content by the gap; also the Teams header's `AlignEnd`).
+- Pinned `[1.3.0-preview.15]`: item 66 used (`CalendarOptions { DimPast = true }` on the team calendar), item 67
+  automatic (no sideways scrollbar from a wrapped flow block or end-aligned group).
