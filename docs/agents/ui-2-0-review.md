@@ -1499,5 +1499,5 @@ plain symbols (no state).
     (this list is drawn by position, not as a table). Plugin: wrap the steps within the room.
   - Aufstellung table: the job icons sit higher than the text in their rows. Check `CellContent` there
     (plugin) or the centring (ArsenalUI).
-  - Zeiten: the absence there offers only "Löschen", the Abwesenheit tab "Bearbeiten" and "Löschen". Same
-    choices in both places? To decide.
+  - Zeiten: the absence there offers only "Löschen", the Abwesenheit tab "Bearbeiten" and "Löschen".
+    Decided (operator, lead agrees): stays so. Zeiten is the short overview; editing belongs to the form.
