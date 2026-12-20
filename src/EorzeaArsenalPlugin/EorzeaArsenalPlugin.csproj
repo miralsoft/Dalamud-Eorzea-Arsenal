@@ -43,7 +43,7 @@
       plugin ships its own copy, so the look changes when this line changes, not when a restore runs.
       Only here, never in the core, which stays free of Dalamud (2.0 concept, docs/agents/ui-2-0-redesign.md).
     -->
-    <PackageReference Include="ArsenalUI" Version="[1.3.0-preview.13]" />
+    <PackageReference Include="ArsenalUI" Version="[1.3.0-preview.14]" />
   </ItemGroup>
 
   <ItemGroup>
@@ -52,9 +52,9 @@
       plugin, taken from the restored package so they always match the pinned version. They land in a
       subfolder, which the packager skips; the target below adds it to the archive.
     -->
-    <Content Include="$(NuGetPackageRoot)arsenalui/1.3.0-preview.13/LICENSE" Link="licences/ArsenalUI/LICENSE" CopyToOutputDirectory="PreserveNewest" />
-    <Content Include="$(NuGetPackageRoot)arsenalui/1.3.0-preview.13/COPYING" Link="licences/ArsenalUI/COPYING" CopyToOutputDirectory="PreserveNewest" />
-    <Content Include="$(NuGetPackageRoot)arsenalui/1.3.0-preview.13/licences/fonts/*" LinkBase="licences/ArsenalUI/fonts" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="$(NuGetPackageRoot)arsenalui/1.3.0-preview.14/LICENSE" Link="licences/ArsenalUI/LICENSE" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="$(NuGetPackageRoot)arsenalui/1.3.0-preview.14/COPYING" Link="licences/ArsenalUI/COPYING" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="$(NuGetPackageRoot)arsenalui/1.3.0-preview.14/licences/fonts/*" LinkBase="licences/ArsenalUI/fonts" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 

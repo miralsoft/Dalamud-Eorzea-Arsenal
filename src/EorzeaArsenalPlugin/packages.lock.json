@@ -4,9 +4,9 @@
     "net10.0-windows7.0": {
       "ArsenalUI": {
         "type": "Direct",
-        "requested": "[1.3.0-preview.13, 1.3.0-preview.13]",
-        "resolved": "1.3.0-preview.13",
-        "contentHash": "DyukVuztXXkTNPpeVhBtUnFXfw6uoW8JrT0Nxn+MGn76sPvobfNwxInmNFp6vjjc/xP7b6hIrEXMHrGchisWtg=="
+        "requested": "[1.3.0-preview.14, 1.3.0-preview.14]",
+        "resolved": "1.3.0-preview.14",
+        "contentHash": "WFZ91iHG3OXdRnr+W8FF6QKuyMXv31TdRhKP5y5YGRoEDFnCFbbYxDKDwEvezJkgiISlHn57yHd2j3jAg386Og=="
       },
       "DalamudPackager": {
         "type": "Direct",

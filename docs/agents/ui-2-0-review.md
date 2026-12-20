@@ -1628,3 +1628,5 @@ The page and block height diagnostics are removed (scroll jump confirmed gone).
   leaves the machine, at most 2000 characters, two empty lines above for the player's words.
 - Kalender at a narrow window: a sideways scrollbar with nothing beside the month. Plugin: the month's flow block
   had a fixed 840 px, a few pixels more than the room; now at most the room.
+- Pinned `[1.3.0-preview.14]`: items 64 (search "nothing found" centred) and 65 (the "?" never under the control),
+  both automatic.
