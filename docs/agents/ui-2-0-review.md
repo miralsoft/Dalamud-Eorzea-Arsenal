@@ -1457,3 +1457,6 @@ plain symbols (no state).
 - Fine for the operator (counts right).
 - Proposal (lead): "20.000 fehlen" under "Kosmo-Kohle · 0 von 20.000" says the same twice (Offene Ziele and Was
   noch fehlt). Drop the line, or show it only where the count is not on the line above. Plugin; to decide.
+- Decisions (operator) for Ausrüstung: shopping list hover gets the item's icon and name on top (plugin);
+  Kaufberater shows "790" alone when nothing changes (plugin); the picker's filter chips must wrap (ArsenalUI
+  prompt). Ziele "fehlen" line: no answer yet.
