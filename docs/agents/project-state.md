@@ -23,6 +23,9 @@ released 2026-12-20, pinned); step C, every page on ArsenalUI 1.2.0 (shell, gear
 see the "Done in" sections of the review file). Left: the operator's look in game; the gaps found while
 adopting 1.2.0, collected for the next ArsenalUI version in `docs/agents/prompts/arsenalui-1-2-0-addendum.md`;
 then the frame cost (same four views), new help screenshots, the release.
+**Before the release:** while testing ArsenalUI 1.3 the plugin may pin a local prerelease `[1.3.0-preview.N]`
+from `../local-feed` through an untracked `nuget.config`; switch back to `[1.3.0]` from nuget.org and delete
+that `nuget.config` before 2.0 is pushed (CI cannot see the local feed).
 Later: the minimap anchor for the launcher (optional `ArsenalUI.GameUi`). The foundation alignment to 6.2.0
 runs on its own branch and joins `release/v2.0.0` later.
 
