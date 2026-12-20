@@ -966,3 +966,33 @@ Review, Goals and Relics only; the workarounds these pages named for 1.2.0 items
   flow blocks, "Gespeichert." as `RowText`, add/save with icons.
 - Not done, nothing to build: tabs wrapping (library), the segmented control's height (library). `ar.Value` had
   no place: every number on these tabs stands in a sentence, a marker or a table cell.
+
+# Review round 2 (2026-12-20, on ArsenalUI 1.2.0)
+
+## Overview and toolbar
+
+- The status dot before "Letzte Übertragung vor 9 Std." (toolbar) and before the inventory/checklist times
+  (overview) is not on the text's centre line. ArsenalUI: `StatusDot` and `TimeAgo` use the text line height,
+  not the 1.2.0 row height (addendum).
+- "Zu tun": the chevron on the right is too small and too far from the row's text; it gets lost. ArsenalUI
+  `ListItem` (addendum).
+- "Jetzt übertragen" too close to the main switch; the sync buttons too close to their dot. Plugin: done with
+  `ar.GroupGap()`.
+- "Webapp öffnen" with its icon: good.
+
+## Gear
+
+- View switch "Slot-Liste / Einkaufsliste / Raster": much better; the "?" after it is not centred
+  (ArsenalUI addendum 13). Filter wrapping: good. Slot list, shopping list, grid: good, spacing fine now.
+- Kaufberater: legend much better; "Mein Layout" with the picker much better.
+- Picker chip "augmented_crafted" untranslated: plugin, fixed ("Handwerk+" / "Crafted+", also for the raw
+  xivgear "AugCrafted").
+- Agent: the Kaufberater intro sentence moved behind a "?" next to "Aktualisieren".
+- Vorschau: fine.
+
+### Seen by the agent on the same screenshots
+
+- "Noch nötig" counts "1 von 1" are in the figure face as a whole, so "von" stands in monospace with wide
+  gaps ("0 von 4"); a value style for the numbers only would read better (ArsenalUI or a count component).
+- Kaufberater filter bar: "Reihenfolge" wraps to its own line on a wide window because the block widths are
+  guesses (ArsenalUI addendum 4, FlowBlock sizing).

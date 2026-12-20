@@ -177,8 +177,6 @@ public sealed class AdvisorPage : IMainPage
         ImGui.SetWindowFontScale(TextScale);
         try
         {
-            ar.Paragraph(T(LocKeys.AdvisorIntro));
-            ar.Gap();
             var sets = OfferedSets();
             var comparison = DrawToolbar(ar, sets);
             if (sets.Count == 0)
@@ -259,6 +257,10 @@ public sealed class AdvisorPage : IMainPage
             }
 
             ar.Tooltip(T(LocKeys.AdvisorRefreshHint));
+
+            // What the page is for, behind the "?" (long texts go there, 2.0 review).
+            ImGui.SameLine();
+            ar.HelpMarker(T(LocKeys.AdvisorIntro));
         }
 
         // The ranking is the server's, not ours: it schedules purchases against the weekly cap, so a

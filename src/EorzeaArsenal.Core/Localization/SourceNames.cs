@@ -19,6 +19,7 @@ public static class SourceNames
         ["raid"] = "source.raid",
         ["tome"] = "source.tome",
         ["augmented_tome"] = "source.augmented_tome",
+        ["augmented_crafted"] = "source.augmented_crafted",
         ["alliance"] = "source.alliance",
         ["dungeon"] = "source.dungeon",
         ["extreme"] = "source.extreme",
@@ -30,7 +31,7 @@ public static class SourceNames
         ["other"] = "source.other",
 
         // The raw xivgear spellings, as the advisor sends them.
-        ["augcrafted"] = "source.crafted",
+        ["augcrafted"] = "source.augmented_crafted",
         ["savageraid"] = "source.raid",
         ["normalraid"] = "source.raid",
         ["augtome"] = "source.augmented_tome",

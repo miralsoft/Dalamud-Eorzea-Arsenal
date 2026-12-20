@@ -114,7 +114,7 @@ public sealed class OverviewPage : IMainPage
     /// <summary>A sync's state beside its button: a dot, and when it last went through or that it never did.</summary>
     private void SyncState(ArFrame ar, DateTimeOffset? last, string labelKey)
     {
-        ImGui.SameLine();
+        ar.GroupGap();
         ar.StatusDot(last is null ? StatusKind.Offline : StatusKind.Online);
         ImGui.SameLine();
         if (last is { } when)

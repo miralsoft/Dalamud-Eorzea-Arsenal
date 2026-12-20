@@ -256,7 +256,8 @@ public sealed class MainWindow : ArsenalWindow
                 set(value);
             }
 
-            ImGui.SameLine();
+            // The switch and "push now" are two groups: the wider gap keeps them apart (2.0 review).
+            ar.GroupGap();
         }
 
         if (_rules.PushNow is { } push && ar.Button(_localizer.Get(LocKeys.PushNow), ButtonKind.Fill, enabled: on))

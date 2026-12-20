@@ -403,6 +403,7 @@ public sealed class Localizer : ILocalizer
         ["slot.ringright"] = "Ring (right)",
 
         ["source.crafted"] = "Crafted",
+        ["source.augmented_crafted"] = "Crafted+",
         ["source.raid"] = "Raid",
         ["source.tome"] = "Tomestone",
         ["source.augmented_tome"] = "Tome+",
@@ -1361,6 +1362,7 @@ public sealed class Localizer : ILocalizer
         ["slot.ringright"] = "Ring (rechts)",
 
         ["source.crafted"] = "Handwerk",
+        ["source.augmented_crafted"] = "Handwerk+",
         ["source.raid"] = "Raid",
         ["source.tome"] = "Steine",
         ["source.augmented_tome"] = "Tome+",

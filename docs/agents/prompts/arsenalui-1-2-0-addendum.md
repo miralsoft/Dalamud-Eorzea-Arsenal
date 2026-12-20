@@ -43,3 +43,12 @@ Points found while reworking the plugin after `arsenalui-1-2-0.md` was handed ov
 16. **`MitigationTimeline` with phases timed from their own start**: the server counts each phase's times
     from that phase's start, so one shared timeline with bands cannot place them; a phase offset per
     `MitPhase` (or per-phase time origin) would let one timeline show all phases.
+
+## Found in the operator's second look (on 1.2.0)
+
+17. **`StatusDot` and `TimeAgo` on the row centre line**: both are sized by the text line height, so next to a
+    button or in a toolbar the dot sits high and the time text does not share the controls' centre.
+18. **`ListItem` chevron**: too small and placed at the far right edge, far from the row's text; it gets lost.
+    A larger chevron and/or a maximum distance to the text (or a hover-only stronger chevron).
+19. **Counts like "1 von 3" in a value slot**: only the numbers should take the figure face; the word between
+    them in the body face (a count helper or `Value` that formats "{have} of {need}").
