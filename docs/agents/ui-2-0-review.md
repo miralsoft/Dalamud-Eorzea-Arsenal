@@ -1289,3 +1289,10 @@ Known from the operator: the account panel changes in ArsenalUI 1.3; What's new 
 - Not done here: calendar background, centre lines, table cells, fold style, phase boundary, fit-to-content
   windows (ArsenalUI 1.3.0 list). If ArsenalUI ever writes "x von y" in `SourcingSteps`, the counts can go
   back to the library's column.
+
+## Lead after the Teams merge (fix/2-0-sourcing-counts-library)
+
+- Reverted the SourcingView change that wrote "2 von 4" into the step text and stopped feeding ArsenalUI's
+  count column: that bypassed ArsenalUI (owner rule: no workarounds). The column shows "2/4" until ArsenalUI
+  1.3.0 formats it (prompt item 33). The take-back button after the poll's segmented control stays for now;
+  prompt item 34 asks ArsenalUI for a clearable segmented control.

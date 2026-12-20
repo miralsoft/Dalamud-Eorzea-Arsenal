@@ -114,6 +114,16 @@ change the plugin.
     not look like the rest. `ArsenalOverlay` is for player-placed overlays (drag, lock); a "companion" frame
     (or a rich-tooltip frame usable for a plugin-placed window) would fit.
 
+## Added after the prompt was handed over (2026-12-20)
+
+33. **`SourcingSteps` count column in the shared have/need form.** It writes "2/4" for every count; the plugin
+    writes "2 von 4" everywhere else (owner rule: one count form). Format the count column as "{have} of {need}"
+    in the host language (numbers in the figure face, the word in body text, see 19), for `Have/Need` and for
+    each `SourceCount`. The plugin keeps feeding the column and does not write its own counts into the text.
+34. **`SegmentedControl` that can be cleared.** A yes / maybe / no answer can be taken back; today clicking the
+    chosen segment does nothing, so the plugin adds a small "take back" button after the control. An option
+    (nullable index, or "click the chosen segment again to clear") would make that button unnecessary.
+
 ## Done means
 
 - Each item answered in the report; gallery shows each change; tests and docs per the repository's rules.
