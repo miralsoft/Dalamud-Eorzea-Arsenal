@@ -1460,3 +1460,13 @@ plain symbols (no state).
 - Decisions (operator) for Ausrüstung: shopping list hover gets the item's icon and name on top (plugin);
   Kaufberater shows "790" alone when nothing changes (plugin); the picker's filter chips must wrap (ArsenalUI
   prompt). Ziele "fehlen" line: no answer yet.
+- Ziele, decided (operator): drop the "20.000 fehlen" line (the count says it). "Gebraucht für" as a small list,
+  one line per goal with the goal item's icon, smaller than the cards of Offene Ziele. Plugin.
+
+### Relikte
+- Fine for the operator.
+- Lead: Handwerk und Sammeln, Kosmo-Werkzeuge: the stage track (14+ stages) runs past the right edge and the page
+  gets a horizontal scrollbar; "Nächste Stufe: Mowen-Kreuzschlag..." is cut at the right too. `StageTrack` has a
+  fixed stage size (plugin passes 26). Proposal: ArsenalUI's track fits its room (smaller stages down to a
+  minimum, then a second line); the "next stage" link wraps under the track when there is no room. ArsenalUI
+  for the track (to discuss), plugin for where the link goes.
