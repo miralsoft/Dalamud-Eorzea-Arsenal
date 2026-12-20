@@ -180,6 +180,10 @@ Expected: the card starts with its first section.
 The launcher's context menu cuts "Dieses Symbol ausblenden": the text runs past the menu's frame. Expected: the
 menu takes the width of its longest entry (with icon and check box), as every other menu.
 
+Seen in a second place since: the plugin's right-click menu on a farm step cuts "NPC auf Karte anzeigen: Th..."
+(one `MenuItem` with an icon inside `BeginMenu`). So it is every menu, not only the launcher's: a menu is as wide
+as its longest entry.
+
 ## 54 Wrapping keeps a no-break space
 
 The wrapping of item 37 breaks between "iLvl" and its number ("... · iLvl" / "780"). Expected: a no-break space
@@ -206,11 +210,18 @@ it). So every id inside such a cell is new each frame:
   (the plugin's line-up table: job icons sit high);
 - `cellContentHeights` gains an entry per content cell per frame and never shrinks (memory grows for as long as a
   table is shown);
-- ImGui's click needs the same id on press and release, so buttons in such cells may miss clicks (not yet seen in
-  game, follows from the ids).
+- ImGui's click needs the same id on press and release, so buttons in such cells miss clicks. **Confirmed in game:**
+  "Bearbeiten" and "Löschen" in the plugin's absence table do nothing at all; the same delete outside a table
+  works. This makes buttons in tables unusable, so it is the most urgent item.
 
 Expected: stable ids, e.g. keyed by table id, row and column, or the counter reset per table and per frame; the
 stored heights keyed the same way. Please also check that `Table` pops the id it pushes for the table itself.
+
+## 57 Combo: the open list as wide as its entries
+
+A combo sized to its widest entry (item 39, the plugin's absence hours "19:00") opens a list that is narrower than
+its entries: the list takes the field's width and its scrollbar takes room from it, so "00:00" reads "00:0".
+Expected: the open list is at least as wide as its widest entry plus the scrollbar and padding.
 
 One more may follow once the plugin has measured it: the scrollbar of a long page (Gear vs BiS) jumping a
 little while scrolling fast.

@@ -130,7 +130,7 @@ public sealed class MainWindow : ArsenalWindow
 
         Size = new Vector2(1100f, 760f);
         SizeCondition = ImGuiCond.FirstUseEver;
-        SizeConstraints = new WindowSizeConstraints { MinimumSize = new Vector2(760f, 480f) };
+        SizeConstraints = new WindowSizeConstraints { MinimumSize = new Vector2(980f, 480f) };
 
         Add(MainPage.Overview, LocKeys.NavOverview, FontAwesomeIcon.Home, () => _rules.Connected(), [pages.Overview], []);
         Add(MainPage.Gear, LocKeys.NavGear, FontAwesomeIcon.BalanceScale, () => _rules.Connected(),

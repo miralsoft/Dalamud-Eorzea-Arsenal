@@ -217,6 +217,8 @@ Built in `release/v2.0.0`: the whole interface on ArsenalUI, a redesign and noth
   longer repeat what is missing under the count, and "Gebraucht für" lists each goal on a line with its icon;
   the report form says how many characters are left before you can send.
 
+- **Main window**: at least 980 pixels wide, so the pages never fall into a layout too narrow to read.
+
 ### Fixed
 - **Mitigation plan**: the vertical timeline no longer adds a second scrollbar to a window large enough for it.
 - **Mitigation plan**: an action's description shows its values again ("Dauer: 10 Sekunden" instead of

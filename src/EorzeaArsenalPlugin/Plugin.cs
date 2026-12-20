@@ -475,6 +475,7 @@ public sealed class Plugin : IDalamudPlugin
             () => _features.Has(FeatureNames.TeamGoals), IsCurrency, _log);
 
         _bisPage = new BisPage(_config, _store, _localizer, _bisService, _gearSource, _obtainService, _worldActions, _holdingsService, _advisorService, ServerCharacterId, Save, LinkItemInChat, () => _jobTable.Current, OpenExternalLink, _goalActions);
+        _bisPage.Debug = _log.Debug;
         _advisorPage = new AdvisorPage(_config, _store, _localizer, _bisService, _advisorService, _trackedItems, _holdingsService, _obtainService, _gearSource, _worldActions, ServerCharacterId, LinkItemInChat, _goalActions);
 #if EORZEA_ARSENAL_DEVTOOLS
         // Named once, used twice: each probe is a button, and "Everything" is all of them in order. A

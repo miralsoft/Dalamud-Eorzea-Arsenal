@@ -1571,3 +1571,11 @@ plain symbols (no state).
   `CellButton`, `CellCheckbox`, `CellStar`) changes every frame, which ImGui's click-on-release needs to stay
   stable. ArsenalUI: reset `tableCellIds` per table or per frame (or key by table, row and column). Also seen:
   `Table` pushes `ImGui.PushID(id)` and neither it nor `EndTable` pops it.
+
+### After building round 4 (operator)
+- Farm by member: no sideways scrollbar any more at normal widths. Fine.
+- Abwesenheit: "Bearbeiten" / "Löschen" in "Deine Abwesenheiten" do nothing (confirms ArsenalUI item 56: cell ids
+  change every frame, clicks are lost). Zeiten's delete (no table) works.
+- Abwesenheit hours combo: its open list is narrower than "00:00". ArsenalUI item 57.
+- Farm step right-click menu: "NPC auf Karte anzeigen: ..." cut. ArsenalUI item 53, widened to every menu.
+- Main window minimum width larger (operator), so very narrow layouts cannot happen. Plugin.

@@ -552,11 +552,31 @@ public sealed class BisPage : IMainPage
         foreach (var slot in slots)
         {
             var piece = target?.Items.GetValueOrDefault(slot.Slot);
+            var slotTop = ImGui.GetCursorPosY();
             DrawSlot(ar, comparison.GearIndex, slot, piece, piece?.Source ?? target?.Source, target?.IsCraft == true);
+            MeasureBlock($"#{comparison.GearIndex} {slot.Slot}", ImGui.GetCursorPosY() - slotTop);
         }
 
+        var needsTop = ImGui.GetCursorPosY();
         DrawSetNeeds(ar, comparison, target);
+        MeasureBlock($"#{comparison.GearIndex} needs", ImGui.GetCursorPosY() - needsTop);
         ar.Divider();
+    }
+
+    // Temporary diagnostic (2.0 review, round 4): which block of the page changes its height between frames.
+    private readonly Dictionary<string, float> _blockHeights = new(StringComparer.Ordinal);
+
+    /// <summary>A line for the log at debug level, for the page-height diagnostic.</summary>
+    internal Action<string>? Debug { get; set; }
+
+    private void MeasureBlock(string key, float height)
+    {
+        if (_blockHeights.TryGetValue(key, out var before) && MathF.Abs(before - height) > 0.5f)
+        {
+            Debug?.Invoke(string.Create(CultureInfo.InvariantCulture, $"Block height changed: {key} {before:0.0} -> {height:0.0}."));
+        }
+
+        _blockHeights[key] = height;
     }
 
     /// <summary>
