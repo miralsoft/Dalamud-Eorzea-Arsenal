@@ -321,3 +321,24 @@ On a narrow window a setting's name with its help marker runs under the control:
 "Sammlung (Reittiere, Begleiter, Orchestrion-Rollen, Karten und mehr) ?". The name column seems to be measured
 without the marker (and its gap). Expected: the name and its "?" together decide where the name wraps or the control
 moves, so the control never covers the marker.
+
+## Added after preview 14 (item 66 and 67)
+
+## 66 Calendar: days before today dimmed
+
+The month calendar marks today and the chosen day; past days look like the coming ones. Expected (agreed with the
+operator): an option to dim the days before today (number and marks in the muted colour, still clickable), e.g.
+`ar.Calendar(id, ref selected, marks, new CalendarOptions { DimPast = true })` or a parameter; the plugin turns it
+on for its team calendar.
+
+## 67 A sideways scrollbar from `SameLine` followed by `NewLine`
+
+At a narrower window every tab of the plugin's Teams page (Kalender, Farm, Abwesenheit...) still shows a sideways
+scrollbar, with nothing to the right. Likely cause: `FlowBlock` (and `AlignEnd`) first call `ImGui.SameLine(...)`
+and only then decide that the block does not fit and call `ImGui.NewLine()`. `NewLine` submits an item at the
+cursor `SameLine` left behind, right of the previous block plus the gap, and ImGui's `ItemSize` takes that position
+into `CursorMaxPos.x`, so the content is wider than the window by up to the gap (more than a scrollbar's width,
+so item 61's margin does not hide it). On the calendar tab: the month block fills the width, the day block wraps
+under it, and the page scrolls sideways by the flow's gap. Expected: decide before moving the cursor (from
+`GetItemRectMax()` plus the gap against the right edge), or restore `CursorMaxPos.x` when the block wraps, so a
+wrapped block never widens the content.
