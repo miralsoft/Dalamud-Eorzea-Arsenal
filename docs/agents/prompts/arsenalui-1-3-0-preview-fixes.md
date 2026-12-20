@@ -223,5 +223,22 @@ A combo sized to its widest entry (item 39, the plugin's absence hours "19:00") 
 its entries: the list takes the field's width and its scrollbar takes room from it, so "00:00" reads "00:0".
 Expected: the open list is at least as wide as its widest entry plus the scrollbar and padding.
 
-One more may follow once the plugin has measured it: the scrollbar of a long page (Gear vs BiS) jumping a
-little while scrolling fast.
+## 58 Beside: blocks that change their height every frame
+
+Measured in game: on the plugin's Gear vs BiS slot list (blocks beside an item icon, `using (ar.Beside())`) the
+page height changes in almost every frame, also with the pointer still and no scrolling, so the scrollbar jumps.
+Per slot the block's height flips between two values that differ by about 10 px (49 / 59, 58 / 68, 93 / 103,
+209 / 219), frame after frame. Likely cause, two parts:
+
+1. **The shift makes the line taller.** `Beside()` moves the cursor down to the centred `top` before `BeginGroup`.
+   `EndGroup` then lays the group out from that lower start, and the line keeps the icon's height on top of it, so
+   the next line starts lower by the shift (about 10 px here). A block that was centred is taller than one that was
+   not.
+2. **The key is the position.** The height is remembered by the cursor's position in the window. When one block
+   gets taller, every block below moves, their keys change, their heights are not found, they are not centred and
+   get shorter, which moves the blocks again: the layout never settles.
+
+Expected: centring never changes the height of the line (offset the group's content inside it, or end the line at
+the taller of item and block, not at the shifted start plus the item's height), and a key that does not depend on
+where the block happens to be (an id from the id stack, as other components do). The plugin uses `Beside` on the
+BiS slot rows and on the Kaufberater's "Jetzt am besten" and steps.

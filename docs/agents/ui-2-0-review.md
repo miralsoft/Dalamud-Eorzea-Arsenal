@@ -1579,3 +1579,7 @@ plain symbols (no state).
 - Abwesenheit hours combo: its open list is narrower than "00:00". ArsenalUI item 57.
 - Farm step right-click menu: "NPC auf Karte anzeigen: ..." cut. ArsenalUI item 53, widened to every menu.
 - Main window minimum width larger (operator), so very narrow layouts cannot happen. Plugin.
+- Scroll jump on Gear vs BiS, measured: every slot block flips its height by about 10 px from frame to frame
+  (49 / 59, 93 / 103, 209 / 219), with the pointer still too. Cause: ArsenalUI `Beside` (the centring shift makes
+  the line taller, and the remembered height is keyed by position, so the layout never settles). ArsenalUI item 58.
+  The diagnostics stay until preview 4 is checked, then go.
