@@ -1501,3 +1501,13 @@ plain symbols (no state).
     (plugin) or the centring (ArsenalUI).
   - Zeiten: the absence there offers only "Löschen", the Abwesenheit tab "Bearbeiten" and "Löschen".
     Decided (operator, lead agrees): stays so. Zeiten is the short overview; editing belongs to the form.
+
+### Freigaben
+- Fine for the operator.
+
+### Einstellungen
+- Fine for the operator (help markers, texts, search, indented child rows, Verbindung with the wide URL field
+  and "Verbindung testen").
+- Teams tab: the search field at the top is shorter than on the other tabs; it must keep the same full width on
+  every tab. `SettingsSearch` -> `SearchField` takes the item width; something on the Teams tab changes it
+  (find out: plugin leaking an item width, or ArsenalUI).
