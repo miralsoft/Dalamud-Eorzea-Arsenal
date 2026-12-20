@@ -1511,3 +1511,10 @@ plain symbols (no state).
 - Teams tab: the search field at the top is shorter than on the other tabs; it must keep the same full width on
   every tab. `SettingsSearch` -> `SearchField` takes the item width; something on the Teams tab changes it
   (find out: plugin leaking an item width, or ArsenalUI).
+- Settings search (operator: "das muss besser werden"): the results have no context, there are large empty
+  gaps between them and a stray "?" at the end. Cause, in ArsenalUI: while searching, every `Heading` outside a
+  setting row is suppressed (`SuppressedBySearch`), so the plugin's tab names and section headings vanish, while
+  `Gap`/`Space` and `HelpMarker` are not, so their room and a heading's "?" stay. Proposal (to discuss):
+  ArsenalUI keeps a heading while a row under it (up to the next heading of the same level) matched last frame,
+  as it does for cards, so a result reads "Übertragung" / "Wann übertragen wird" / the row; gaps, spaces and
+  help markers outside rows are left out while searching. The plugin already draws each tab under its name.
