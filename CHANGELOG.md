@@ -168,6 +168,10 @@ Built in `release/v2.0.0`: the whole interface on ArsenalUI, a redesign and noth
   in a table, one column per drop, so the icons line up; farm by boss is a table per fight, one row per piece
   with everybody who needs it beside it, for loot decisions at a glance.
 
+- **ArsenalUI 1.3**: what is new folds the older versions by itself; the problem report on the rail opens without
+  touching the page shown; the quantity and report windows open as large as their content; the address fields
+  in the settings start right after their name; the set comparison in the review no longer reacts to the mouse.
+
 ### Fixed
 - Folding sections no longer show their id in the title ("##needs10") on BiS, advisor and team contents.
 - The own answer to a date or a poll was marked with a dot the font does not have and read "= Ja"; the

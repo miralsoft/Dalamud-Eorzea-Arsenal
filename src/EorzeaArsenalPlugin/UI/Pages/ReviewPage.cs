@@ -1593,7 +1593,8 @@ public sealed class ReviewPage : IMainPage
         }
 
         ar.Paragraph(T(LocKeys.ReviewCompareSides, leftName, rightName), ar.Style.TextMuted);
-        ar.GearCompare(id, left, right, slot => (int)slot < matches.Length ? matches[(int)slot] : GearMatch.Same);
+        // The options overload is quiet (no hover, no hand): a click here does nothing (ArsenalUI 1.3).
+        ar.GearCompare(id, left, right, new GearCompareOptions { Match = slot => (int)slot < matches.Length ? matches[(int)slot] : GearMatch.Same });
 
         // Anything the server sends that this build has no place for. Never normally drawn, and better
         // than a slot that quietly is not in the comparison at all.

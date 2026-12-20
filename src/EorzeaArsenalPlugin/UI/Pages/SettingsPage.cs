@@ -339,7 +339,7 @@ public sealed class SettingsPage : IMainPage, IDisposable
     {
         // A text setting like every other row, the test as the row's own action (ArsenalUI 1.2.0).
         var test = false;
-        using (ar.SettingRow(T(LocKeys.BaseUrlLabel), null, T(LocKeys.BaseUrlHint)))
+        using (ar.SettingRow(T(LocKeys.BaseUrlLabel), null, T(LocKeys.BaseUrlHint), wideControl: true))
         {
             if (ar.TextField("##baseUrl", ref _baseUrl))
             {
@@ -472,7 +472,7 @@ public sealed class SettingsPage : IMainPage, IDisposable
         string[] levels = [T(LocKeys.VerbosityQuiet), T(LocKeys.VerbosityNormal), T(LocKeys.VerbosityVerbose)];
         ComboRow(ar, T(LocKeys.Verbosity), null, (int)_config.Verbosity, levels, i => _config.Verbosity = (LogVerbosity)i);
 
-        using (ar.SettingRow(T(LocKeys.WebAppUrlLabel), null, T(LocKeys.WebAppUrlHint)))
+        using (ar.SettingRow(T(LocKeys.WebAppUrlLabel), null, T(LocKeys.WebAppUrlHint), wideControl: true))
         {
             if (ar.TextField("##webAppUrl", ref _webAppUrl))
             {

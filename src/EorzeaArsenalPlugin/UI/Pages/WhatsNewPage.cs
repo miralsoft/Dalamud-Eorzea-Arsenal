@@ -71,17 +71,9 @@ public sealed class WhatsNewPage : IMainPage
             return;
         }
 
-        ar.WhatsNew([_notes[0]], _seenBefore);
-        for (var i = 1; i < _notes.Count; i++)
-        {
-            var note = _notes[i];
-            ar.Gap();
-            // The section shows its title as given; the version alone keeps it apart from the others.
-            if (ar.Section($"{note.Version}   ·   {note.Date}", defaultOpen: false))
-            {
-                ar.WhatsNew([note], _seenBefore);
-            }
-        }
+        // ArsenalUI 1.3 folds the older versions itself: the newest (and every unseen one) open as cards, each older
+        // one a row "1.3.0 · 29.11.2026" that opens to its notes without repeating version and date.
+        ar.WhatsNew(_notes, _seenBefore, openNewest: 1);
     }
 
     /// <summary>Our note in the library's shape: the four kinds as its four sections, in their order.</summary>

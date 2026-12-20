@@ -190,7 +190,7 @@ public sealed class MainWindow : ArsenalWindow
 
     /// <summary>
     /// Adds an entry at the end of the rail that runs an action instead of showing a page (the problem report,
-    /// which is a window of its own); the page shown stays selected.
+    /// which is a window of its own); ArsenalUI keeps the page shown selected (`NavItem.Action`, 1.3).
     /// </summary>
     /// <param name="labelKey">The entry's text key.</param>
     /// <param name="icon">The icon, the same as the action's title bar button.</param>
@@ -357,9 +357,10 @@ public sealed class MainWindow : ArsenalWindow
                 Navigation.Add(new NavItem(_localizer.Get(entry.LabelKey), entry.Icon) { Group = Group(entry.GroupKey) });
             }
 
-            foreach (var (key, icon, _) in _railActions)
+            // Entries that act without changing the page (ArsenalUI 1.3): the problem report opens its window.
+            foreach (var (key, icon, run) in _railActions)
             {
-                Navigation.Add(new NavItem(_localizer.Get(key), icon) { Group = Group(LocKeys.NavGroupPlugin) });
+                Navigation.Add(new NavItem(_localizer.Get(key), icon) { Group = Group(LocKeys.NavGroupPlugin), Action = run });
             }
 
             // The command palette (Ctrl+K): the plugin's actions, then every page offered, in the language shown.
@@ -381,14 +382,8 @@ public sealed class MainWindow : ArsenalWindow
         }
         else
         {
-            // The player picked another entry on the rail: a page, or an action after the pages.
-            if (Page >= _rail.Count && Page - _rail.Count < _railActions.Count)
-            {
-                var run = _railActions[Page - _rail.Count].Run;
-                SelectPage(_current);
-                run();
-            }
-            else if (Page >= 0 && Page < _rail.Count && _rail[Page].Id != _current)
+            // The player picked another page on the rail (action entries do not change the page).
+            if (Page >= 0 && Page < _rail.Count && _rail[Page].Id != _current)
             {
                 _current = _rail[Page].Id;
                 Store();

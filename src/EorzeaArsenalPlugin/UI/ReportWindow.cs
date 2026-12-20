@@ -66,9 +66,9 @@ public sealed class ReportWindow : ArsenalWindow
         _describeClient = describeClient;
 
         // A window of its own in the theme (2.0): a report is started from any page and from the title bar,
-        // and the form should stay open beside the page it is about.
-        Size = new Vector2(620f, 640f);
-        SizeCondition = ImGuiCond.FirstUseEver;
+        // and the form should stay open beside the page it is about. Its height follows the form, so no scrollbar
+        // is needed (2.0 review, ArsenalUI 1.3).
+        FitToContent = new ContentFit { Width = 620f, MinHeight = 360f, MaxScreenShare = 0.85f };
     }
 
     private string T(string key) => _localizer.Get(key);

@@ -43,9 +43,8 @@ public sealed class GoalQuantityWindow : ArsenalWindow
         ShowWindowMenu = false;
         _localizer = localizer;
         AllowCompact = false;
-        FitHeightToContent = true;
-        Size = new Vector2(380f, 260f);
-        SizeCondition = ImGuiCond.Appearing;
+        // Opens as large as its content needs, never cut and without a scrollbar (2.0 review, ArsenalUI 1.3).
+        FitToContent = new ContentFit { Width = 380f, MinHeight = 180f, MaxScreenShare = 0.6f };
     }
 
     private int Max => _team is null ? MaxQuantity : TeamGoalLimits.MaxQty;
