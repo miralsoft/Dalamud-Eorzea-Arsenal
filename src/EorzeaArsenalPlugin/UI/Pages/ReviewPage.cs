@@ -32,7 +32,8 @@ namespace EorzeaArsenal.Plugin.UI.Pages;
 /// Almost everything this page draws contains a name somebody else chose: a gearset name, a team name. It
 /// goes only through ArsenalUI components that draw it unformatted (paragraphs, tooltips, table cells,
 /// callouts, combo entries), so a percent sign in a team name stays a percent sign. Names never go into a
-/// button label or a caption, which read "##" as the start of an identifier.
+/// button label, a link, a caption or row text, which read "##" as the start of an identifier; the one
+/// exception, the set's name at the head of a card, falls back to a paragraph where the name holds "##".
 /// </para>
 /// </remarks>
 public sealed class ReviewPage : IMainPage
@@ -40,40 +41,28 @@ public sealed class ReviewPage : IMainPage
     /// <summary>Icon edge length on a card. The strip has to read as gear at a glance, not as a toolbar.</summary>
     private const float IconSize = 32f;
 
-    /// <summary>
-    /// Edge length of a comparison tile. The same size the gear page uses, so the two read as one thing.
-    /// </summary>
-    private const float TileSize = 48f;
-
     /// <summary>The confirm dialog's identifier.</summary>
     private const string ConfirmId = "##reviewConfirm";
 
-    /// <summary>A tile with nothing on it: no tooltip, no marks, the placeholder only.</summary>
-    private static readonly GameTileMarks NoMarks = new();
-
-    // The character-screen layout, the same one the gear page uses: each row holds a left and a right
-    // slot at the same height. Two pages showing the same gear in two arrangements would be two things
-    // to learn instead of one.
-    private static readonly (string Left, string Right)[] GridRows =
-    [
-        ("Weapon", "OffHand"),
-        ("Head", "Ears"),
-        ("Body", "Neck"),
-        ("Hands", "Wrists"),
-        ("Legs", "RingLeft"),
-        ("Feet", "RingRight"),
-    ];
-
     /// <summary>
-    /// Slots a job may legitimately not have at all, as opposed to have and leave empty.
+    /// The API's slot keys against the library's slots, for the comparison. A slot neither set fills reads
+    /// empty on both sides; the library draws every slot, the off hand of a job without one included.
     /// </summary>
-    /// <remarks>
-    /// Only the off hand. A Paladin carries a shield there and a crafter or gatherer a second tool, so on
-    /// those sets the slot is filled and never reaches the placeholder; on a Dragoon nothing in the game
-    /// can ever go there, and a placeholder there invites the reader to look for what is missing.
-    /// </remarks>
-    private static readonly IReadOnlySet<string> OptionalSlots =
-        new HashSet<string>(["OffHand"], StringComparer.Ordinal);
+    private static readonly (string Key, GearSlot Slot)[] CompareSlots =
+    [
+        ("Weapon", GearSlot.MainHand),
+        ("OffHand", GearSlot.OffHand),
+        ("Head", GearSlot.Head),
+        ("Body", GearSlot.Body),
+        ("Hands", GearSlot.Hands),
+        ("Legs", GearSlot.Legs),
+        ("Feet", GearSlot.Feet),
+        ("Ears", GearSlot.Ears),
+        ("Neck", GearSlot.Neck),
+        ("Wrists", GearSlot.Wrists),
+        ("RingLeft", GearSlot.RingLeft),
+        ("RingRight", GearSlot.RingRight),
+    ];
 
     private readonly ReviewService _review;
     private readonly KeyScopeService _keyScopes;
@@ -94,10 +83,6 @@ public sealed class ReviewPage : IMainPage
     // and that is the whole safety argument: a Clear() from a task while Draw is asking Contains() is a
     // race on a HashSet, and an exception on the framework thread breaks the page rather than logging.
     private volatile bool _resetAfterDecision;
-
-    // Which cards currently show the other set instead of their own. Drawing state only, so it lives on
-    // the drawing thread like the rest and is never touched from a task.
-    private readonly HashSet<string> _showOther = new(StringComparer.Ordinal);
 
     /// <summary>Inventory rows whose gear grid the reader has opened.</summary>
     private readonly HashSet<string> _showGear = new(StringComparer.Ordinal);
@@ -343,7 +328,7 @@ public sealed class ReviewPage : IMainPage
                 Refresh();
             }
 
-            ar.Callout(T(LocKeys.ReviewTitle), T(LocKeys.ReviewCharacterChanged), CalloutKind.Info);
+            ar.Callout(T(LocKeys.ReviewCharacterChanged), CalloutKind.Info);
             return;
         }
 
@@ -360,7 +345,7 @@ public sealed class ReviewPage : IMainPage
         }
 
         // Every choice made on these cards belongs to one reading of the state and dies with it. The picked
-        // candidate, the flipped comparisons and the struck-out pairings were all made against the mapping
+        // candidate, the unfolded gear and the struck-out pairings were all made against the mapping
         // in front of the player, and the token is exactly the name of that mapping: a new one means the
         // server recomputed, and a selection made against the old one is a leftover pretending to be an
         // answer. This was visible: after a bulk accept, a candidate picked minutes earlier was still in
@@ -372,7 +357,6 @@ public sealed class ReviewPage : IMainPage
         {
             _shownToken = token;
             _openCandidate = null;
-            _showOther.Clear();
             _showGear.Clear();
             _struckOut.Clear();
         }
@@ -460,28 +444,30 @@ public sealed class ReviewPage : IMainPage
     /// </summary>
     /// <param name="ar">The frame scope.</param>
     /// <param name="state">The reconciliation state as last read.</param>
+    /// <remarks>
+    /// Without a title: each carried the page's own name above its sentence, which said nothing the page does
+    /// not, so the sentence and its mark are the whole notice.
+    /// </remarks>
     private void DrawNotices(ArFrame ar, ReviewState state)
     {
-        var title = T(LocKeys.ReviewTitle);
         if (_review.BackoffRemaining is { } waiting)
         {
-            ar.Callout(title, T(LocKeys.ReviewWaiting, (int)Math.Ceiling(waiting.TotalSeconds)), CalloutKind.Warning);
+            ar.Callout(T(LocKeys.ReviewWaiting, (int)Math.Ceiling(waiting.TotalSeconds)), CalloutKind.Warning);
         }
 
         if (_staleNotice)
         {
-            ar.Callout(title, T(LocKeys.ReviewStale), CalloutKind.Warning);
+            ar.Callout(T(LocKeys.ReviewStale), CalloutKind.Warning);
         }
 
         if (_refusal is { } refusal)
         {
-            ar.Callout(title, Refusal(refusal), CalloutKind.Error);
+            ar.Callout(Refusal(refusal), CalloutKind.Error);
         }
 
         if (_alsoSettled > 0)
         {
             ar.Callout(
-                title,
                 _alsoSettled == 1 ? T(LocKeys.ReviewAlsoSettledOne) : T(LocKeys.ReviewAlsoSettledMany, _alsoSettled),
                 CalloutKind.Success);
         }
@@ -491,7 +477,7 @@ public sealed class ReviewPage : IMainPage
         // fault, and it is why the bulk door exists at all.
         if (state.Held.Count >= 3 && state.Held.TrueForAll(EveryCandidateIsHandMade))
         {
-            ar.Callout(title, T(LocKeys.ReviewWebsiteFirst, state.Held.Count), CalloutKind.Info);
+            ar.Callout(T(LocKeys.ReviewWebsiteFirst, state.Held.Count), CalloutKind.Info);
         }
     }
 
@@ -538,6 +524,11 @@ public sealed class ReviewPage : IMainPage
     /// <param name="ar">The frame scope.</param>
     /// <param name="job">The job code the server sent, or nothing.</param>
     /// <param name="name">The set's name.</param>
+    /// <remarks>
+    /// Row text, so the name sits on the row's centre line with the link or the "?" after it. Row text reads
+    /// "##" as the start of an identifier, so a name that contains it is drawn as a paragraph instead and
+    /// keeps every character.
+    /// </remarks>
     private static void DrawSetName(ArFrame ar, string? job, string name)
     {
         if (JobId(job) is { } id)
@@ -547,11 +538,19 @@ public sealed class ReviewPage : IMainPage
         }
         else if (job is { Length: > 0 })
         {
-            ar.Paragraph(job, ar.Style.Title);
+            // A job code the library does not know, such as a new job: the server's code, never a name.
+            ar.RowText(job, ar.Style.Title);
             ImGui.SameLine();
         }
 
-        ar.Paragraph(name, ar.Style.Title);
+        if (name.Contains("##", StringComparison.Ordinal))
+        {
+            ar.Paragraph(name, ar.Style.Title);
+        }
+        else
+        {
+            ar.RowText(name, ar.Style.Title);
+        }
     }
 
     /// <summary>The game's ClassJob id for a job code, from the library's job list, or nothing.</summary>
@@ -840,13 +839,11 @@ public sealed class ReviewPage : IMainPage
         using var id = ImRaii.PushId(candidate.SetUid ?? string.Empty);
 
         var name = Named(string.IsNullOrWhiteSpace(candidate.Name) ? "-" : candidate.Name!, candidate.SetUid);
-        var key = candidate.SetUid ?? string.Empty;
 
         // The shared head. With a picker directly above it, the name and the score are already on screen
         // and the headline drops them; without one there is nothing else on the card carrying them.
         var pairs = DrawComparisonHead(
             ar,
-            key,
             held.Items,
             candidate.Items,
             name,
@@ -856,18 +853,18 @@ public sealed class ReviewPage : IMainPage
             candidate.Hidden
                 ? $"{CandidateOrigin(candidate)}, {T(LocKeys.ReviewHiddenOnSite)}"
                 : CandidateOrigin(candidate),
-
-            // Same rule as the inventory card, which had it and this one did not: the website only where
-            // the set cannot be looked at in game. A candidate the plugin governs is a gearset somewhere
-            // in the player's list; a hand-made one exists nowhere else.
-            string.Equals(candidate.Source, GearsetSource.Plugin, StringComparison.Ordinal)
-                ? null
-                : candidate.Url,
-            T(LocKeys.ReviewShowInGame),
-            out _,
             nameInHeadline: held.Candidates.Count <= 1);
 
-        ar.Gap();
+        // Same rule as the inventory card, which had it and this one did not: the website only where the set
+        // cannot be looked at in game. A candidate the plugin governs is a gearset somewhere in the player's
+        // list; a hand-made one exists nowhere else.
+        if (!string.Equals(candidate.Source, GearsetSource.Plugin, StringComparison.Ordinal) &&
+            candidate.Url is { Length: > 0 } url)
+        {
+            DrawSiteLink(ar, url, "candsite");
+        }
+
+        ar.Space(Spacing.Section);
 
         // Both of these belong to the candidate, so they sit under its comparison head rather than up with
         // the question: with only one candidate the question carries nothing for it, and drawing "stop
@@ -932,14 +929,17 @@ public sealed class ReviewPage : IMainPage
         // than warning, because answering that way leaves this row and everything on it exactly as it is.
         // The rewrite dropped both of these lines and the pin one only came back when a card carrying one
         // was in front of us.
+        //
+        // Each a state line with a tick: what stays is the state, and the tick says so before the sentence does.
         if (candidate.HasPin)
         {
-            ar.Paragraph(T(LocKeys.ReviewKeepsPin, name));
+            ar.StateLine(BadgeState.Ok, T(LocKeys.ReviewKeepsPin, name));
         }
 
         if (candidate.HasTeamShare && candidate.TeamNames.Count > 0)
         {
-            ar.Paragraph(
+            ar.StateLine(
+                BadgeState.Ok,
                 T(
                     candidate.TeamNames.Count == 1 ? LocKeys.ReviewKeepsShareOne : LocKeys.ReviewKeepsShareMany,
                     TeamList(candidate.TeamNames),
@@ -947,7 +947,12 @@ public sealed class ReviewPage : IMainPage
         }
 
         ar.Gap();
-        DrawComparison(ar, pairs, "##cmpcand");
+        DrawComparison(
+            ar,
+            pairs,
+            "##cmpcand",
+            Named(string.IsNullOrWhiteSpace(held.Name) ? "-" : held.Name!, held.SetUid),
+            name);
     }
 
     /// <summary>
@@ -1061,13 +1066,15 @@ public sealed class ReviewPage : IMainPage
             else
             {
                 var adoptions = ReviewRules.AdoptionCount(state, pairs);
+                // A notice rather than a line in the waiting colour: it warns before a press, which is what a
+                // warning callout is for, and coloured text read as one more kind of alarm.
                 if (adoptions > 0)
                 {
-                    ar.Paragraph(
+                    ar.Callout(
                         adoptions == 1
                             ? T(LocKeys.ReviewAcceptAdoptionsOne)
                             : T(LocKeys.ReviewAcceptAdoptionsMany, adoptions),
-                        ar.Style.Wait.Text);
+                        CalloutKind.Warning);
                 }
 
                 // How many of how many, not a bare count. "Accept all 1 proposals" was both ungrammatical and
@@ -1227,8 +1234,7 @@ public sealed class ReviewPage : IMainPage
             return;
         }
 
-        ar.Gap();
-
+        // No gap of its own: the section keeps the section step before itself.
         var asideLabel = aside.Count == 1
             ? T(LocKeys.ReviewAsideGroupOne)
             : T(LocKeys.ReviewAsideGroupMany, aside.Count);
@@ -1274,7 +1280,9 @@ public sealed class ReviewPage : IMainPage
 
         ar.Pagination("##cards", ref cursor, count);
         ImGui.SameLine();
-        ar.Caption(T(LocKeys.ReviewPosition, cursor + 1, count));
+
+        // A count standing as a value, on the centre line of the arrows beside it.
+        ar.Value(T(LocKeys.ReviewPosition, cursor + 1, count));
         ar.Gap();
     }
 
@@ -1521,35 +1529,27 @@ public sealed class ReviewPage : IMainPage
     private uint? Icon(int itemId) => _itemIcon(itemId) is var icon && icon != 0 ? icon : null;
 
     /// <summary>
-    /// Two sets as one grid: this row's gear, each tile with a marker of how that slot relates to the
-    /// other set, and the other side named wherever the two disagree.
+    /// Two sets side by side, slot by slot, in the library's comparison: the slot, this set's piece, a mark
+    /// for how the two relate, and the other set's piece.
     /// </summary>
     /// <param name="ar">The frame scope.</param>
     /// <param name="pairs">The comparison, already computed.</param>
-    /// <param name="tableId">Something unique, so two comparisons on one card keep their own columns.</param>
+    /// <param name="id">Something unique, so two comparisons on one card stay apart.</param>
+    /// <param name="leftName">The set on the left, as a sentence names it.</param>
+    /// <param name="rightName">The set on the right, as a sentence names it.</param>
     /// <remarks>
     /// <para>
-    /// No caption and no counts of its own: the head above the grid says what the two sides are and how
-    /// many slots agree, and repeating it here put the same fact on screen twice.
+    /// No counts of its own: the head above says how many slots agree, and repeating it here put the same
+    /// fact on screen twice. One line names the two sides, because the comparison has no column heads.
     /// </para>
     /// <para>
-    /// One grid and not two strips. A set that agrees everywhere drawn twice is the same picture twice,
-    /// and the reader has to find the difference by scanning back and forth between two rows of small
-    /// squares. Here the tiles that agree are quiet and the ones that do not carry a marker and the other
-    /// item's name beside them, so the difference is read rather than searched for.
-    /// </para>
-    /// <para>
-    /// The 1.x window bordered each tile in the colour of its state. The page says the state with a marker
-    /// that has its own sign (a clock for other materia, a cross for another piece), every deviation is
-    /// written out beside its tile, and hovering any tile names the state. That is not only for people who
-    /// cannot separate the hues.
-    /// </para>
-    /// <para>
-    /// A stock ImGui table: ArsenalUI's gear slots draw one set without a state per slot, and its compare
-    /// view compares lines of text, so neither holds two sets slot by slot.
+    /// The mark says the state by shape as well as colour: a tick for the same piece, a half diamond for
+    /// other materia, a cross for another piece, a clock where only one side fills the slot. Other materia
+    /// is the state the server's numbers cannot express: it counts a slot as matched when the item id
+    /// agrees, so a pair that differs only in its melds reads 100 % and is still not the same set.
     /// </para>
     /// </remarks>
-    private void DrawComparison(ArFrame ar, IReadOnlyList<SlotPair> pairs, string tableId)
+    private void DrawComparison(ArFrame ar, IReadOnlyList<SlotPair> pairs, string id, string leftName, string rightName)
     {
         if (pairs.Count == 0)
         {
@@ -1563,23 +1563,32 @@ public sealed class ReviewPage : IMainPage
             bySlot[pair.Slot] = pair;
         }
 
-        using (var table = ImRaii.Table(tableId, 4, ImGuiTableFlags.PadOuterX))
+        var left = new GearPiece?[CompareSlots.Length];
+        var right = new GearPiece?[CompareSlots.Length];
+        var matches = new GearMatch[CompareSlots.Length];
+        foreach (var (key, slot) in CompareSlots)
         {
-            if (table)
+            var at = (int)slot;
+            if (!bySlot.TryGetValue(key, out var pair))
             {
-                ImGui.TableSetupColumn("li", ImGuiTableColumnFlags.WidthFixed, ar.Px(TileSize));
-                ImGui.TableSetupColumn("ld", ImGuiTableColumnFlags.WidthStretch);
-                ImGui.TableSetupColumn("ri", ImGuiTableColumnFlags.WidthFixed, ar.Px(TileSize));
-                ImGui.TableSetupColumn("rd", ImGuiTableColumnFlags.WidthStretch);
-
-                foreach (var (left, right) in GridRows)
-                {
-                    ImGui.TableNextRow();
-                    DrawSlotCells(ar, tableId, left, bySlot);
-                    DrawSlotCells(ar, tableId, right, bySlot);
-                }
+                // Neither side fills it: nothing to compare, and the slot reads empty on both sides.
+                matches[at] = GearMatch.Same;
+                continue;
             }
+
+            left[at] = Piece(pair.Mine);
+            right[at] = Piece(pair.Theirs);
+            matches[at] = pair.Agreement switch
+            {
+                SlotAgreement.Same => GearMatch.Same,
+                SlotAgreement.MateriaDiffers => GearMatch.OtherMateria,
+                _ when pair.Mine is null || pair.Theirs is null => GearMatch.Missing,
+                _ => GearMatch.Different,
+            };
         }
+
+        ar.Paragraph(T(LocKeys.ReviewCompareSides, leftName, rightName), ar.Style.TextMuted);
+        ar.GearCompare(id, left, right, slot => (int)slot < matches.Length ? matches[(int)slot] : GearMatch.Same);
 
         // Anything the server sends that this build has no place for. Never normally drawn, and better
         // than a slot that quietly is not in the comparison at all.
@@ -1592,124 +1601,11 @@ public sealed class ReviewPage : IMainPage
         }
     }
 
-    /// <summary>One slot as two cells: the tile, and the name with the other side beside it.</summary>
-    /// <param name="ar">The frame scope.</param>
-    /// <param name="tableId">The grid this belongs to, so ids stay unique.</param>
-    /// <param name="slotKey">The slot.</param>
-    /// <param name="bySlot">The comparison, keyed by slot.</param>
-    private void DrawSlotCells(ArFrame ar, string tableId, string slotKey, Dictionary<string, SlotPair> bySlot)
-    {
-        var found = bySlot.TryGetValue(slotKey, out var pair);
-
-        ImGui.TableNextColumn();
-        DrawCompareTile(ar, tableId, slotKey, found ? pair : null);
-
-        ImGui.TableNextColumn();
-        if (found)
-        {
-            DrawCompareDetail(ar, pair!);
-        }
-    }
-
-    /// <summary>
-    /// The tile: this side's piece, with the slot's state on hover. A slot only the other side fills gets
-    /// the empty placeholder, so the two halves of the grid stay in step.
-    /// </summary>
-    /// <param name="ar">The frame scope.</param>
-    /// <param name="tableId">The grid this belongs to.</param>
-    /// <param name="slotKey">The slot.</param>
-    /// <param name="pair">The comparison for it, or nothing when neither side fills it.</param>
-    private void DrawCompareTile(ArFrame ar, string tableId, string slotKey, SlotPair? pair)
-    {
-        var id = $"##tile{tableId}_{slotKey}";
-        if (pair is null)
-        {
-            // An empty slot and a slot the job does not have are two different things, and only one of
-            // them is worth a placeholder. On everything but the off hand, neither side filling it is a
-            // finding: the placeholder keeps the two halves of the grid in step and says "nothing here".
-            // The off hand is the one slot a job may simply not own, so a placeholder there reads as missing
-            // data on a Dragoon. It stays for a Paladin's shield and for a crafter's or gatherer's second
-            // tool, because those sets do fill it and the pair is then not null at all. The cell is
-            // occupied either way, so the layout does not move.
-            if (OptionalSlots.Contains(slotKey))
-            {
-                ImGui.Dummy(new System.Numerics.Vector2(ar.Px(TileSize)));
-            }
-            else
-            {
-                ar.GameTile(id, null, NoMarks, TileSize);
-            }
-
-            return;
-        }
-
-        ar.GameTile(
-            id,
-            pair.Mine is { } mine ? Icon(mine.Id) : null,
-            new GameTileMarks { Tooltip = SlotTooltip(pair) },
-            TileSize);
-    }
-
-    /// <summary>
-    /// The name beside a tile, and where the two sides disagree, a marker for how and what the other one
-    /// has there instead.
-    /// </summary>
-    /// <param name="ar">The frame scope.</param>
-    /// <param name="pair">The slot.</param>
-    /// <remarks>
-    /// A slot that agrees is only its name, and one that does not carries a marker, so the eye goes to what
-    /// differs rather than to a wall of ticks. The other side is named only where it is a difference:
-    /// repeating an identical name under every tile is noise dressed as thoroughness.
-    /// </remarks>
-    private void DrawCompareDetail(ArFrame ar, SlotPair pair)
-    {
-        var mine = pair.Mine is { } item ? _itemName(item.Id) : T(LocKeys.ReviewCompareNothing);
-
-        // The name stays in the quiet colour whatever the slot does. Four item names in red under a red
-        // delete button read as "something is broken here", and nothing is: another piece is only another
-        // piece. The state is carried by the marker and, where it matters, by the line underneath.
-        ar.Paragraph(mine);
-
-        if (pair.Agreement == SlotAgreement.Same)
-        {
-            return;
-        }
-
-        ar.Badge(WordFor(pair), StateOf(pair.Agreement), compact: true);
-
-        // Other materia is the whole statement, and the marker already makes it; the line names the other
-        // piece wherever there is another piece to name.
-        if (pair.Agreement != SlotAgreement.MateriaDiffers)
-        {
-            var theirs = pair.Theirs is { } other ? _itemName(other.Id) : T(LocKeys.ReviewCompareNothing);
-            ar.Paragraph(T(LocKeys.ReviewCompareOther, theirs), ar.Style.TextMuted);
-        }
-    }
-
-    /// <summary>The marker of a slot state.</summary>
-    /// <param name="agreement">The state.</param>
-    /// <returns>Its marker.</returns>
-    /// <remarks>
-    /// Other materia is the state the numbers cannot express: the server counts a slot as matched when the
-    /// item id agrees, so a pair that differs only in its melds reads 100 % and is still not the same set.
-    /// </remarks>
-    private static BadgeState StateOf(SlotAgreement agreement) => agreement switch
-    {
-        SlotAgreement.Same => BadgeState.Ok,
-        SlotAgreement.MateriaDiffers => BadgeState.Wait,
-        _ => BadgeState.Miss,
-    };
-
-    /// <summary>What one slot says on hover: which slot, both sides of it, and how the two relate.</summary>
-    /// <param name="pair">The slot.</param>
-    /// <returns>The tooltip text.</returns>
-    private string SlotTooltip(SlotPair pair)
-    {
-        var slot = T(SlotNames.LocKey(pair.Slot));
-        var mine = pair.Mine is { } a ? _itemName(a.Id) : T(LocKeys.ReviewCompareNothing);
-        var theirs = pair.Theirs is { } b ? _itemName(b.Id) : T(LocKeys.ReviewCompareNothing);
-        return $"{slot}\n{mine}\n{T(LocKeys.ReviewCompareOther, theirs)}\n{WordFor(pair)}";
-    }
+    /// <summary>A piece for the comparison: the game's icon and name, nothing where the slot is empty.</summary>
+    /// <param name="item">The item, or nothing.</param>
+    /// <returns>The piece, or <see langword="null"/>.</returns>
+    private GearPiece? Piece(ItemDto? item) =>
+        item is { Id: > 0 } ? new GearPiece(Icon(item.Id) ?? 0, _itemName(item.Id), 0, item.Hq == true) : null;
 
     /// <summary>The state of a slot in words, because a colour alone is a statement nobody can quote.</summary>
     /// <param name="pair">The slot.</param>
@@ -1846,7 +1742,6 @@ public sealed class ReviewPage : IMainPage
         // check it.
         var pairs = DrawComparisonHead(
             ar,
-            key,
             row.Items,
             best.Items,
             name,
@@ -1854,15 +1749,16 @@ public sealed class ReviewPage : IMainPage
             best.MatchedSlots,
             best.TotalSlots,
             origin: SimilarOrigin(best),
-            url: string.Equals(best.Source, GearsetSource.Plugin, StringComparison.Ordinal) ? null : best.Url,
-            backTooltip: T(LocKeys.ReviewShowThisRow),
-            out var endsWithControl,
             nameInHeadline: advice is null,
-            allowSwap: showGear,
             headline: advice?.Verdict != OrphanVerdict.Copy);
 
-        if (endsWithControl)
+        // The controls that look rather than decide, on a row of their own with the section step above it, so
+        // they do not hang on the line before them. Both sets stand side by side in the comparison, so there is
+        // no switch for which set is shown any more.
+        ar.Space(Spacing.Section);
+        if (!string.Equals(best.Source, GearsetSource.Plugin, StringComparison.Ordinal) && best.Url is { Length: > 0 } url)
         {
+            DrawSiteLink(ar, url, "similarsite");
             ImGui.SameLine();
         }
 
@@ -1871,7 +1767,7 @@ public sealed class ReviewPage : IMainPage
         if (showGear)
         {
             ar.Gap();
-            DrawComparison(ar, pairs, "##cmpsimilar");
+            DrawComparison(ar, pairs, "##cmpsimilar", Named(string.IsNullOrWhiteSpace(row.Name) ? "-" : row.Name!, row.SetUid), name);
         }
 
         // The verdict about this pair is not repeated here. It is the first thing on the card, above the
@@ -1890,20 +1786,13 @@ public sealed class ReviewPage : IMainPage
     /// The head of a comparison between two sets, wherever two sets are held against each other.
     /// </summary>
     /// <param name="ar">The frame scope.</param>
-    /// <param name="key">What the swap state is remembered under.</param>
-    /// <param name="mine">The set the tiles show while the comparison is the right way round.</param>
-    /// <param name="theirs">The set it is held against.</param>
+    /// <param name="mine">The set on the left of the comparison: the one the card is about.</param>
+    /// <param name="theirs">The set it is held against, on the right.</param>
     /// <param name="otherName">What to call the other set.</param>
     /// <param name="probability">The server's score for the pair.</param>
     /// <param name="matchedSlots">The server's own numerator, for the hover.</param>
     /// <param name="totalSlots">The server's own denominator, for the hover.</param>
     /// <param name="origin">Where the other row came from, or empty where the card says it elsewhere.</param>
-    /// <param name="url">The other row on the website, or nothing where the button does not belong.</param>
-    /// <param name="backTooltip">What turning the comparison back means, which differs by card.</param>
-    /// <param name="endsWithControl">
-    /// Whether the last thing drawn is one of the small buttons, so the caller may put another beside it.
-    /// </param>
-    /// <param name="allowSwap">Whether the control that turns the comparison round belongs on screen.</param>
     /// <param name="nameInHeadline">
     /// Whether the headline names the other set. False where a picker or the advice directly above already
     /// does, which would otherwise put the same name twice on one card.
@@ -1916,12 +1805,12 @@ public sealed class ReviewPage : IMainPage
     /// <remarks>
     /// One method because it is one thing. The question card and the inventory card each grew their own
     /// version of this, and they drifted: an origin written out on one and folded behind a "(?)" on the
-    /// other, a swap button sitting inside the sentence on one after it had been moved out on the other.
-    /// Two pieces of code doing the same job will always end up looking like two different features.
+    /// other. Two pieces of code doing the same job will always end up looking like two different features.
+    /// The controls that look rather than decide (the website, the gear) are the caller's, on a row of their
+    /// own under this head.
     /// </remarks>
     private IReadOnlyList<SlotPair> DrawComparisonHead(
         ArFrame ar,
-        string key,
         IReadOnlyDictionary<string, ItemDto>? mine,
         IReadOnlyDictionary<string, ItemDto>? theirs,
         string otherName,
@@ -1929,17 +1818,10 @@ public sealed class ReviewPage : IMainPage
         int matchedSlots,
         int totalSlots,
         string origin,
-        string? url,
-        string backTooltip,
-        out bool endsWithControl,
         bool nameInHeadline = true,
-        bool allowSwap = true,
         bool headline = true)
     {
-        var showOther = _showOther.Contains(key);
-        var pairs = showOther
-            ? SetComparison.Compare(theirs, mine)
-            : SetComparison.Compare(mine, theirs);
+        var pairs = SetComparison.Compare(mine, theirs);
 
         // Written in the quiet colour whatever the server proposed. It used to go green on the proposed
         // candidate, which put a reassuring colour over a line reading "9 different" and made the colour
@@ -1947,11 +1829,7 @@ public sealed class ReviewPage : IMainPage
         if (headline)
         {
             var counts = CountsText(pairs);
-            ar.Paragraph(
-                nameInHeadline
-                    ? T(showOther ? LocKeys.ReviewSimilarToFlipped : LocKeys.ReviewSimilarTo, otherName, probability, counts)
-                    : showOther ? T(LocKeys.ReviewCountsFlipped, counts) : counts);
-
+            ar.Paragraph(nameInHeadline ? T(LocKeys.ReviewSimilarTo, otherName, probability, counts) : counts);
             ar.Tooltip(T(LocKeys.ReviewSimilarServerCount, matchedSlots, totalSlots, probability));
         }
 
@@ -1963,45 +1841,6 @@ public sealed class ReviewPage : IMainPage
         if (origin.Length > 0)
         {
             ar.Caption(origin);
-        }
-
-        // And the two controls that look rather than decide, on a line of their own. They used to sit
-        // inside the headline, where pressing the swap rewrote the sentence they were standing in and
-        // shifted everything after them out from under the cursor. The label says what the button does
-        // rather than what it will show, so it keeps its width and nothing moves at all.
-        endsWithControl = false;
-        if (url is { Length: > 0 })
-        {
-            using (ImRaii.PushId($"headsite{key}"))
-            {
-                if (ar.Button(T(LocKeys.ReviewOpenOnSite), ButtonKind.Text))
-                {
-                    _openLink(url);
-                }
-            }
-
-            endsWithControl = true;
-        }
-
-        // Not offered while the gear is folded away: it turns the tiles round, and with no tiles on screen
-        // it is a button that does nothing a reader can see.
-        if (allowSwap)
-        {
-            if (endsWithControl)
-            {
-                ImGui.SameLine();
-            }
-
-            if (ar.Button(T(LocKeys.ReviewSwapSides), ButtonKind.Tonal))
-            {
-                if (!_showOther.Remove(key))
-                {
-                    _showOther.Add(key);
-                }
-            }
-
-            ar.Tooltip(showOther ? backTooltip : T(LocKeys.ReviewShowOther, otherName));
-            endsWithControl = true;
         }
 
         return pairs;
@@ -2060,12 +1899,12 @@ public sealed class ReviewPage : IMainPage
         _ => T(LocKeys.ReviewIgnore),
     };
 
-    /// <summary>The way to the row on the website, as a quiet button beside whatever names the row.</summary>
+    /// <summary>The way to the row on the website, as an external link beside whatever names the row.</summary>
     /// <param name="ar">The frame scope.</param>
     /// <param name="url">The address, or nothing when the server sent none.</param>
     /// <param name="id">Something unique, since a card can name more than one set.</param>
     /// <remarks>
-    /// Beside the name it belongs to, and never twice on one card. Two buttons reading "open on the
+    /// Beside the name it belongs to, and never twice on one card. Two links reading "open on the
     /// website" under one another is a card asking which set the reader meant, which is a question the
     /// card is supposed to be answering.
     /// </remarks>
@@ -2077,12 +1916,18 @@ public sealed class ReviewPage : IMainPage
         }
 
         ImGui.SameLine();
-        using (ImRaii.PushId(id))
+        DrawSiteLink(ar, url, id);
+    }
+
+    /// <summary>"Open on the website" as the library's external link, the address on hover.</summary>
+    /// <param name="ar">The frame scope.</param>
+    /// <param name="url">The address.</param>
+    /// <param name="id">Something unique, since a card can name more than one set.</param>
+    private void DrawSiteLink(ArFrame ar, string url, string id)
+    {
+        if (ar.Link($"{T(LocKeys.ReviewOpenOnSite)}##{id}", LinkKind.External, url))
         {
-            if (ar.Button(T(LocKeys.ReviewOpenOnSite), ButtonKind.Text))
-            {
-                _openLink(url);
-            }
+            _openLink(url);
         }
     }
 
@@ -2185,9 +2030,9 @@ public sealed class ReviewPage : IMainPage
     /// and its heading says so; a release, a link or the bulk accept confirm with the ordinary button.
     /// </para>
     /// <para>
-    /// The dialog's confirm stays live while a call is in flight or a rate limit is waited out. The service
-    /// queues behind its own lock and answers a rate limit without a request, and the waiting notice above
-    /// the cards says how long, so a press then is held off rather than lost silently.
+    /// The dialog's confirm is greyed while a call is in flight or a rate limit is waited out, like every
+    /// other button on the page: a confirm that looks alive and is then held off says less than one that is
+    /// plainly waiting, and the waiting notice above the cards says how long. Cancel stays live.
     /// </para>
     /// </remarks>
     private void DrawConfirm(ArFrame ar)
@@ -2203,7 +2048,7 @@ public sealed class ReviewPage : IMainPage
             return;
         }
 
-        switch (ar.ConfirmDialog(ConfirmId, pending.Title, pending.Text, pending.Confirm, pending.Destructive))
+        switch (ar.ConfirmDialog(ConfirmId, pending.Title, pending.Text, pending.Confirm, pending.Destructive, confirmEnabled: !Blocked))
         {
             case ConfirmResult.Cancelled:
                 _pending = null;

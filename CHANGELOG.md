@@ -95,6 +95,15 @@ Built in `release/v2.0.0`: the whole interface on ArsenalUI, a redesign and noth
 - **Teams FFLogs and absences**: one row per report (date, kills in green, wipes in red, a marker per fight);
   absences as a table with "Bearbeiten" and "Löschen" as buttons (deleting asks first), the note beside the
   dates in the form, "Gespeichert." beside the button, and whether an absence holds for this team or all.
+- **Reconciliation on ArsenalUI 1.2.0**: "show the gear" puts both sets side by side in the library's gear
+  comparison (no more switching which set is shown); "open on the website" is a link; notices without the
+  page's name as title; the confirm button waits while a call runs or the rate limit holds.
+- **Goals on ArsenalUI 1.2.0**: item names and "open on the website" are links with their icon; a goal of
+  several shows a bar with "3 von 10"; "Remove goal" keeps its size while it asks and greys while a change
+  is sent; what is missing is a value instead of a clock badge.
+- **Relics on ArsenalUI 1.2.0**: a filter "All / Only open" and the stage legend in its own quiet frame on
+  one row; "4 of 21 jobs done", the bar and its percent on one line; the next stage as a link on one line,
+  so open and finished rows are equally tall; larger stage circles.
 
 ### Fixed
 - Folding sections no longer show their id in the title ("##needs10") on BiS, advisor and team contents.

@@ -12,14 +12,15 @@ namespace EorzeaArsenal.Plugin.UI.Pages;
 
 /// <summary>
 /// The relic page (server 1.5), laid out like the website's relic page: per series a section with "x of y
-/// jobs done" and a progress meter, per open job its icon and name, its stages as a track (held, ticked by hand,
+/// jobs done" and a progress bar on one row, per open job its icon and name, its stages as a track (held, ticked by hand,
 /// missing) and the next stage by name, which opens the job's row on the website; the finished jobs fold under
-/// one line. Combat and crafting/gathering are two tabs; "only open" hides finished jobs. Everything shown comes
+/// one line. Combat and crafting/gathering are two tabs; the filter "only open" hides finished jobs. Everything shown comes
 /// from the server through <see cref="RelicService"/>; a stage is ticked only when the player clicks it.
 /// </summary>
 public sealed class RelicPage : IMainPage, IDisposable
 {
-    private const float StageSize = 24f;
+    /// <summary>The library's own stage size: at the smaller 24 the numbers 10 to 20 were cramped in their circles.</summary>
+    private const float StageSize = 26f;
 
     private readonly Localizer _localizer;
     private readonly RelicService _relics;
@@ -34,7 +35,9 @@ public sealed class RelicPage : IMainPage, IDisposable
     private readonly CancellationTokenSource _cts = new();
     private volatile string? _message;
     private volatile bool _ticking;
-    private bool _onlyOpen;
+
+    /// <summary>The filter: 0 shows every job, 1 only the open ones.</summary>
+    private int _filter;
     private int _tab;
 
     /// <summary>Creates the page.</summary>
@@ -99,7 +102,8 @@ public sealed class RelicPage : IMainPage, IDisposable
         var mine = _relics.Mine;
         if (!_inventorySyncOn() || mine is { InventorySynced: false })
         {
-            ar.Callout(T(LocKeys.RelicOpen), T(LocKeys.RelicInventoryOff), CalloutKind.Warning);
+            // No title: "Relics" above a notice on the relic page said nothing the page does not.
+            ar.Callout(T(LocKeys.RelicInventoryOff), CalloutKind.Warning);
             if (ar.Button(T(LocKeys.OpenSettings), ButtonKind.Tonal))
             {
                 _openConfig();
@@ -108,7 +112,7 @@ public sealed class RelicPage : IMainPage, IDisposable
 
         if (_message is { } message)
         {
-            ar.Callout(T(LocKeys.RelicOpen), message, CalloutKind.Warning);
+            ar.Callout(message, CalloutKind.Warning);
         }
 
         var catalog = _relics.CatalogFor(Language);
@@ -132,60 +136,89 @@ public sealed class RelicPage : IMainPage, IDisposable
             ar.Caption(T(LocKeys.RelicNoCharacter));
         }
 
-        ar.Gap();
+        // The section step between a notice above and the tabs, where there is one; nothing at the very top.
+        if (ImGui.GetCursorPosY() > ImGui.GetCursorStartPos().Y)
+        {
+            ar.Space(Spacing.Section);
+        }
+
         ar.Tabs("##relicTabs", ref _tab, [T(LocKeys.RelicCombat), T(LocKeys.RelicCraft)]);
-        ar.Switch(T(LocKeys.RelicOnlyOpen), ref _onlyOpen);
+
+        // The filter and the legend share one row, the toolbar's two groups: what is shown, then what the marks
+        // mean. A segmented control says "filter" where a switch read like a setting.
+        ar.SegmentedControl("##relicFilter", ref _filter, [T(LocKeys.RelicShowAll), T(LocKeys.RelicOnlyOpen)]);
+        ar.GroupGap();
         DrawLegend(ar);
-        ar.Gap();
 
         var kind = _tab == 0 ? "combat" : "craft";
-        foreach (var series in RelicService.NewestFirst(catalog.Series.Where(s => string.Equals(s.Kind, kind, StringComparison.Ordinal))))
+        var groups = RelicService.NewestFirst(catalog.Series.Where(s => string.Equals(s.Kind, kind, StringComparison.Ordinal))).ToList();
+
+        // One label column for every group of the tab, as wide as its widest "21 of 21 jobs done", so the bars
+        // start in one place and do not shift as a count grows.
+        var labelWidth = 0f;
+        foreach (var series in groups)
+        {
+            if (mine?.Series.FirstOrDefault(s => s.Key == series.Key) is { } p)
+            {
+                labelWidth = MathF.Max(labelWidth, ImGui.CalcTextSize(SeriesCount(p.Of, p.Of)).X);
+                labelWidth = MathF.Max(labelWidth, ImGui.CalcTextSize(SeriesCount(p.Done, p.Of)).X);
+            }
+        }
+
+        foreach (var series in groups)
         {
             var progress = mine?.Series.FirstOrDefault(s => s.Key == series.Key);
 
             // The section shows its title as given, so the identity goes on the ID stack, not into the title.
             // Every group starts folded: the folded header with its bar is the summary (operator decision).
+            // The section keeps the section step before itself, so no gap is added between groups.
             ImGui.PushID(series.Key);
             var open = ar.Section(series.Name ?? series.Key, defaultOpen: false);
             ImGui.PopID();
             if (progress is not null)
             {
-                // "4 of 21 jobs done" as the bar's own label, in the body size rather than the small text at
-                // the end of the header row, and on the line the bar already has, so it costs no row.
-                var count = _localizer.Get(progress.Of == 1 ? LocKeys.RelicSeriesCountOne : LocKeys.RelicSeriesCountMany, progress.Done, progress.Of);
-                ar.ProgressMeter(progress.Of > 0 ? Math.Clamp(progress.Done / (float)progress.Of, 0f, 1f) : 0f, count);
+                DrawSeriesProgress(ar, progress, labelWidth);
             }
 
             if (open)
             {
+                ar.Space();
                 DrawSeries(ar, series, progress, characterId);
             }
-
-            ar.Gap();
         }
     }
 
+    /// <summary>"4 of 21 jobs done" or its one-job form.</summary>
+    private string SeriesCount(int done, int of) =>
+        _localizer.Get(of == 1 ? LocKeys.RelicSeriesCountOne : LocKeys.RelicSeriesCountMany, done, of);
+
     /// <summary>
-    /// The three marks with their names, drawn with the same track as the stages, and a "?" with what counts
-    /// and what a click does: long text goes behind the "?", not onto the page.
+    /// A group's progress on one row: "4 of 21 jobs done" in the body size, then the bar with the percent beside
+    /// it, the bar's value column reserved for "100 %" so it does not jump (operator decision: save the row).
+    /// </summary>
+    private void DrawSeriesProgress(ArFrame ar, MyRelicSeries progress, float labelWidth)
+    {
+        var left = ImGui.GetCursorPosX();
+        ar.RowText(SeriesCount(progress.Done, progress.Of));
+        ImGui.SameLine(left + labelWidth + ImGui.GetStyle().ItemSpacing.X);
+        ImGui.SetNextItemWidth(ImGui.GetContentRegionAvail().X);
+        ar.ProgressBar(progress.Of > 0 ? Math.Clamp(progress.Done / (float)progress.Of, 0f, 1f) : 0f);
+    }
+
+    /// <summary>
+    /// The three stage marks with their names in the library's legend (a quiet frame that never reacts to the
+    /// pointer), and a "?" with what counts and what a click does: long text goes behind the "?".
     /// </summary>
     private void DrawLegend(ArFrame ar)
     {
-        LegendItem(ar, "held", StageState.Held, T(LocKeys.RelicLegendHeld));
-        ImGui.SameLine();
-        LegendItem(ar, "ticked", StageState.Ticked, T(LocKeys.RelicLegendTicked));
-        ImGui.SameLine();
-        LegendItem(ar, "missing", StageState.Missing, T(LocKeys.RelicLegendMissing));
+        ar.Legend(
+        [
+            new LegendEntry(LegendSymbol.Filled, T(LocKeys.RelicLegendHeld), ar.Style.House.Fill),
+            new LegendEntry(LegendSymbol.Check, T(LocKeys.RelicLegendTicked), ar.Style.HouseText),
+            new LegendEntry(LegendSymbol.Outlined, T(LocKeys.RelicLegendMissing)),
+        ]);
         ImGui.SameLine();
         ar.HelpMarker($"{T(LocKeys.RelicLegendHint)}\n\n{T(LocKeys.RelicReminder)}");
-    }
-
-    private static void LegendItem(ArFrame ar, string id, StageState state, string label)
-    {
-        ar.StageTrack($"##legend.{id}", [state], size: 16f);
-        ImGui.SameLine();
-        ImGui.AlignTextToFramePadding();
-        ar.Caption(label);
     }
 
     /// <summary>
@@ -206,7 +239,7 @@ public sealed class RelicPage : IMainPage, IDisposable
         DrawRows(ar, series, [.. rows.Where(r => !r.Done)], mostStages, characterId);
 
         var finished = rows.Where(r => r.Done).ToList();
-        if (finished.Count == 0 || _onlyOpen)
+        if (finished.Count == 0 || _filter == 1)
         {
             return;
         }
@@ -227,7 +260,9 @@ public sealed class RelicPage : IMainPage, IDisposable
     {
         var left = ImGui.GetCursorPosX();
         var jobWidth = ar.Px(200f);
-        var stagesWidth = ar.Px(((StageSize + (ar.Style.SpaceUnit * 3f)) * mostStages) + 12f);
+        // The track's own step per stage (circle and gap), so the column after it starts one gap behind the last
+        // stage of the longest track. Wider than the page, the content area scrolls sideways (ArsenalUI 1.2.0).
+        var stagesWidth = ar.Px((StageSize + (ar.Style.SpaceUnit * 3f)) * mostStages);
         foreach (var row in rows)
         {
             ImGui.PushID($"{series.Key}.{row.Job}");
@@ -257,22 +292,16 @@ public sealed class RelicPage : IMainPage, IDisposable
         }
     }
 
-    /// <summary>"Next:" and the pieces by name, wrapped, as a link to the job's row on the website.</summary>
+    /// <summary>
+    /// "Next stage:" and the pieces by name as a link to the job's row on the website, on one line, so an open row
+    /// is as tall as a finished one. A paladin's two pieces may run past a narrow window; the content area then
+    /// scrolls sideways instead of clipping them.
+    /// </summary>
     private void DrawNext(ArFrame ar, RelicSeries series, RelicJobRow row, RelicStageMark next)
     {
-        ImGui.BeginGroup();
-        ar.Caption(T(LocKeys.RelicNext));
-
-        // Wrapped: a paladin's stage names two pieces, and on one line the shield ran out of the page.
-        ar.Paragraph(string.Join(" + ", next.Items.Select(ItemName)), ar.Style.AccentText);
-        ImGui.EndGroup();
-        if (ImGui.IsItemHovered())
-        {
-            ImGui.SetMouseCursor(ImGuiMouseCursor.Hand);
-            ar.Tooltip($"{T(LocKeys.RelicWebsite)}  ·  i{next.Ilvl}");
-        }
-
-        if (ImGui.IsItemClicked())
+        ar.RowText(T(LocKeys.RelicNext), ar.Style.TextMuted);
+        ImGui.SameLine();
+        if (ar.Link($"{string.Join(" + ", next.Items.Select(ItemName))}##next", LinkKind.External, $"{T(LocKeys.RelicWebsite)}  ·  i{next.Ilvl}"))
         {
             var page = German ? "relikte" : "relics";
             _openLink($"{_webAppBase()}/{page}?series={Uri.EscapeDataString(series.Key)}&job={Uri.EscapeDataString(row.Job)}");

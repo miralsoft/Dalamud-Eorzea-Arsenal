@@ -122,7 +122,7 @@ public sealed class GoalsPage : IMainPage, IDisposable
 
         DrawRefresh(ar);
         ImGui.SameLine();
-        if (ar.Button(T(LocKeys.GoalsOpenWeb), ButtonKind.Text))
+        if (ar.Link(T(LocKeys.GoalsOpenWeb), LinkKind.External))
         {
             _openLink(_webAppBase() + GoalLinks.Path(null, German));
         }
@@ -131,19 +131,20 @@ public sealed class GoalsPage : IMainPage, IDisposable
         ImGui.SameLine();
         ar.HelpMarker(T(LocKeys.GoalsHint));
 
+        // Notices without a title: "Goals" above a notice on the goals page said nothing the page does not.
         if (_message is { } message)
         {
-            ar.Callout(T(LocKeys.GoalOpen), message, CalloutKind.Info);
+            ar.Callout(message, CalloutKind.Info);
         }
 
         if (_teamGoals.Message is { } answerMessage)
         {
-            ar.Callout(T(LocKeys.GoalOpen), answerMessage, CalloutKind.Info);
+            ar.Callout(answerMessage, CalloutKind.Info);
         }
 
         if (_goals.LastError is { } error && !_goals.Loading)
         {
-            ar.Callout(T(LocKeys.GoalOpen), error.Kind == ApiErrorKind.NotFound ? T(LocKeys.GoalsNotSynced) : T(LocKeys.GoalsError, Code(error)), CalloutKind.Error);
+            ar.Callout(error.Kind == ApiErrorKind.NotFound ? T(LocKeys.GoalsNotSynced) : T(LocKeys.GoalsError, Code(error)), CalloutKind.Error);
         }
 
         var mine = _goals.Mine;
@@ -269,8 +270,8 @@ public sealed class GoalsPage : IMainPage, IDisposable
     }
 
     /// <summary>
-    /// Where an open goal stands, always one line: held but not used, not learned yet, how many of how many,
-    /// how many, or not held yet. A goal never shows nothing at all, whatever its kind.
+    /// Where an open goal stands, always one line: held but not used, not learned yet, how many of how many as a
+    /// bar with the count beside it, how many, or not held yet. A goal never shows nothing at all, whatever its kind.
     /// </summary>
     private void DrawOpenState(ArFrame ar, Goal goal, bool toLearn)
     {
@@ -284,7 +285,13 @@ public sealed class GoalsPage : IMainPage, IDisposable
         }
         else if (goal.Qty > 1)
         {
-            ar.Paragraph(T(LocKeys.GoalHeldOf, Number(goal.Held), Number(goal.Qty)), ar.Style.Text);
+            // Have against need, the have capped at the need like every count of this kind; the value column is
+            // reserved for the full count, so the bar does not jump as the count grows.
+            var held = Math.Clamp(goal.Held, 0, goal.Qty);
+            ar.ProgressBar(
+                held / (float)goal.Qty,
+                T(LocKeys.BisCountOf, Number(held), Number(goal.Qty)),
+                T(LocKeys.BisCountOf, Number(goal.Qty), Number(goal.Qty)));
         }
         else if (goal.Held > 0)
         {
@@ -392,10 +399,19 @@ public sealed class GoalsPage : IMainPage, IDisposable
         ar.Ingredient(Icon(cost.Id), Name(cost.Name, cost.Id), Clamp(cost.Have), Clamp(cost.Need));
         _goalActions.DrawContextPopup(cost.Id, string.Create(CultureInfo.InvariantCulture, $"##goalcost{cost.Id}"));
 
-        // Under the row, not beside it: the row spans the item width, so anything beside it ran off the card.
-        if (cost.Missing > 0)
+        DrawMissing(ar, cost.Missing);
+    }
+
+    /// <summary>
+    /// What is still missing as the server says it, as a value in the waiting colour: under the row, not beside it,
+    /// because the row spans the item width and anything beside it ran off the card. No marker of its own; the
+    /// row's clock already says "not enough".
+    /// </summary>
+    private void DrawMissing(ArFrame ar, long missing)
+    {
+        if (missing > 0)
         {
-            ar.Badge(T(LocKeys.GoalMissing, Number(cost.Missing)), BadgeState.Wait, compact: true);
+            ar.Value(T(LocKeys.GoalMissing, Number(missing)), ar.Style.Wait.Text);
         }
     }
 
@@ -414,10 +430,7 @@ public sealed class GoalsPage : IMainPage, IDisposable
                 ImGui.PushItemWidth(ImGui.GetContentRegionAvail().X);
                 ar.Ingredient(Icon(row.Id), Name(row.Name, row.Id), Clamp(row.Have), Clamp(row.Need));
                 _goalActions.DrawContextPopup(row.Id, "##planitem");
-                if (row.Missing > 0)
-                {
-                    ar.Badge(T(LocKeys.GoalMissing, Number(row.Missing)), BadgeState.Wait, compact: true);
-                }
+                DrawMissing(ar, row.Missing);
 
                 if (row.Goals.Count > 0)
                 {
@@ -494,7 +507,8 @@ public sealed class GoalsPage : IMainPage, IDisposable
         }
 
         var ask = doneCount == 1 ? T(LocKeys.GoalsClearDoneAskOne) : T(LocKeys.GoalsClearDoneAskMany, doneCount.ToString("N0", Culture));
-        if (ar.ConfirmDialog("##clearDone", T(LocKeys.GoalsClearDone), ask, T(LocKeys.GoalsClearDoneYes), destructive: true) == ConfirmResult.Confirmed)
+        // The dialog's own button pair (quiet cancel, filled remove); its remove is greyed while a change is sent.
+        if (ar.ConfirmDialog("##clearDone", T(LocKeys.GoalsClearDone), ask, T(LocKeys.GoalsClearDoneYes), destructive: true, confirmEnabled: !_writing) == ConfirmResult.Confirmed && !_writing)
         {
             ClearDone(cid);
         }
@@ -540,18 +554,22 @@ public sealed class GoalsPage : IMainPage, IDisposable
         });
     }
 
-    /// <summary>An item's name as a link to its page on the website, at what the character holds of it.</summary>
+    /// <summary>
+    /// An item's name as the library's link (icon, underline, hand) to its page on the website, at what the
+    /// character holds of it; plain text where there is no item to open.
+    /// </summary>
     private void DrawItemLink(ArFrame ar, string? name, long itemId)
     {
-        ar.Paragraph(Name(name, itemId), ar.Style.AccentText);
-        if (ImGui.IsItemHovered())
+        if (itemId <= 0)
         {
-            ImGui.SetMouseCursor(ImGuiMouseCursor.Hand);
+            ar.Paragraph(Name(name, itemId), ar.Style.Title);
+            return;
         }
 
-        if (ImGui.IsItemClicked() && itemId > 0)
+        var id = itemId.ToString(CultureInfo.InvariantCulture);
+        if (ar.Link($"{Name(name, itemId)}##goalitem{id}", LinkKind.External))
         {
-            _openLink($"{_webAppBase()}/item/{itemId.ToString(CultureInfo.InvariantCulture)}#besitz");
+            _openLink($"{_webAppBase()}/item/{id}#besitz");
         }
 
         // A right-click offers the goal entries, as the game's context menu does.
@@ -559,11 +577,12 @@ public sealed class GoalsPage : IMainPage, IDisposable
     }
 
     /// <summary>
-    /// "Ziel entfernen", a button that asks with a second click; only where the server takes it from a key.
+    /// "Ziel entfernen", a button that asks with a second click and keeps its size while it asks, so nothing beside
+    /// it moves; only where the server takes it from a key. Greyed, not hidden, while a change is sent.
     /// </summary>
     private void DrawRemove(ArFrame ar, Goal goal, string cid, bool sameLine)
     {
-        if (!_writeOffered() || _writing)
+        if (!_writeOffered())
         {
             return;
         }
@@ -573,7 +592,7 @@ public sealed class GoalsPage : IMainPage, IDisposable
             ImGui.SameLine();
         }
 
-        if (ar.ArmButton(T(LocKeys.GoalMenuRemove), 4f, ButtonKind.Tonal))
+        if (ar.ArmButton(T(LocKeys.GoalMenuRemove), !_writing, 4f, ButtonKind.Tonal) && !_writing)
         {
             Remove(goal, cid);
         }

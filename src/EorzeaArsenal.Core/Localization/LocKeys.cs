@@ -701,12 +701,6 @@ public static class LocKeys
     /// <summary>The comparison in one line (args: name, percent, the non-zero counts already joined).</summary>
     public const string ReviewSimilarTo = "review.similar.to";
 
-    /// <summary>The same line while the grid shows the other set (args: name, percent, the non-zero counts already joined).</summary>
-    public const string ReviewSimilarToFlipped = "review.similar.to.flipped";
-
-    /// <summary>The counts without the name while the grid shows the other set (arg: the non-zero counts already joined).</summary>
-    public const string ReviewCountsFlipped = "review.counts.flipped";
-
     /// <summary>One part of the comparison counts: slots that agree (arg: count). Only drawn when not zero.</summary>
     public const string ReviewCountSame = "review.count.same";
 
@@ -727,12 +721,6 @@ public static class LocKeys
     /// </summary>
     public const string ReviewSimilarLastAt = "review.similar.lastat";
 
-    /// <summary>Turn the comparison round, to see the other set instead (arg: its name).</summary>
-    public const string ReviewShowOther = "review.showother";
-
-    /// <summary>Turn it back to the row being decided about.</summary>
-    public const string ReviewShowThisRow = "review.showthisrow";
-
     /// <summary>Label on the box that picks which stored row the comparison shows.</summary>
     public const string ReviewPickLabel = "review.pick.label";
 
@@ -742,9 +730,6 @@ public static class LocKeys
     /// <summary>The entry the server proposes, marked as such (args: name, percent).</summary>
     public const string ReviewPickOptionProposed = "review.pick.option.proposed";
 
-    /// <summary>Turn the comparison back to the set that just came out of the game.</summary>
-    public const string ReviewShowInGame = "review.showingame";
-
     /// <summary>Open the gear grid under an inventory comparison.</summary>
     public const string ReviewShowGear = "review.showgear";
 
@@ -753,12 +738,6 @@ public static class LocKeys
 
     /// <summary>What the grid is, for the reader deciding whether to open it.</summary>
     public const string ReviewShowGearMeans = "review.showgear.means";
-
-    /// <summary>
-    /// On the swap button itself. Names the action rather than the destination, so the label keeps its
-    /// width when pressed and nothing beside it moves, and so one string serves every card.
-    /// </summary>
-    public const string ReviewSwapSides = "review.swapsides";
 
     /// <summary>Where a released row came from (arg: when it was handed over).</summary>
     public const string ReviewReleasedOn = "review.releasedon";
@@ -820,11 +799,8 @@ public static class LocKeys
     /// </summary>
     public const string ReviewAdviceUnshareFirst = "review.advice.unsharefirst";
 
-    /// <summary>What the other side has in a slot where the two disagree (arg: its item, or nothing).</summary>
-    public const string ReviewCompareOther = "review.compare.other";
-
-    /// <summary>An empty slot, named rather than left blank.</summary>
-    public const string ReviewCompareNothing = "review.compare.nothing";
+    /// <summary>Which set stands on which side of the comparison (args: left set, right set, each as a sentence names it).</summary>
+    public const string ReviewCompareSides = "review.compare.sides";
 
     /// <summary>Slot state: same item, same materia.</summary>
     public const string ReviewSlotSame = "review.slot.same";
@@ -2225,6 +2201,9 @@ public static class LocKeys
 
     /// <summary>Relic view: show only jobs not done yet.</summary>
     public const string RelicOnlyOpen = "relic.onlyopen";
+
+    /// <summary>Relic view filter: show every job.</summary>
+    public const string RelicShowAll = "relic.showall";
 
     /// <summary>Relic legend: held.</summary>
     public const string RelicLegendHeld = "relic.legend.held";
