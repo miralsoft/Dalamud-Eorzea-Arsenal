@@ -494,6 +494,7 @@ public sealed class Plugin : IDalamudPlugin
             ("Re-read identities", RefreshIdentitiesNow),
             ("Refresh BiS", RefreshBisNow),
             ("Re-read review", RefreshReviewNow),
+            ("Test error page", () => _mainWindow?.FailNextPageDraw()),
         ];
 
         _devWindow = new DevWindow(_ui,

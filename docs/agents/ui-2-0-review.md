@@ -1616,3 +1616,10 @@ in narrow cells wrap or show their icon (60), no sideways scrollbar of a few pix
 Plugin: the error page (63) is wired: `PageFailed` logs once, `ReportProblem` opens the report window as a bug
 with the subject and the error's first line filled in (`ReportWindow.OpenForError`, key `ReportPageFailedSubject`).
 The page and block height diagnostics are removed (scroll jump confirmed gone).
+
+### After preview 13 (operator)
+- Fine: search with headings, icon-only buttons in the narrow absence table ("perfekt"), the wrapping relic link,
+  no sideways scrollbar, the developer window in the theme.
+- Search with no match: the empty state stands off to the right and is cut. ArsenalUI item 64.
+- Narrow settings: the switch covers a name's "?". ArsenalUI item 65.
+- The error page can be tried from the developer window ("Test error page": the page shown throws once).

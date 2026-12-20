@@ -110,6 +110,14 @@ public sealed class MainWindow : ArsenalWindow
 
     /// <summary>The page shown, by name, for a report's context.</summary>
     internal string CurrentPageName => _current.ToString();
+
+#if EORZEA_ARSENAL_DEVTOOLS
+    // Developer tools: the next frame of the page shown throws, to see ArsenalUI's error page.
+    private bool _failNextPage;
+
+    /// <summary>Makes the page shown throw once while it is drawn, to try the error page (developer tools).</summary>
+    internal void FailNextPageDraw() => _failNextPage = true;
+#endif
     private MainPage? _pendingPage;
 
     /// <summary>Creates the window.</summary>
@@ -308,6 +316,14 @@ public sealed class MainWindow : ArsenalWindow
         {
             Sync();
         }
+
+#if EORZEA_ARSENAL_DEVTOOLS
+        if (_failNextPage)
+        {
+            _failNextPage = false;
+            throw new InvalidOperationException("Test of the error page from the developer tools.");
+        }
+#endif
 
         page.Draw(ar);
 

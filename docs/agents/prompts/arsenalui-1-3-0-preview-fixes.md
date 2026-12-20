@@ -306,3 +306,18 @@ its scopes, groups, ids and style pushes are open and can close them before draw
 
 The plugin then logs the error once and connects "Problem melden" to its report window. This does not replace the
 fix of item 59.
+
+## Added after preview 13 (items 64 and 65)
+
+## 64 Settings search: "nothing found" stands off to the right
+
+With a query that matches no setting ("war"), `SettingsSearchEnd` draws its empty state far to the right of the
+content: the icon at the right edge and "Keine Einstellun..." cut by the window. Expected: centred in the content
+area under the search field, the text in full (wrapping if needed).
+
+## 65 SettingRow: the name's "?" is not counted
+
+On a narrow window a setting's name with its help marker runs under the control: the switch covers the "?" of
+"Sammlung (Reittiere, Begleiter, Orchestrion-Rollen, Karten und mehr) ?". The name column seems to be measured
+without the marker (and its gap). Expected: the name and its "?" together decide where the name wraps or the control
+moves, so the control never covers the marker.
