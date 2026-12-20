@@ -864,3 +864,29 @@ hand cursor, link icons, legend, calendar size, timeline, scrollbars) was built 
   connection label stays "Guild #…" until the server sends a name.
 - Abwesenheit: table with "Bearbeiten" / "Löschen" buttons (delete confirms), "Gilt nur für <Team>." with a
   "?" on absences for all teams, the note beside the dates in the form, "Gespeichert." beside the button.
+
+## Done in feat/2-0-ui12-gear (2026-12-20, on ArsenalUI 1.2.0)
+
+- Filter bars as `Flow`/`FlowBlock`: Gear vs BiS "Sets" (switch, refresh, spinner), "Ansicht" (view switch with
+  its "?"), "Filter" (list only); Kaufberater "Set", "Ansicht" (switch, refresh), "Reihenfolge" (recommendation
+  only). Block widths are fixed numbers sized for the German texts (they only decide the wrap).
+- Kaufberater set and every "Mein Layout" slot as `Picker`: item or job icon, second line (iLvl, source,
+  empfohlen/BiS; for a set "6 von 11 Slots passen"), sources as category chips when a slot has two or more. The
+  slot icon before the field is gone (the field shows it); the hover and the item menu sit on the field. A slot
+  without a choice shows an empty field instead of the first option.
+- Set progress: `ProgressBar` at one width ("100 %" reserved), then "6 von 11 Slots passen" as `RowText`; air
+  between bar and grid (`Space(Section)`).
+- `GearMarks.Line` is the library's `StateLine` (tick, clock, half diamond, cross, outlined diamond; text in body
+  colour); owned keeps its own icon, now a filled square. The overlay keeps its one-line icons (it sizes itself).
+  This also changes the Teams farm lines, which use the same helper.
+- Kaufberater grid legend as `Legend` with the same marks (tick, square, clock, outlined diamond); key removed:
+  `AdvisorLegend`.
+- Material rows ("Noch nötig" on both pages) as `ListItem`: text centred on the icon, have/need on the right in
+  the figure face; the state stays on the hover.
+- Craft source links via `Link(..., LinkKind.External)`, "Quelle:" as `RowText`; callouts without the filler
+  title; meld "Weicht ab" as `BadgeState.Partly`; materia "Fehlt/Falsch" as state lines.
+- Workarounds removed (R-24): the `PushID` around sections ("##" honoured now), the manual hand cursor on grid
+  tiles and links. Kept: the tooltip width floor (text in a self-sizing tooltip wraps at the width it has).
+- Not done: `GearSlots`/`GearCompare` for the grids (no materia, goal mark, owned state or own hover);
+  `SourceStep.Done/Unavailable/Counts` (built in `SourcingView`, not here); vertical centring of the slot rows,
+  steps and grid cells beside their icons (no 1.2.0 component for a state line beside a taller icon).

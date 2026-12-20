@@ -26,6 +26,14 @@ public sealed class BisPage : IMainPage
     private const float TileSize = 48f;
     private const float TooltipWidth = 360f;
 
+    // The filter bar's blocks, in unscaled pixels: wide enough for the German texts of what each holds.
+    private const float ScopeBlockWidth = 460f;
+    private const float ViewBlockWidth = 450f;
+    private const float FilterBlockWidth = 220f;
+
+    /// <summary>The width a set's progress bar takes, so the bars of all sets start and end in one column.</summary>
+    private const float ProgressWidth = 280f;
+
     /// <summary>The advisor ranking the needs are summed from; the order does not change the total.</summary>
     private const string AdvisorSort = "power";
 
@@ -157,7 +165,8 @@ public sealed class BisPage : IMainPage
 
         if (StatusMessage() is { } status)
         {
-            ar.Callout(T(LocKeys.BisOpen), status.Text, status.Kind);
+            // No title: the page's name above the sentence said nothing the tab does not.
+            ar.Callout(status.Text, status.Kind);
         }
 
         ar.Divider();
@@ -239,45 +248,60 @@ public sealed class BisPage : IMainPage
     /// <summary>The stored view, read defensively: a hand-edited config with an unknown value shows the list.</summary>
     private BisViewMode View => Enum.IsDefined(_config.BisView) ? _config.BisView : BisViewMode.List;
 
+    /// <summary>
+    /// The filter bar as labelled blocks side by side, wrapping on a narrow window (the in-game review of 2.0):
+    /// which sets with the refresh beside it, the view, and the slot filter for the list.
+    /// </summary>
+    /// <remarks>
+    /// A block's width only decides when it wraps; the switches and the button inside take the width of their
+    /// texts. The widths fit the German texts, the longer ones, at the theme's size.
+    /// </remarks>
     private void DrawToolbar(ArFrame ar)
     {
+        using var flow = ar.Flow();
+
         // The set switch first, the refresh right of it: the same place the purchase advisor has its
         // refresh, because it is the same kind of action (the in-game review of 2.0).
-        var scope = _config.BisShowAllSets ? 1 : 0;
-        ar.SegmentedControl("##bisScope", ref scope, [T(LocKeys.BisScopeCurrent), T(LocKeys.BisScopeAll)]);
-        if ((scope == 1) != _config.BisShowAllSets)
+        using (ar.FlowBlock(T(LocKeys.BisScopeLabel), ScopeBlockWidth))
         {
-            _config.BisShowAllSets = scope == 1;
-            _save();
-        }
+            var scope = _config.BisShowAllSets ? 1 : 0;
+            ar.SegmentedControl("##bisScope", ref scope, [T(LocKeys.BisScopeCurrent), T(LocKeys.BisScopeAll)]);
+            if ((scope == 1) != _config.BisShowAllSets)
+            {
+                _config.BisShowAllSets = scope == 1;
+                _save();
+            }
 
-        ImGui.SameLine();
-        if (ar.Button(T(LocKeys.BisRefresh), ButtonKind.Tonal, enabled: !_bis.IsLoading && _store.HasKey && _config.Enabled))
-        {
-            _ = Task.Run(() => _bis.RefreshAsync(CancellationToken.None));
-        }
+            ImGui.SameLine();
+            if (ar.Button(T(LocKeys.BisRefresh), ButtonKind.Tonal, enabled: !_bis.IsLoading && _store.HasKey && _config.Enabled))
+            {
+                _ = Task.Run(() => _bis.RefreshAsync(CancellationToken.None));
+            }
 
-        ar.Tooltip(T(LocKeys.BisRefreshHint));
-        if (_bis.IsLoading)
-        {
-            ImGui.SameLine();
-            ar.Spinner(18f);
-            ImGui.SameLine();
-            ar.Caption(T(LocKeys.BisLoading));
+            ar.Tooltip(T(LocKeys.BisRefreshHint));
+            if (_bis.IsLoading)
+            {
+                ImGui.SameLine();
+                ar.Spinner(18f);
+                ar.Tooltip(T(LocKeys.BisLoading));
+            }
         }
 
         // One choice for the three views. Two checkboxes said nothing about there being three views, and
         // ticking one silently cleared the other.
-        var view = (int)View;
-        ar.SegmentedControl("##bisView", ref view, [T(LocKeys.BisViewList), T(LocKeys.BisShoppingList), T(LocKeys.BisGridView)]);
-        if (view != (int)View)
+        using (ar.FlowBlock(T(LocKeys.BisViewLabel), ViewBlockWidth))
         {
-            _config.BisView = (BisViewMode)view;
-            _save();
-        }
+            var view = (int)View;
+            ar.SegmentedControl("##bisView", ref view, [T(LocKeys.BisViewList), T(LocKeys.BisShoppingList), T(LocKeys.BisGridView)]);
+            if (view != (int)View)
+            {
+                _config.BisView = (BisViewMode)view;
+                _save();
+            }
 
-        ImGui.SameLine();
-        ar.HelpMarker(T(LocKeys.BisViewHelp));
+            ImGui.SameLine();
+            ar.HelpMarker(T(LocKeys.BisViewHelp));
+        }
 
         // The per-slot filter only applies to the per-set list, not the shopping list or the grid.
         if (View != BisViewMode.List)
@@ -285,14 +309,15 @@ public sealed class BisPage : IMainPage
             return;
         }
 
-        var filter = Math.Clamp(_config.BisFilter, 0, 2);
-        ImGui.PushItemWidth(ar.Px(220f));
-        ar.Combo(T(LocKeys.BisFilterLabel), ref filter, [T(LocKeys.BisFilterAll), T(LocKeys.BisFilterIncomplete), T(LocKeys.BisFilterMateria)]);
-        ImGui.PopItemWidth();
-        if (filter != Math.Clamp(_config.BisFilter, 0, 2))
+        using (ar.FlowBlock(T(LocKeys.BisFilterLabel), FilterBlockWidth))
         {
-            _config.BisFilter = filter;
-            _save();
+            var filter = Math.Clamp(_config.BisFilter, 0, 2);
+            ar.Combo("##bisFilter", ref filter, [T(LocKeys.BisFilterAll), T(LocKeys.BisFilterIncomplete), T(LocKeys.BisFilterMateria)]);
+            if (filter != Math.Clamp(_config.BisFilter, 0, 2))
+            {
+                _config.BisFilter = filter;
+                _save();
+            }
         }
     }
 
@@ -498,15 +523,20 @@ public sealed class BisPage : IMainPage
             return;
         }
 
+        // One line: the bar at one width with its share beside it ("100 %" reserved, so it never jumps), then the
+        // count in the body text. The bars of all sets start and end in one column, the count follows them.
         var total = comparison.Slots.Count;
         var matched = comparison.FullyMatchedSlots;
-        ar.ProgressMeter(total == 0 ? 1f : (float)matched / total, _localizer.Get(LocKeys.BisSummary, matched, total), total);
+        ImGui.SetNextItemWidth(ar.Px(ProgressWidth));
+        ar.ProgressBar(total == 0 ? 1f : (float)matched / total);
+        ImGui.SameLine();
+        ar.RowText(_localizer.Get(LocKeys.BisSummary, matched, total));
     }
 
     private void DrawGearset(ArFrame ar, GearsetComparison comparison, List<SlotComparison> slots)
     {
-        // A heading and a rule rather than a card: a card limits the width of everything drawn while it is open,
-        // the hover's sourcing steps included, which then wrapped into a narrow column beside the pointer.
+        // A heading and a rule per set rather than a card: with all sets shown the list is long, and a frame
+        // around every set would make it heavier, not clearer.
         DrawSetHeader(ar, comparison);
 
         var target = _bis.TargetGearset(comparison.GearIndex);
@@ -542,11 +572,8 @@ public sealed class BisPage : IMainPage
             return;
         }
 
-        // Section shows its title verbatim, "##" included: the identity per set goes on the ID stack.
-        ImGui.PushID($"needs{comparison.GearIndex}");
-        var needsOpen = ar.Section(T(LocKeys.BisNeedsHeading), defaultOpen: false);
-        ImGui.PopID();
-        if (!needsOpen)
+        // One section per set: the part after "##" is its identity and not shown.
+        if (!ar.Section($"{T(LocKeys.BisNeedsHeading)}##needs{comparison.GearIndex}", defaultOpen: false))
         {
             return;
         }
@@ -618,29 +645,32 @@ public sealed class BisPage : IMainPage
                 ? string.Join(", ", forSlots.Select(s => _localizer.Get(SlotNames.LocKey(s))))
                 : null;
 
-            DrawIcon(ar, itemId, IconSize);
+            // A list row: the text centred on the item icon, the count as a value on the right. Naming the slots
+            // turns a bare number into something actionable: "3 Twine" says little, "for body, hands and feet"
+            // says what it is for. Whether it is enough is the count, and the state line on the hover.
+            var clicked = ar.ListItem(new ListEntry($"{_gearSource.GetItemName(itemId)}##need{comparison.GearIndex}_{need.Id}")
+            {
+                GameIcon = IconOf(itemId),
+                GameIconSize = IconSize,
+                Subtitle = slots,
+                Trailing = count,
+            });
+
             if (BeginTooltip(ar))
             {
                 ar.Paragraph(_gearSource.GetItemName(itemId), ar.Style.AccentText);
                 GearMarks.Line(ar, mark, count);
-                if (slots is not null)
-                {
-                    ar.Paragraph(slots);
-                }
-
                 DrawSourcingInTooltip(ar, itemId);
                 ar.Caption(T(LocKeys.BisItemHint));
                 ar.EndRichTooltip();
             }
 
-            ImGui.SameLine();
-            ImGui.BeginGroup();
+            if (clicked)
+            {
+                _linkItem(itemId);
+            }
 
-            // Naming the slots turns a bare number into something actionable: "3× Twine" says little,
-            // "for body, hands and feet" says what it is for.
-            var suffix = slots is null ? string.Empty : $"   ·   {slots}";
-            ItemLine(ar, mark, $"{_gearSource.GetItemName(itemId)} · {count}{suffix}", itemId, $"##need{comparison.GearIndex}_{need.Id}");
-            ImGui.EndGroup();
+            ItemMenu(ar, itemId, $"##needmenu{comparison.GearIndex}_{need.Id}");
         }
     }
 
@@ -769,9 +799,13 @@ public sealed class BisPage : IMainPage
         var target = _bis.TargetGearset(comparison.GearIndex);
         DrawCraftInfo(ar, target);
 
+        // Room between the progress bar and the tiles (the in-game review of 2.0).
+        ar.Space(Spacing.Section);
+
         // Four columns per row: [left icon][left name + materia]   [right icon][right name + materia].
-        // The two detail columns stretch, which gives the room in the middle/right for the text. A table,
-        // because the library's gear slots draw no state, hover or menu per slot.
+        // The two detail columns stretch, which gives the room in the middle/right for the text. A table, not
+        // the library's gear slots: those show the slot's item and a mark, but not the materia still to socket,
+        // the goal under a piece, or the sourcing on the hover.
         if (ImGui.BeginTable($"##grid{comparison.GearIndex}", 4, ImGuiTableFlags.PadOuterX))
         {
             ImGui.TableSetupColumn("li", ImGuiTableColumnFlags.WidthFixed, ar.Px(TileSize));
@@ -820,11 +854,6 @@ public sealed class BisPage : IMainPage
         }
 
         var clicked = ar.GameTile(id, IconOf(item.TargetItemId), new GameTileMarks { Wash = GearMarks.Color(ar, SlotMark(item)) }, TileSize);
-        if (ImGui.IsItemHovered())
-        {
-            ImGui.SetMouseCursor(ImGuiMouseCursor.Hand);
-        }
-
         if (BeginTooltip(ar))
         {
             DrawTileTooltip(ar, item, source);
@@ -956,17 +985,10 @@ public sealed class BisPage : IMainPage
     }
 
     /// <summary>
-    /// The slot's main line as a hoverable item, with its state: left-click prints a clickable item link to
-    /// the local chat log (preview), right-click offers copying the name, the vendor on the map and the goal
-    /// entries, so the user can paste it anywhere (FC/party chat, Discord, the marketboard search).
+    /// What an item line answers to: hover (how to get it), left-click (a clickable item link in the local chat
+    /// log), right-click (copy the name, the vendor on the map, the goal entries), so the user can paste it
+    /// anywhere (FC/party chat, Discord, the marketboard search).
     /// </summary>
-    private void ItemLine(ArFrame ar, GearMark mark, string text, int itemId, string id, int equippedItemId = 0)
-    {
-        GearMarks.Line(ar, mark, text);
-        ItemActions(ar, itemId, id, equippedItemId);
-    }
-
-    /// <summary>What an item line answers to: hover (how to get it), left-click (link in chat), right-click (menu).</summary>
     /// <param name="ar">The frame scope.</param>
     /// <param name="itemId">The item the line names.</param>
     /// <param name="id">The id of its right-click menu.</param>
@@ -1034,8 +1056,8 @@ public sealed class BisPage : IMainPage
     }
 
     /// <summary>
-    /// Opens a tooltip on the item before it. A tooltip sizes itself to its content and the sourcing steps
-    /// take the width they find, so a floor at the tooltip's width keeps them from wrapping into a column.
+    /// Opens a tooltip on the item before it, at one width. A tooltip sizes itself to its content while the
+    /// state lines and paragraphs in it wrap at the width it has, so the floor gives it that width.
     /// </summary>
     private static bool BeginTooltip(ArFrame ar)
     {
@@ -1080,7 +1102,7 @@ public sealed class BisPage : IMainPage
             if (worn)
             {
                 ImGui.SameLine();
-                ar.Badge(T(meld.Filled ? LocKeys.BisMeldRight : LocKeys.BisMeldDifferent), meld.Filled ? BadgeState.Ok : BadgeState.Wait, compact: true);
+                ar.Badge(T(meld.Filled ? LocKeys.BisMeldRight : LocKeys.BisMeldDifferent), meld.Filled ? BadgeState.Ok : BadgeState.Partly, compact: true);
             }
 
             ImGui.EndGroup();
@@ -1156,7 +1178,7 @@ public sealed class BisPage : IMainPage
         var linked = false;
         if (attribution?.Url is { Length: > 0 } sourceUrl)
         {
-            ar.Caption(T(LocKeys.BisCraftSource));
+            ar.RowText(T(LocKeys.BisCraftSource), ar.Style.TextMuted);
             ImGui.SameLine();
             Link(ar, attribution.Name ?? sourceUrl, sourceUrl);
             linked = true;
@@ -1203,17 +1225,10 @@ public sealed class BisPage : IMainPage
     private static string CollapseSpaces(string text) =>
         string.Join(' ', text.Split(' ', StringSplitOptions.RemoveEmptyEntries));
 
-    /// <summary>A text link with the link icon: the url on hover, opened in the browser on a click (http(s) only, guarded by the caller).</summary>
+    /// <summary>A link to a website: the url on hover, opened in the browser on a click (http(s) only, guarded by the caller).</summary>
     private void Link(ArFrame ar, string text, string url)
     {
-        ar.IconLabel(text, FontAwesomeIcon.ExternalLinkAlt, color: ar.Style.AccentText);
-        if (ImGui.IsItemHovered())
-        {
-            ImGui.SetMouseCursor(ImGuiMouseCursor.Hand);
-            ar.Tooltip(url);
-        }
-
-        if (ImGui.IsItemClicked(ImGuiMouseButton.Left))
+        if (ar.Link($"{text}##{url}", LinkKind.External, url))
         {
             _openLink(url);
         }
@@ -1230,7 +1245,9 @@ public sealed class BisPage : IMainPage
     /// <param name="mark">The state the label is drawn in.</param>
     private void DrawMateria(ArFrame ar, string labelKey, IReadOnlyList<int> materiaItemIds, GearMark mark)
     {
-        GearMarks.Line(ar, mark, _localizer.Get(labelKey, string.Empty).TrimEnd(), wrap: false);
+        // A state line: the half diamond for materia still to socket on the right piece, the cross for the wrong
+        // ones, the same marks the library draws for these states everywhere.
+        GearMarks.Line(ar, mark, _localizer.Get(labelKey, string.Empty).TrimEnd());
         ar.Tooltip(_localizer.Get(labelKey, MateriaNames(materiaItemIds)));
         ImGui.SameLine();
         ar.MateriaSlots([.. materiaItemIds.Select(m => new MateriaSlot(IconOf(m), _gearSource.GetItemName(m)))], 20f);

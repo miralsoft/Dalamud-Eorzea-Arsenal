@@ -40,10 +40,6 @@ public sealed class PreviewPage : IMainPage
 
     private string Items(int count) => count == 1 ? T(LocKeys.PreviewItemsOne) : _localizer.Get(LocKeys.PreviewItemsMany, count);
 
-    /// <summary>The job's game icon for a job code ("PLD"), or null for a code the library does not know.</summary>
-    private static uint? JobIcon(string code) =>
-        ArsenalUI.Core.Game.Jobs.All.FirstOrDefault(j => string.Equals(j.Abbreviation, code, StringComparison.OrdinalIgnoreCase))?.IconId;
-
     /// <summary>One row of the preview: its text and the job's icon, if known.</summary>
     /// <param name="Text">The row's text.</param>
     /// <param name="JobIcon">The job's game icon id, or null.</param>
@@ -131,7 +127,7 @@ public sealed class PreviewPage : IMainPage
                 _lines = clean.Gearsets
                     .Select(g => new PreviewLine(
                         $"#{g.GearIndex + 1} {g.Job}{(string.IsNullOrEmpty(g.Name) ? string.Empty : $" · {g.Name}")} · {Items(g.Items.Count)}",
-                        JobIcon(g.Job)))
+                        JobIcons.Of(g.Job)))
                     .ToArray();
             }
             catch (Exception ex)
