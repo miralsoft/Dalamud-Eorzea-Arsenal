@@ -10,12 +10,20 @@ namespace EorzeaArsenal.Plugin.UI.Pages;
 
 /// <summary>
 /// The who-needs-what farm: who still needs what, and where it comes from (operator, 2.0 review). Per member and
-/// set one folded line with what is left; unfolded only the pieces that need something done, the finished ones
-/// and those only waiting to be put on folded into a line each. A second view lists the drops by fight.
+/// set a folded section with the set at a glance under its title (job icon, BiS bar, what is left); unfolded only
+/// the pieces that need something done, the finished ones and those only waiting to be put on folded into a line
+/// each. A second view lists the drops by fight, with the slots' icons and the members' job icons.
 /// </summary>
 public sealed partial class TeamsPage
 {
     private const float FarmTooltipWidth = 420f;
+
+    // In unscaled pixels: the BiS bar of a set (as on Gear vs BiS), a job's icon beside it, a piece's icon on its
+    // line and a slot's icon under a fight.
+    private const float FarmBarWidth = 280f;
+    private const float FarmJobIconSize = 24f;
+    private const float FarmItemIconSize = 20f;
+    private const float FarmSlotIconSize = 28f;
 
     // 0 = by member, 1 = by boss. Not remembered: the member view is where the tab starts.
     private int _farmView;
@@ -141,20 +149,22 @@ public sealed partial class TeamsPage
     }
 
     /// <summary>
-    /// One member's set as a folded section: the title, and at its right what is left ("5 fehlen · 6 nur
-    /// anlegen"). Unfolded: what the missing pieces cost, a line per missing piece, then one line each for the
-    /// pieces only to put on and those already on BiS.
+    /// One member's set as a folded section, and under its title, folded or not, the set at a glance: the job's
+    /// icon, a bar "6 von 11 auf BiS" as the set bars of Gear vs BiS, and what is left as markers ("1 fehlt",
+    /// "2 nur anlegen", "BiS komplett"). The summary used to stand small at the heading's far right, where it got
+    /// lost (2.0 review, round 2). Unfolded: what the missing pieces cost, a line per missing piece with its BiS
+    /// item's icon, then one line each for the pieces only to put on and those already on BiS.
     /// </summary>
     private void DrawFarmEntry(ArFrame ar, FarmRow row)
     {
-        var state = !row.HasTarget
-            ? T(LocKeys.TeamsTargetNone).TrimEnd('.')
-            : CountsText.Farm(row.Missing.Count, row.Owned.Count, _localizer) ?? T(LocKeys.TeamsComplete);
-        var summary = row.Entry.IsCore ? state : $"{T(LocKeys.TeamsSubstitute)} · {state}";
-        if (!ar.Section(row.Title, defaultOpen: false, badge: summary) || !row.HasTarget)
+        var open = ar.Section(row.Title, defaultOpen: false);
+        DrawFarmSummary(ar, row);
+        if (!open || !row.HasTarget)
         {
             return;
         }
+
+        ar.Space(Spacing.Item);
 
         if (row.Missing.Count > 0)
         {
@@ -175,6 +185,57 @@ public sealed partial class TeamsPage
         }
 
         ar.Gap();
+    }
+
+    /// <summary>
+    /// A set at a glance: the job's icon, how many of its target pieces are worn as a bar with "x von y auf BiS"
+    /// beside it, and what is left as markers in the legend's marks; "Ersatz" for a substitute.
+    /// </summary>
+    private void DrawFarmSummary(ArFrame ar, FarmRow row)
+    {
+        if (JobIcons.Of(row.Entry.Job?.Trim() ?? string.Empty) is { } jobIcon)
+        {
+            ar.GameIcon(jobIcon, FarmJobIconSize);
+            ImGui.SameLine();
+        }
+
+        if (!row.HasTarget)
+        {
+            ar.RowText(T(LocKeys.TeamsTargetNone), ar.Style.TextMuted);
+        }
+        else
+        {
+            var total = row.Missing.Count + row.Owned.Count + row.OnBis.Count;
+            ImGui.SetNextItemWidth(ar.Px(FarmBarWidth));
+            ar.ProgressBar(
+                total == 0 ? 1f : (float)row.OnBis.Count / total,
+                _localizer.Get(LocKeys.TeamsFarmOnBisCount, row.OnBis.Count, total),
+                _localizer.Get(LocKeys.TeamsFarmOnBisCount, total, total));
+
+            if (row.Missing.Count > 0)
+            {
+                ImGui.SameLine();
+                ar.Badge(_localizer.Get(row.Missing.Count == 1 ? LocKeys.TeamsFarmMissingOne : LocKeys.TeamsFarmMissingMany, row.Missing.Count), BadgeState.Miss, compact: true);
+            }
+
+            if (row.Owned.Count > 0)
+            {
+                ImGui.SameLine();
+                ar.Badge(_localizer.Get(row.Owned.Count == 1 ? LocKeys.TeamsFarmEquipOne : LocKeys.TeamsFarmEquipMany, row.Owned.Count), BadgeState.Wait, compact: true);
+            }
+
+            if (row.Missing.Count == 0 && row.Owned.Count == 0)
+            {
+                ImGui.SameLine();
+                ar.Badge(T(LocKeys.TeamsComplete), BadgeState.Ok, compact: true);
+            }
+        }
+
+        if (!row.Entry.IsCore)
+        {
+            ImGui.SameLine();
+            ar.Badge(T(LocKeys.TeamsSubstitute), BadgeState.Neutral, compact: true);
+        }
     }
 
     /// <summary>
@@ -206,15 +267,45 @@ public sealed partial class TeamsPage
             return;
         }
 
+        // The fight as a heading, under it the icons of the slots somebody needs from it (the slot's own category
+        // icon, its name on hover), then who needs what, each with the job's icon (2.0 review, round 2).
         foreach (var (fight, needs) in byFight)
         {
+            ImGui.PushID(fight);
             ar.Heading(fight);
-            foreach (var member in needs.GroupBy(n => n.Row))
+            // One icon per kind of piece: both rings share one, their names together on its hover.
+            var first = true;
+            var kinds = needs
+                .Select(n => n.Slot)
+                .Distinct(StringComparer.Ordinal)
+                .GroupBy(SlotIcon)
+                .Where(g => g.Key > 0);
+            foreach (var kind in kinds)
             {
-                var slots = string.Join(", ", member.Select(n => _sourcing.SlotName(n.Slot)));
-                ar.StateLine(BadgeState.Miss, $"{member.Key.WhoAndJob}: {slots}");
+                if (!first)
+                {
+                    ImGui.SameLine();
+                }
+
+                first = false;
+                ar.GameIcon(kind.Key, FarmSlotIconSize);
+                ar.Tooltip(string.Join(", ", kind.Select(_sourcing.SlotName)));
             }
 
+            ar.Space(Spacing.Tight);
+            foreach (var member in needs.GroupBy(n => n.Row))
+            {
+                if (JobIcons.Of(member.Key.Entry.Job?.Trim() ?? string.Empty) is { } jobIcon)
+                {
+                    ar.GameIcon(jobIcon, FarmJobIconSize);
+                    ImGui.SameLine();
+                }
+
+                var slots = string.Join(", ", member.Select(n => _sourcing.SlotName(n.Slot)));
+                ar.RowText($"{member.Key.WhoAndJob}: {slots}");
+            }
+
+            ImGui.PopID();
             ar.Gap();
         }
     }
@@ -422,8 +513,8 @@ public sealed partial class TeamsPage
     }
 
     /// <summary>
-    /// The still-missing pieces, one line each: the legend's cross and the slot, where it comes from in small text,
-    /// and the steps to get it (every way on hover). The lines hold text only, so they share the text's top line.
+    /// The still-missing pieces, one line each: the legend's cross and the slot, the BiS item's icon (its name on
+    /// hover), where it comes from in small text, and the steps to get it (every way on hover).
     /// </summary>
     /// <remarks>
     /// Columns by position rather than <c>ar.Table</c>: the steps cell has its hover and a right-click menu on
@@ -435,7 +526,8 @@ public sealed partial class TeamsPage
         var left = ImGui.GetCursorPosX();
         var step = ar.Px(ar.Style.SpaceSection);
         var mark = (ImGui.GetTextLineHeight() * 0.85f) + ar.Px(ar.Style.SpaceUnit * 2f);
-        var source = left + mark + missing.Max(p => ImGui.CalcTextSize(_sourcing.SlotName(p.Slot)).X) + step;
+        var icon = left + mark + missing.Max(p => ImGui.CalcTextSize(_sourcing.SlotName(p.Slot)).X) + step;
+        var source = icon + ar.Px(FarmItemIconSize) + step;
         float sourceWidth;
         using (ar.Font(FontRole.Small))
         {
@@ -447,6 +539,16 @@ public sealed partial class TeamsPage
         {
             ImGui.PushID(piece.Slot);
             ar.StateLine(BadgeState.Miss, _sourcing.SlotName(piece.Slot));
+            if (ItemIcon(piece.Item.Id) is > 0 and var itemIcon)
+            {
+                ImGui.SameLine(icon);
+                ar.GameIcon(itemIcon, FarmItemIconSize);
+                if (_world.LocalizedItemName(piece.Item.Id) is { } itemName)
+                {
+                    ar.Tooltip(itemName);
+                }
+            }
+
             ImGui.SameLine(source);
             ar.Caption(_sourcing.SourceLabel(piece.Source));
             ImGui.SameLine(how);

@@ -1,3 +1,4 @@
+using System.Globalization;
 using EorzeaArsenal.Abstractions;
 using EorzeaArsenal.Localization;
 
@@ -62,6 +63,23 @@ public static class CountsText
         AddPair(parts, missing, LocKeys.TeamsFarmMissingOne, LocKeys.TeamsFarmMissingMany, loc);
         AddPair(parts, toEquip, LocKeys.TeamsFarmEquipOne, LocKeys.TeamsFarmEquipMany, loc);
         return parts.Count == 0 ? null : string.Join(Separator, parts);
+    }
+
+    /// <summary>
+    /// Have against need in the plugin's one count form, "0 von 20.000", the numbers grouped in the reader's
+    /// language. The have is capped at the need as on the gear pages: "1.641 von 825" read as nonsense, and what
+    /// is held beyond the need is not what a have/need count answers.
+    /// </summary>
+    /// <param name="have">How many are held.</param>
+    /// <param name="need">How many are needed.</param>
+    /// <param name="loc">The localizer.</param>
+    /// <returns>The count as text.</returns>
+    public static string Of(long have, long need, ILocalizer loc)
+    {
+        ArgumentNullException.ThrowIfNull(loc);
+        var culture = CultureInfo.GetCultureInfo(loc.Language == Localizer.German ? "de-DE" : "en-US");
+        var top = Math.Max(0L, need);
+        return loc.Get(LocKeys.BisCountOf, Math.Clamp(have, 0L, top).ToString("N0", culture), top.ToString("N0", culture));
     }
 
     private static void AddOne(List<string> parts, int count, string key, ILocalizer loc)

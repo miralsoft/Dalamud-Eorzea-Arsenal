@@ -49,7 +49,7 @@ public sealed partial class TeamsPage
             ar.Caption(_localizer.Get(LocKeys.TeamsAbsenceThisTeamOnly, team.Name ?? $"#{team.Id}"));
             ImGui.SameLine();
             ar.HelpMarker(T(LocKeys.TeamsAbsenceScopeHint));
-            ar.Space(Spacing.Tight);
+            ar.Space(Spacing.Item);
             DrawAbsenceForm(ar, team.Id);
         }
 
@@ -92,8 +92,8 @@ public sealed partial class TeamsPage
             new(T(LocKeys.TeamsAbsenceColLevel), 0.8f) { Sortable = false },
             new(T(LocKeys.TeamsAbsenceColFor), 0.9f) { Sortable = false },
             new(T(LocKeys.TeamsAbsenceNote), 1.4f) { Sortable = false },
-            new(string.Empty, 0.8f) { Sortable = false },
-            new(string.Empty, 0.7f) { Sortable = false },
+            new(string.Empty, 1.0f) { Sortable = false },
+            new(string.Empty, 0.9f) { Sortable = false },
         ];
 
         Absence? edit = null;
@@ -119,14 +119,21 @@ public sealed partial class TeamsPage
                     continue;
                 }
 
-                if (table.CellButton(T(LocKeys.TeamsAbsenceEdit)))
+                // Full buttons with their icons, the size "Löschen" has on the times tab (2.0 review, round 2).
+                using (table.CellContent())
                 {
-                    edit = absence;
+                    if (ar.Button($"{T(LocKeys.TeamsAbsenceEdit)}##edit{absence.Id}", FontAwesomeIcon.Edit, ButtonKind.Tonal))
+                    {
+                        edit = absence;
+                    }
                 }
 
-                if (table.CellButton(T(LocKeys.TeamsAbsenceDelete)))
+                using (table.CellContent())
                 {
-                    delete = absence;
+                    if (ar.Button($"{T(LocKeys.TeamsAbsenceDelete)}##delete{absence.Id}", FontAwesomeIcon.Trash, ButtonKind.Tonal))
+                    {
+                        delete = absence;
+                    }
                 }
             }
         }
@@ -183,6 +190,11 @@ public sealed partial class TeamsPage
         _absenceMessage = null;
     }
 
+    /// <summary>
+    /// The absence form: its groups (dates, note, hours, level) an item step apart and the button a section step
+    /// below them, from the library's spacing scale (2.0 review, round 2: the button followed the radio row
+    /// without a step).
+    /// </summary>
     private void DrawAbsenceForm(ArFrame ar, long teamId)
     {
         // The two dates side by side in the grid's cells (a date field fills the width it is given, so the grid
@@ -195,13 +207,14 @@ public sealed partial class TeamsPage
             DateField(ar, T(LocKeys.TeamsAbsenceTo) + "##absTo", ref _absTo);
         }
 
+        ar.Space(Spacing.Item);
         ImGui.SetNextItemWidth(Math.Min(ar.Px(AbsenceNoteWidth), ImGui.GetContentRegionAvail().X - ar.Px(ar.Style.CardPadding)));
         ar.TextField(T(LocKeys.TeamsAbsenceNote) + "##absNote", ref _absNote, AbsenceRules.MaxNote);
 
         // Hours and levels arrived with server 1.5; before it the form is the one of Phase D.
         if (AbsenceTimesOffered)
         {
-            ar.Space();
+            ar.Space(Spacing.Item);
             ar.Checkbox(T(LocKeys.TeamsAbsenceWholeDay), ref _absWholeDay);
             if (!_absWholeDay)
             {
@@ -220,7 +233,7 @@ public sealed partial class TeamsPage
                 }
             }
 
-            ar.Space();
+            ar.Space(Spacing.Item);
             ar.Caption(T(LocKeys.TeamsAbsenceLevel));
             ImGui.SameLine();
             ar.HelpMarker(T(LocKeys.TeamsAbsenceLevelHint));
@@ -232,7 +245,7 @@ public sealed partial class TeamsPage
             }
         }
 
-        ar.Space();
+        ar.Space(Spacing.Section);
         if (ar.Button(_editingAbsenceId != 0 ? T(LocKeys.TeamsAbsenceUpdate) : T(LocKeys.TeamsAbsenceAdd), _editingAbsenceId != 0 ? FontAwesomeIcon.Save : FontAwesomeIcon.Plus))
         {
             SubmitAbsence(teamId);

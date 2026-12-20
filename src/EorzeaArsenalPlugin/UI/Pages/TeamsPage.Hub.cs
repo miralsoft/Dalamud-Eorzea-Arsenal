@@ -2,6 +2,7 @@ using ArsenalUI;
 using Dalamud.Bindings.ImGui;
 using Dalamud.Interface;
 using Dalamud.Interface.Utility.Raii;
+using EorzeaArsenal.Core;
 using EorzeaArsenal.Localization;
 using EorzeaArsenal.Model;
 
@@ -68,8 +69,10 @@ public sealed partial class TeamsPage
     }
 
     /// <summary>
-    /// Each boss on a line with its drops after it: an upgrade material with its item icon where the server
-    /// names the item, the others as text. In the order of the floors, without "[1]" before every name.
+    /// Each boss on a line with its drops after it, every drop with an icon: an upgrade material with its item's
+    /// icon where the server names the item, any other drop with the game's own generic icon of its kind (the
+    /// slot's category, the orchestrion roll's, the mount guide's; 2.0 review, round 2). In the order of the
+    /// floors, without "[1]" before every name.
     /// </summary>
     private void DrawBosses(ArFrame ar, List<BossEntry>? bosses)
     {
@@ -100,7 +103,10 @@ public sealed partial class TeamsPage
                 }
 
                 var text = drop.Text(german);
-                if (drop.ItemId is { } itemId && ItemIcon(itemId) is > 0 and var icon)
+                var icon = drop.ItemId is { } itemId && ItemIcon(itemId) is > 0 and var itemIcon
+                    ? itemIcon
+                    : SheetIcon(DropIconRules.ForDrop(drop.Kind, drop.Value));
+                if (icon > 0)
                 {
                     ar.IconLabel(text, gameIcon: icon, color: ar.Style.TextSecondary);
                 }
@@ -115,8 +121,10 @@ public sealed partial class TeamsPage
     }
 
     /// <summary>
-    /// The resources, each a button of the same kind (a note too, which unfolds its text below it), its type in
-    /// front as the setting asks: icon, text or both, never as a bracketed tag.
+    /// The resources, each a button of the same kind (a note too, which unfolds its text below it, indented to
+    /// the buttons), its type in front as the setting asks: icon, text or both, never as a bracketed tag. A
+    /// button that opens a website carries the external-link icon; the image and the note open in the plugin and
+    /// carry none.
     /// </summary>
     private void DrawResources(ArFrame ar, long teamId, List<ResourceEntry>? resources)
     {
@@ -159,14 +167,16 @@ public sealed partial class TeamsPage
             }
             else if (res.Kind == "file")
             {
-                if (ar.Button($"{res.Title ?? res.FileName}##file{res.Id}", ButtonKind.Tonal))
+                // Opens in the browser: the external-link icon says so, as on every button that leaves the game.
+                if (ar.Button($"{res.Title ?? res.FileName}##file{res.Id}", FontAwesomeIcon.ExternalLinkAlt, ButtonKind.Tonal))
                 {
                     OpenApp($"/api/v1/teams/{teamId}/resources/{res.Id}/file");
                 }
             }
             else if (!string.IsNullOrEmpty(res.Url))
             {
-                if (ar.Button($"{res.Title}##link{res.Id}", ButtonKind.Tonal))
+                // The address on hover, so where it leads can be read before it opens.
+                if (ar.Button($"{res.Title}##link{res.Id}", FontAwesomeIcon.ExternalLinkAlt, ButtonKind.Tonal, description: res.Url))
                 {
                     OpenExternal(res.Url);
                 }
