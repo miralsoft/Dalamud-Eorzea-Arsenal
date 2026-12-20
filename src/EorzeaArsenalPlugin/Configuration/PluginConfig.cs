@@ -221,10 +221,10 @@ public sealed class PluginConfig : IPluginConfiguration
     public bool TeamsDefaultAllPhases { get; set; } = true;
 
     /// <summary>
-    /// Mit sheet: time running down with the jobs as columns (<see langword="true"/>), or running right with a row
-    /// per job (the default, as before 2.0). A new property with a default, so no schema version step.
+    /// Mit sheet: time running down with the jobs as columns (<see langword="true"/>, the default, as on the
+    /// website), or running right with a row per job. A new property with a default, so no schema version step.
     /// </summary>
-    public bool TeamsMitVertical { get; set; }
+    public bool TeamsMitVertical { get; set; } = true;
 
     /// <summary>Termine list: text scale (1.0 - 1.6).</summary>
     public float TeamsEventTextScale { get; set; } = 1.15f;

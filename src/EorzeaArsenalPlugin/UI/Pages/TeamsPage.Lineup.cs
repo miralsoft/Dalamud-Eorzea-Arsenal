@@ -86,7 +86,9 @@ public sealed partial class TeamsPage
 
         if (!_inviteOpen)
         {
-            if (ar.Button($"{T(LocKeys.TeamsInviteButton)}##invite", FontAwesomeIcon.Link, ButtonKind.Tonal))
+            // What the link is for on hover: the button alone did not say (2.0 review, round 2). There is no
+            // "valid for ever" on purpose, see InviteRequest.Link.
+            if (ar.Button($"{T(LocKeys.TeamsInviteButton)}##invite", FontAwesomeIcon.Link, ButtonKind.Tonal, description: T(LocKeys.TeamsInviteButtonHint)))
             {
                 _inviteOpen = true;
                 _inviteError = null;

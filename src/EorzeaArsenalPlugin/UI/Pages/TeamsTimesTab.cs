@@ -2,6 +2,7 @@ using System.Globalization;
 using ArsenalUI;
 using Dalamud.Bindings.ImGui;
 using Dalamud.Interface;
+using Dalamud.Interface.Utility.Raii;
 using EorzeaArsenal.Abstractions;
 using EorzeaArsenal.Core;
 using EorzeaArsenal.Localization;
@@ -10,7 +11,7 @@ using EorzeaArsenal.Model;
 namespace EorzeaArsenal.Plugin.UI.Pages;
 
 /// <summary>
-/// The "Zeiten" tab of the Teams page (server 1.5): open polls answered with three buttons and from the
+/// The "Zeiten" tab of the Teams page (server 1.5): open polls answered with a choice of three and from the
 /// player's own times, "not tonight", the player's times read-only (the plan of this week and the next,
 /// the absences) and the team's next evening in numbers. Painting plans, the rhythm and settling polls stay
 /// on the website, which a link opens.
@@ -459,11 +460,7 @@ public sealed class TeamsTimesTab
             return;
         }
 
-        AnswerButton(ar, poll, option, AvailabilityRules.Yes, LocKeys.TimesYes);
-        ImGui.SameLine();
-        AnswerButton(ar, poll, option, AvailabilityRules.Maybe, LocKeys.TimesMaybe);
-        ImGui.SameLine();
-        AnswerButton(ar, poll, option, AvailabilityRules.No, LocKeys.TimesNo);
+        DrawAnswer(ar, poll, option);
 
         if (FitText(option.MyFit) is { } fit)
         {
@@ -475,17 +472,37 @@ public sealed class TeamsTimesTab
     }
 
     /// <summary>
-    /// One of the three answers, each a real button (2.0 review: not bare links). The player's own answer is
-    /// filled, the others quiet; what the times suggest is said in words beside them. A click on the chosen
-    /// answer takes it back, which a choice of three could not offer.
+    /// The player's answer to a poll's date as one choice of three, the same control as a date's answer on the
+    /// events tab (2.0 review, round 2: every yes / maybe / no is that control), none chosen while unanswered.
+    /// A given answer can be taken back with the quiet button after it: the poll takes an empty answer, and the
+    /// choice of three cannot unchoose.
     /// </summary>
-    private void AnswerButton(ArFrame ar, Poll poll, PollOption option, string answer, string labelKey)
+    private void DrawAnswer(ArFrame ar, Poll poll, PollOption option)
     {
-        var mine = string.Equals(option.Mine, answer, StringComparison.Ordinal);
-        var label = T(labelKey);
-        if (ar.Button($"{label}##{answer}", mine ? ButtonKind.Fill : ButtonKind.Tonal, enabled: !_busy))
+        string[] answers = [AvailabilityRules.Yes, AvailabilityRules.Maybe, AvailabilityRules.No];
+        string[] labels = [T(LocKeys.TimesYes), T(LocKeys.TimesMaybe), T(LocKeys.TimesNo)];
+        var index = Array.FindIndex(answers, a => string.Equals(a, option.Mine, StringComparison.Ordinal));
+        var chosen = index;
+        bool picked;
+        using (ImRaii.Disabled(_busy))
         {
-            AnswerMany(poll.TeamId, poll.Id, [(option.Id, mine ? null : answer)]);
+            picked = ar.SegmentedControl("##answer", ref chosen, labels);
+        }
+
+        if (picked && chosen >= 0 && !_busy)
+        {
+            AnswerMany(poll.TeamId, poll.Id, [(option.Id, answers[chosen])]);
+        }
+
+        if (index < 0)
+        {
+            return;
+        }
+
+        ImGui.SameLine();
+        if (ar.Button("##takeBack", FontAwesomeIcon.Undo, ButtonKind.Text, !_busy, T(LocKeys.TimesTakeBack)))
+        {
+            AnswerMany(poll.TeamId, poll.Id, [(option.Id, null)]);
         }
     }
 

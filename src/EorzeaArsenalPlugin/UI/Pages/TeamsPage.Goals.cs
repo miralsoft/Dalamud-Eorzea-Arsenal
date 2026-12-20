@@ -134,10 +134,12 @@ public sealed partial class TeamsPage
             }
 
             // "Menge ändern" (team-goals-qty): an open goal to collect on something collected in numbers, for a reader
-            // who may manage the team's goals.
+            // who may manage the team's goals. A link with its icon rather than a text button: the button's padding
+            // set it further in than the lines around it (2.0 review, round 2). While a write is on its way a click
+            // does nothing.
             if (_hasFeature(FeatureNames.TeamGoalsQty) && TeamGoalRules.MayChangeQty(goal, board.MayManage, itemId > 0 && _countedInNumbers((uint)itemId)))
             {
-                if (ar.Button(T(LocKeys.TeamGoalQtyChange), FontAwesomeIcon.Edit, ButtonKind.Text, enabled: !_boardWriting))
+                if (ar.Link($"{T(LocKeys.TeamGoalQtyChange)}##qty", FontAwesomeIcon.Edit) && !_boardWriting)
                 {
                     _quantity.AskTeamChange(name, team.Name ?? string.Empty, goal.Qty, quantity => ChangeTeamGoalQty(teamId, goal.Id, (int)quantity, name, language));
                 }
@@ -270,7 +272,7 @@ public sealed partial class TeamsPage
 
             foreach (var cost in participant.Progress?.Cost ?? [])
             {
-                parts.Add($"{cost.Have.ToString("N0", culture)} / {cost.Need.ToString("N0", culture)} {GoalItemName(cost.Name, cost.Id)}");
+                parts.Add($"{CountsText.Of(cost.Have, cost.Need, _localizer)} {GoalItemName(cost.Name, cost.Id)}");
             }
 
             hidden = participant.CountsHidden;
@@ -503,7 +505,7 @@ public sealed partial class TeamsPage
         {
             if (want.CostHave.FirstOrDefault(c => c.Id == cost.Id) is { } held)
             {
-                parts.Add($"{held.Have.ToString("N0", culture)} / {cost.Count.ToString("N0", culture)} {GoalItemName(cost.Name, cost.Id)}");
+                parts.Add($"{CountsText.Of(held.Have, cost.Count, _localizer)} {GoalItemName(cost.Name, cost.Id)}");
             }
             else if (want.CountsHidden)
             {
@@ -511,7 +513,7 @@ public sealed partial class TeamsPage
             }
             else
             {
-                parts.Add($"0 / {cost.Count.ToString("N0", culture)} {GoalItemName(cost.Name, cost.Id)}");
+                parts.Add($"{CountsText.Of(0, cost.Count, _localizer)} {GoalItemName(cost.Name, cost.Id)}");
             }
         }
 

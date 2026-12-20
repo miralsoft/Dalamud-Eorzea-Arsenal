@@ -48,4 +48,19 @@ public sealed class CountsTextTests
         Assert.Equal("1 to put on", CountsText.Farm(0, 1, En));
         Assert.Null(CountsText.Farm(0, 0, De));
     }
+
+    [Fact]
+    public void HaveAgainstNeedReadsXOfYInTheReadersNumbers()
+    {
+        Assert.Equal("0 von 20.000", CountsText.Of(0, 20000, De));
+        Assert.Equal("2 of 4", CountsText.Of(2, 4, En));
+        Assert.Equal("1,200 of 20,000", CountsText.Of(1200, 20000, En));
+    }
+
+    [Fact]
+    public void HaveIsCappedAtTheNeed()
+    {
+        Assert.Equal("825 von 825", CountsText.Of(1641, 825, De));
+        Assert.Equal("0 von 3", CountsText.Of(-2, 3, De));
+    }
 }

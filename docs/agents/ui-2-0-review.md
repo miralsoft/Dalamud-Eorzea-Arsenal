@@ -1231,3 +1231,41 @@ Known from the operator: the account panel changes in ArsenalUI 1.3; What's new 
 - Inhalte: note text below its button or beside it?
 - Which ArsenalUI points are needed for 2.0, which can wait (suggestion: centre line and settings alignment
   13, 17, 20; fit-to-content 24; count form 19/30; the rest later).
+
+## Done in feat/2-0-round2-teams (2026-12-20, on ArsenalUI 1.2.0)
+
+- Termine: the state mark in a column of its own after the widest date and time (at least a full one), so the
+  marks line up; an absent date shows "Abwesend" with its cross in that column instead of the bare mark (one
+  cross). The day counts get a "?" after them with the breakdown (also on the counts), on Termine and in the
+  calendar's day list. The "?" centre line is ArsenalUI item 13.
+- Zeiten: each poll option's answer is the three-part `SegmentedControl` as on Termine, none chosen while
+  unanswered, greyed while a write runs. The control cannot unchoose, so a quiet icon button (undo, "Antwort
+  zurücknehmen" on hover) after it takes a given answer back (the poll takes an empty answer). "Heute Abend"
+  stays two buttons. The reasons under "Nach meinen Zeiten antworten" and the "Laut deinen Zeiten" hints
+  rewritten to read like a person.
+- Aufstellung: "Einladungslink erstellen" has a hover (what the link does, uses and days limited). No
+  "permanent" option, on purpose.
+- Mit-Plan: `TeamsMitVertical` defaults to true; `RestoreDefaults` copies the fresh default, so it follows.
+- Inhalte: every drop has an icon: the item's where the server names one, else the game's generic icon from
+  the game data (`DropIconRules`, read through `IDataManager`): `ItemUICategory` rows 34 head, 35 body, 36
+  legs, 37 hands, 38 feet, 40 necklace, 41 earrings, 42 bracelets, 43 ring, 11 shield, 63 for an upgrade
+  material without an item (the category the game files the glazes under), 94 orchestrion roll, 81 minion, 86
+  card, 61 anything else; `ItemSearchCategory` row 1 (main arm) for the weapon; `MainCommand` row 61 (mount
+  guide) for a mount. Notes stay under their button, indented. Link, video, plan and file buttons carry the
+  external-link icon (link buttons show the address on hover); image and note buttons do not.
+- Ziele (team): the costs read "0 von 20.000 Kosmo-Kohle" through `CountsText.Of` (the `BisCountOf` key,
+  numbers grouped in the reader's language, have capped at need), also on what members share. "Menge
+  ändern" is a link with its icon, so it starts where the lines around it start.
+- Farm by member: each set's section shows under its title, folded or not, the job icon, a bar "x von y auf
+  BiS" (`ar.ProgressBar(share, value, widest)`, as wide as the Gear vs BiS bars) and the markers "1 fehlt",
+  "2 nur anlegen" or "BiS komplett" (plus "Ersatz"); the section's far-right badge is gone. Each missing
+  piece has its BiS item's icon (name on hover). By boss: the fight as heading, under it one icon per kind of
+  piece somebody needs (rings share one), then each member with the job icon.
+- Abwesenheit: `Space(Spacing.Item)` between the form's groups, `Space(Spacing.Section)` before the button;
+  "Bearbeiten" and "Löschen" as full tonal buttons with icons (edit, trash) like "Löschen" on Zeiten.
+- SourcingView: a counted cost reads "Item · 2 von 4" in the step's text, the step ticked once every count is
+  covered; the library's own count column ("2/4") is no longer fed. Shows in the Gear hovers, the advisor,
+  the BiS overlay and the farm's tooltip.
+- Not done here: calendar background, centre lines, table cells, fold style, phase boundary, fit-to-content
+  windows (ArsenalUI 1.3.0 list). If ArsenalUI ever writes "x von y" in `SourcingSteps`, the counts can go
+  back to the library's column.

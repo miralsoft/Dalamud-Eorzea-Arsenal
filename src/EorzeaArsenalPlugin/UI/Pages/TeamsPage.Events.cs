@@ -103,9 +103,9 @@ public sealed partial class TeamsPage
             OpenApp($"/teams/{first.TeamId}/termine?event={first.EventId}");
         }
 
-        // Columns by position: the state, the date and time, then the answer; the coverage switch and the
-        // counts follow it. An unfolded date's coverage sits directly under its row with the whole width.
-        var columns = OccurrenceColumns(ar);
+        // Columns by position: the date and time, the state's one mark, then the answer; the coverage switch and
+        // the counts follow it. An unfolded date's coverage sits directly under its row with the whole width.
+        var columns = OccurrenceColumns(ar, occs);
         foreach (var occ in occs)
         {
             ImGui.PushID($"occ_{occ.Date}");
@@ -122,15 +122,21 @@ public sealed partial class TeamsPage
         ar.Gap();
     }
 
-    /// <summary>Where the answer and what follows it start, measured in the list's text scale.</summary>
-    private (float Answer, float After) OccurrenceColumns(ArFrame ar)
+    /// <summary>
+    /// Where the state's mark, the answer and what follows it start, measured in the list's text scale. The mark
+    /// stands in a column of its own after the widest date and time (at least a full one), so the marks line up
+    /// whatever each row's text is (2.0 review, round 2).
+    /// </summary>
+    private (float Mark, float Answer, float After) OccurrenceColumns(ArFrame ar, List<CalendarOccurrence> occs)
     {
         var left = ImGui.GetCursorPosX();
         var spacing = ImGui.GetStyle().ItemSpacing.X;
+        var text = occs.Count == 0 ? 0f : occs.Max(o => ImGui.CalcTextSize(OccurrenceText(o)).X);
+        var mark = left + Math.Max(text, ImGui.CalcTextSize("00.00.0000  00:00-00:00").X) + spacing;
 
-        // The date and time first, then room for the state's mark and "Away": without it the marker was cut short.
-        var marks = BadgeWidth(ar, string.Empty) + BadgeWidth(ar, T(LocKeys.TeamsAwayHere)) + (spacing * 2f);
-        var answer = left + ImGui.CalcTextSize("00.00.0000  00:00-00:00").X + spacing + marks;
+        // The mark's column holds either the bare state mark or "Away" with its mark, never both: room for the
+        // wider one, without which the marker was cut short.
+        var answer = mark + Math.Max(BadgeWidth(ar, string.Empty), BadgeWidth(ar, T(LocKeys.TeamsAwayHere))) + spacing;
         if (_rsvpWidth <= 0f)
         {
             // Until one choice was drawn: the library's segment width (text plus padding on both sides, three
@@ -140,8 +146,11 @@ public sealed partial class TeamsPage
             _rsvpWidth = (segment * RsvpStatuses.Length) + ar.Px(6f);
         }
 
-        return (answer, answer + _rsvpWidth + spacing);
+        return (mark, answer, answer + _rsvpWidth + spacing);
     }
+
+    /// <summary>A date's text on the list: its date, then its hours.</summary>
+    private string OccurrenceText(CalendarOccurrence occ) => $"{LocalDate(occ.Date)}  {EventHours(occ)}";
 
     /// <summary>The width of a compact marker as the library draws it: padding, the state's mark, a gap and the text.</summary>
     private static float BadgeWidth(ArFrame ar, string text) =>
@@ -246,23 +255,26 @@ public sealed partial class TeamsPage
     /// <remarks>
     /// The date comes first: it is as tall as the row's controls, and the markers after it take its centre line.
     /// </remarks>
-    private void DrawOccurrenceRow(ArFrame ar, CalendarOccurrence occ, bool past, (float Answer, float After) columns)
+    private void DrawOccurrenceRow(ArFrame ar, CalendarOccurrence occ, bool past, (float Mark, float Answer, float After) columns)
     {
         var signedOff = string.Equals(occ.OwnStatus, "no", StringComparison.OrdinalIgnoreCase);
-        EventText(ar, $"{LocalDate(occ.Date)}  {EventHours(occ)}", muted: past || signedOff, struck: signedOff);
-        ImGui.SameLine();
-        EventStatusMark(ar, _localizer, occ);
+        EventText(ar, OccurrenceText(occ), muted: past || signedOff, struck: signedOff);
+        ImGui.SameLine(columns.Mark);
 
-        // Where the player's own absence is why the status reads "no", say so. Only on a "no": since the
-        // server's rule of 2026-11-22 what the player said last counts, so an answer given after the absence
-        // wins and the row then shows that answer, with nothing to explain.
+        // Where the player's own absence is why the status reads "no", "Away" with its cross takes the mark's
+        // place: the date's state is a cross then anyway (the player is missing), and two crosses in a row said
+        // it twice. Only on a "no": since the server's rule of 2026-11-22 what the player said last counts, so an
+        // answer given after the absence wins and the row then shows that answer, with nothing to explain.
         _timesView.EnsureTimes();
         if (signedOff && _timesView.Times is { } times &&
             AbsenceCoverage.AwayAt(times.Absences, occ.TeamId, occ.Date, occ.Time, occ.EndTime) is not null)
         {
-            ImGui.SameLine();
             ar.Badge(T(LocKeys.TeamsAwayHere), BadgeState.Miss, compact: true);
             ar.Tooltip(T(LocKeys.TeamsAwayHereHint));
+        }
+        else
+        {
+            EventStatusMark(ar, _localizer, occ);
         }
 
         ImGui.SameLine(columns.Answer);
@@ -319,7 +331,11 @@ public sealed partial class TeamsPage
         return ar.SegmentedControl("##rsvp", ref chosen, labels) && chosen >= 0 ? RsvpStatuses[chosen] : null;
     }
 
-    /// <summary>The counts of a date that are not zero, the whole breakdown on hover; nothing while nobody is asked.</summary>
+    /// <summary>
+    /// The counts of a date that are not zero, the whole breakdown on hover of the counts and of the "?" after
+    /// them, which shows there is more to read (2.0 review, round 2: nothing said the counts could be hovered);
+    /// nothing while nobody is asked.
+    /// </summary>
     internal static void AttendCounts(ArFrame ar, Localizer loc, CalendarOccurrence occ)
     {
         var open = Math.Max(0, occ.Total - occ.Yes - occ.Maybe - occ.No);
@@ -329,8 +345,11 @@ public sealed partial class TeamsPage
             return;
         }
 
+        var breakdown = loc.Get(LocKeys.TeamsAttendCounts, occ.Yes, occ.Maybe, occ.No, occ.Total);
         ar.RowText(counts, ar.Style.TextMuted);
-        ar.Tooltip(loc.Get(LocKeys.TeamsAttendCounts, occ.Yes, occ.Maybe, occ.No, occ.Total));
+        ar.Tooltip(breakdown);
+        ImGui.SameLine();
+        ar.HelpMarker(breakdown);
     }
 
     /// <summary>An event's hours, "20:00-23:00", or the start alone.</summary>

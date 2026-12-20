@@ -53,6 +53,9 @@ public sealed partial class TeamsPage : IMainPage, IDisposable
     private readonly TeamsCalendarTab _calendar;
     private readonly CalendarAsk _calendarRequest = new();
 
+    // The game's generic icons by sheet row (drops, slots), read once: the sheets do not change while the game runs.
+    private readonly Dictionary<IconRow, uint> _sheetIcons = [];
+
     // Both carry the names of team members. They live here and nowhere else: never persisted, and dropped
     // together with every other team read the moment the key is gone.
     private readonly Slot<LineupResponse> _lineupSlot = new();
@@ -576,6 +579,30 @@ public sealed partial class TeamsPage : IMainPage, IDisposable
     /// <summary>The game's icon of an item, or 0 where the id is unknown.</summary>
     private uint ItemIcon(long itemId) =>
         itemId is > 0 and <= uint.MaxValue ? _data.GetExcelSheet<Lumina.Excel.Sheets.Item>()?.GetRowOrDefault((uint)itemId)?.Icon ?? 0u : 0u;
+
+    /// <summary>
+    /// One of the game's generic icons (a slot's category, the mount guide) from its sheet row, read from the
+    /// game data once and kept; 0 where the row is not there.
+    /// </summary>
+    private uint SheetIcon(IconRow row)
+    {
+        if (_sheetIcons.TryGetValue(row, out var known))
+        {
+            return known;
+        }
+
+        var icon = row.Sheet switch
+        {
+            IconSheet.ItemSearchCategory => (uint)(_data.GetExcelSheet<Lumina.Excel.Sheets.ItemSearchCategory>()?.GetRowOrDefault(row.Row)?.Icon ?? 0),
+            IconSheet.MainCommand => (uint)(_data.GetExcelSheet<Lumina.Excel.Sheets.MainCommand>()?.GetRowOrDefault(row.Row)?.Icon ?? 0),
+            _ => (uint)(_data.GetExcelSheet<Lumina.Excel.Sheets.ItemUICategory>()?.GetRowOrDefault(row.Row)?.Icon ?? 0),
+        };
+        _sheetIcons[row] = icon;
+        return icon;
+    }
+
+    /// <summary>The game's generic icon of a gear slot (its item category), or 0 for a code that is no slot.</summary>
+    private uint SlotIcon(string slot) => DropIconRules.ForSlot(slot) is { } row ? SheetIcon(row) : 0u;
 
     private CultureInfo Culture() => German ? new CultureInfo("de-DE") : CultureInfo.InvariantCulture;
 

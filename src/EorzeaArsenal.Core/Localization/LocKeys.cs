@@ -1263,6 +1263,9 @@ public static class LocKeys
     /// <summary>Button: create an invitation link. Shown only with the right to manage members.</summary>
     public const string TeamsInviteButton = "teams.invite.button";
 
+    /// <summary>Hover of the invitation button: what the link does and that it is limited.</summary>
+    public const string TeamsInviteButtonHint = "teams.invite.button.hint";
+
     /// <summary>Field: how many times the link may be used.</summary>
     public const string TeamsInviteUses = "teams.invite.uses";
 
@@ -1388,6 +1391,9 @@ public static class LocKeys
 
     /// <summary>Farm: the slots already on BiS, folded into one line (arg: slot list).</summary>
     public const string TeamsFarmOnBis = "teams.farm.onbis";
+
+    /// <summary>Farm: a set's BiS bar, the target pieces worn (args: worn, target pieces).</summary>
+    public const string TeamsFarmOnBisCount = "teams.farm.onbis.count";
 
     /// <summary>Farm legend: the cross of a piece still to get.</summary>
     public const string TeamsFarmLegendMissing = "teams.farm.legend.missing";
@@ -2267,6 +2273,9 @@ public static class LocKeys
 
     /// <summary>Times: answer no.</summary>
     public const string TimesNo = "times.no";
+
+    /// <summary>Times: hover of the button that takes a poll answer back.</summary>
+    public const string TimesTakeBack = "times.takeback";
 
     /// <summary>Times: the best candidate.</summary>
     public const string TimesBest = "times.best";
