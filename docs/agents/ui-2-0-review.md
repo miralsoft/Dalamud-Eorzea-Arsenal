@@ -1481,3 +1481,23 @@ plain symbols (no state).
   4. then the track alone scrolls sideways, never the whole page. No wrapping.
   Plugin: decide per row whether it collapses; "Nächste Stufe" moves right under the numbers when there is no
   room beside the track.
+
+### Teams
+- Termine, Kalender, Zeiten, Aufstellung, Mit-Plan (both orientations stay), Farm, FFLogs: fine for the operator.
+  FFLogs shows the guild by number only; the server cannot send a name. Leave it.
+- Narrow window (operator): tables must not break.
+  - Inhalte bosses table (`Fit` columns): cells overlap ("Ohrrin|Hals", "Blitzimprägnier|Blitzimprägnierte")
+    when the fitted widths are more than the room. ArsenalUI: fitted columns never overlap; the table scrolls
+    sideways (or cuts with "...") when they do not fit.
+  - Teamziele participants table and Abwesenheit "Deine Abwesenheiten": the buttons in the last column run out
+    of the table ("Kein Interesse" cut, "Bearbeiten | Löschen" past the edge). ArsenalUI: buttons in a cell wrap
+    to a second line inside the cell, never past it (operator: "die Buttons müssen umbrechen").
+- Lead:
+  - Abwesenheit table at full width: "30.12.2026 - 06.01.2..." and "Dieses Te..." are cut although there is
+    room; the action column takes it. Plugin: `Fit` for Zeitraum, Uhrzeit, Status, Gilt für.
+  - Farm by member: the steps lines run past the window's right edge and the page gets a sideways scrollbar
+    (this list is drawn by position, not as a table). Plugin: wrap the steps within the room.
+  - Aufstellung table: the job icons sit higher than the text in their rows. Check `CellContent` there
+    (plugin) or the centring (ArsenalUI).
+  - Zeiten: the absence there offers only "Löschen", the Abwesenheit tab "Bearbeiten" and "Löschen". Same
+    choices in both places? To decide.
