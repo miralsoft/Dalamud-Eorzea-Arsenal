@@ -1529,3 +1529,13 @@ plain symbols (no state).
   - Problem melden: "Noch 10 Zeichen, dann kann es los" is incomplete German. Plugin text, e.g. "Noch 10
     Zeichen, dann kannst du senden" (EN already "...then it can be sent").
   - Release: the 2.0.0 note's date (19.12.2026) becomes the real release date.
+- Decided (operator): the empty strip in Was ist neu goes (ArsenalUI); report text "dann kannst du senden"
+  (plugin); the release date is set at release.
+
+### Small windows
+- Menge ändern, image window: fine (windows fit their content).
+- Launcher menu: much better; "Dieses Symbol ausblenden" runs past the menu's frame. ArsenalUI: the launcher
+  menu as wide as its longest entry.
+- BiS window at the game tooltip: fine for the operator. Lead: "ausgerüstet: ... · iLvl" / "780" breaks
+  between "iLvl" and its number. ArsenalUI's wrapping could honour a no-break space (U+00A0), the plugin then
+  writes "iLvl 780" with one.
