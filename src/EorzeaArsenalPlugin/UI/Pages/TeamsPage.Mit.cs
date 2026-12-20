@@ -384,7 +384,11 @@ public sealed partial class TeamsPage
                 var recast = a.Recast100ms / 10.0;
                 text.Append('\n').Append($"{T(LocKeys.TeamsCast)}: {(cast <= 0 ? T(LocKeys.TeamsInstant) : cast.ToString("0.#", CultureInfo.InvariantCulture) + "s")}   {T(LocKeys.TeamsRecast)}: {recast.ToString("0.#", CultureInfo.InvariantCulture)}s");
 
-                var desc = _data.GetExcelSheet<Lumina.Excel.Sheets.ActionTransient>()?.GetRowOrDefault(cd.ActionId)?.Description.ExtractText();
+                // Evaluated, not only read: the values (a duration, a potency) sit in the game's macros, which
+                // ExtractText drops ("Dauer:  Sekunden").
+                var desc = _data.GetExcelSheet<Lumina.Excel.Sheets.ActionTransient>()?.GetRowOrDefault(cd.ActionId) is { } transient
+                    ? _seStrings.Evaluate(transient.Description).ExtractText()
+                    : null;
                 if (!string.IsNullOrEmpty(desc))
                 {
                     text.Append("\n\n").Append(desc.Replace("\r", string.Empty, StringComparison.Ordinal));

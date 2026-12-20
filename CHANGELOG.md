@@ -193,7 +193,14 @@ Built in `release/v2.0.0`: the whole interface on ArsenalUI, a redesign and noth
 - **Mitigation plan**: the vertical timeline reaches down to the bottom of the window instead of ending
   halfway.
 
+- **Mitigation plan, remembered**: each team opens its last chosen plan again, each plan with the jobs, phases
+  and kinds of mechanic as you left them.
+- **Item menus**: "Als Teamziel festlegen" opens its list of teams in the same frame as the rest of the menu.
+- **Gear vs BiS**: the help on the three views gives each view its own paragraph.
+
 ### Fixed
+- **Mitigation plan**: an action's description shows its values again ("Dauer: 10 Sekunden" instead of
+  "Dauer:  Sekunden").
 - Folding sections no longer show their id in the title ("##needs10") on BiS, advisor and team contents.
 - The own answer to a date or a poll was marked with a dot the font does not have and read "= Ja"; the
   filled button alone marks it now.

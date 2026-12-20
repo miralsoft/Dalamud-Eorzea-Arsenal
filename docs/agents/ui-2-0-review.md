@@ -1387,3 +1387,18 @@ Known from the operator: the account panel changes in ArsenalUI 1.3; What's new 
   tall frame. The tooltip is ArsenalUI's (the plugin only hands the string): for the ArsenalUI list.
 - Mit-Plan action tooltip: "Dauer:  Sekunden" without the number. Plugin side: the game's action description
   has value macros that `ExtractText()` drops; evaluate it with Dalamud's SeString evaluator. Not built yet.
+
+## Round 3, later notes (operator, 2026-12-20, second batch), and what was done
+
+- Gear vs BiS view help: three paragraphs. Done.
+- Item menu "Als Teamziel festlegen": the submenu had no background. Plugin side (raw ImGui menus inside the
+  library's context menu); `GoalItemActions` now draws with `MenuSeparator`, `BeginSubmenu`, `MenuItem`. Done.
+- Overview "Zu tun" rows: no visible hover inside the card. ArsenalUI item 36.
+- Narrow window, Gear grid and Kaufberater "Dein Set": words broken inside ("Kopfstüc|k"), "·" at a line end.
+  ArsenalUI item 37; otherwise acceptable to the operator.
+- Mit-Plan: remember the plan per team, and per plan all jobs, phases and kinds of mechanic
+  (`TeamsMitPlan`, `TeamsMitView`; the job per plan was already kept in `TeamsPlanJob`). Done.
+- Mit-Plan action tooltip: empty area while the pointer moves. ArsenalUI item 35.
+- Mit-Plan action description values ("Dauer:  Sekunden"): evaluated with `ISeStringEvaluator`. Done.
+- Pre-pull band: not wanted. Dropped from the ArsenalUI list.
+- ArsenalUI prompt: `docs/agents/prompts/arsenalui-1-3-0-preview-fixes.md` (items 35 to 43).

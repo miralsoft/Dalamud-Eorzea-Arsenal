@@ -36,6 +36,7 @@ public sealed partial class TeamsPage : IMainPage, IDisposable
     private readonly TeamsService _teams;
     private readonly IDataManager _data;
     private readonly IPlayerState _playerState;
+    private readonly ISeStringEvaluator _seStrings;
     private readonly ILog _log;
     private readonly Action _save;
     private readonly Action _openConfig;
@@ -163,6 +164,7 @@ public sealed partial class TeamsPage : IMainPage, IDisposable
     /// <param name="countedInNumbers">Whether an item is collected in numbers, so a goal of the team on it has a quantity.</param>
     /// <param name="isCurrency">Whether an item is gil or a currency, never a goal of a team.</param>
     /// <param name="goalActions">The goal entries of an item's right-click, shared with the game's context menu.</param>
+    /// <param name="seStrings">Evaluates the game's text macros (the values in an action's description).</param>
     public TeamsPage(
         PluginConfig config,
         ConfigStore store,
@@ -186,8 +188,10 @@ public sealed partial class TeamsPage : IMainPage, IDisposable
         GoalQuantityWindow quantity,
         Func<uint, bool> countedInNumbers,
         Func<uint, bool> isCurrency,
-        GoalItemActions goalActions)
+        GoalItemActions goalActions,
+        ISeStringEvaluator seStrings)
     {
+        _seStrings = seStrings;
         _hasFeature = hasFeature;
         _quantity = quantity;
         _countedInNumbers = countedInNumbers;

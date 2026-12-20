@@ -230,6 +230,7 @@ public sealed class Plugin : IDalamudPlugin
     /// <param name="addonLifecycle">Addon events, to add the BiS lines to the game's item tooltip when chosen.</param>
     /// <param name="unlockState">What the character has learned, for the goals' unlocks (server 1.5).</param>
     /// <param name="contextMenu">The game's context menus, for "Als Ziel hinzufügen" on an item (server 1.5).</param>
+    /// <param name="seStrings">Evaluates the game's text macros, for the values in an action's description.</param>
     public Plugin(
         IDalamudPluginInterface pluginInterface,
         ICommandManager commandManager,
@@ -248,7 +249,8 @@ public sealed class Plugin : IDalamudPlugin
         IFateTable fateTable,
         IAddonLifecycle addonLifecycle,
         IUnlockState unlockState,
-        IContextMenu contextMenu)
+        IContextMenu contextMenu,
+        ISeStringEvaluator seStrings)
     {
         _unlockState = unlockState;
         _pluginInterface = pluginInterface;
@@ -527,7 +529,7 @@ public sealed class Plugin : IDalamudPlugin
         _relicPage = new RelicPage(_localizer, _relicService, () => ServerCharacterId(_currentCidHash), () => _config.SyncInventory, WebAppBase, OpenExternalLink, OpenConfig, _log, _gearSource.GetItemName,
             code => _gameJobs.FirstOrDefault(j => string.Equals(j.Code, code, StringComparison.OrdinalIgnoreCase)));
         _teamsPage = new TeamsPage(_config, _store, _localizer, _teamsService, dataManager, playerState, _worldActions, _obtainService, _holdingsService, () => ServerCharacterId(_currentCidHash), _log, Save, OpenConfig, OpenImage, OwnChatNotice, _features.Has, _waiting, _goalsService, OwnCharacterIds, _goalQuantityWindow,
-            CountedInNumbers, IsCurrency, _goalActions);
+            CountedInNumbers, IsCurrency, _goalActions, seStrings);
         _settingsPage = new SettingsPage(_config, _store, _localizer, _connection, api, _keyScopes, _log, Save, () => Localizer.Nearest(_pluginInterface.UiLanguage),
             CollectionOffered,
             () => { if (CollectionActive() && !_collectionSync.FullSyncedWithin(CollectionFullPause)) { _collectionSync.Request(CollectionTrigger.Full); } },
