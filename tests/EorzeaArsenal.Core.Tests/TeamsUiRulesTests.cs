@@ -3,20 +3,12 @@ using Xunit;
 
 namespace EorzeaArsenal.Tests;
 
-/// <summary>The pure rules behind the Teams tabs on ArsenalUI 1.2.0: a sourcing step's tick and a mechanic's kind.</summary>
+/// <summary>
+/// The pure rules behind the Teams tabs: a mechanic's kind. A sourcing step's tick is ArsenalUI's since 1.3.0,
+/// which ticks a step with several counts only once every count is covered.
+/// </summary>
 public sealed class TeamsUiRulesTests
 {
-    [Fact]
-    public void AStepIsDoneOnlyWhenEveryCountIsCovered()
-    {
-        Assert.True(SourcingRules.AllCovered([(3, 3), (900, 495)]));
-        Assert.False(SourcingRules.AllCovered([(3, 3), (100, 495)]));
-        Assert.False(SourcingRules.AllCovered([(0, 1)]));
-    }
-
-    [Fact]
-    public void AStepWithoutCountsIsNotDoneByTheRule() => Assert.False(SourcingRules.AllCovered([]));
-
     [Theory]
     [InlineData("raidwide", MitTagKind.Raidwide)]
     [InlineData("Raid-wide", MitTagKind.Raidwide)]

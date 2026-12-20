@@ -33,10 +33,10 @@ public sealed class AdvisorPage : IMainPage
     private const float TileSize = 40f;
     private const float TooltipWidth = 380f;
 
-    // The filter bar's blocks, in unscaled pixels at the page's text size 1: wide enough for the German texts.
-    private const float SetBlockWidth = 320f;
-    private const float ViewBlockWidth = 410f;
-    private const float SortBlockWidth = 220f;
+    // The fields in the filter bar, in unscaled pixels at the page's text size 1: the set names and the German
+    // order texts are long. The blocks themselves take the width of what they hold.
+    private const float SetPickerWidth = 320f;
+    private const float SortComboWidth = 220f;
 
     /// <summary>The least width of a layout slot's picker: the item names are long.</summary>
     private const float PlanPickerWidth = 360f;
@@ -225,8 +225,8 @@ public sealed class AdvisorPage : IMainPage
     /// the set, the view with the refresh beside it, and the order for the recommendation.
     /// </summary>
     /// <remarks>
-    /// A block's width only decides when it wraps; the switch and the button take the width of their texts.
-    /// The widths fit the German texts at the theme's size and grow with the page's own text size.
+    /// Each block is as wide as what it holds, so the bar wraps only where the blocks really do not fit. The
+    /// picker and the combo are given their field width, which grows with the page's own text size.
     /// </remarks>
     /// <returns>The set shown, or null when there is none.</returns>
     private GearsetComparison? DrawToolbar(ArFrame ar, List<GearsetComparison> sets)
@@ -235,13 +235,13 @@ public sealed class AdvisorPage : IMainPage
         using var flow = ar.Flow();
         if (sets.Count > 0)
         {
-            using (ar.FlowBlock(T(LocKeys.AdvisorSetLabel), SetBlockWidth * TextScale))
+            using (ar.FlowBlock(T(LocKeys.AdvisorSetLabel), SetPickerWidth * TextScale))
             {
                 shown = DrawSetPicker(ar, sets);
             }
         }
 
-        using (ar.FlowBlock(T(LocKeys.AdvisorViewLabel), ViewBlockWidth * TextScale))
+        using (ar.FlowBlock(T(LocKeys.AdvisorViewLabel)))
         {
             var view = _showPlanView ? 1 : 0;
             ar.SegmentedControl("##advisorView", ref view, [T(LocKeys.AdvisorViewRecommendation), T(LocKeys.AdvisorViewPlan)]);
@@ -270,7 +270,7 @@ public sealed class AdvisorPage : IMainPage
             return shown;
         }
 
-        using (ar.FlowBlock(T(LocKeys.AdvisorSortLabel), SortBlockWidth * TextScale))
+        using (ar.FlowBlock(T(LocKeys.AdvisorSortLabel), SortComboWidth * TextScale))
         {
             var sort = _sortIndex;
             if (ar.Combo("##advisorSort", ref sort, [T(LocKeys.AdvisorSortPower), T(LocKeys.AdvisorSortValue), T(LocKeys.AdvisorSortCheap)]))
@@ -571,8 +571,9 @@ public sealed class AdvisorPage : IMainPage
         // Four columns per side of the character screen: what you wear, the arrow, what it becomes, the label.
         // Every row fills all four, the arrow and the second icon left empty where nothing changes, so the
         // names in a column start at the same place whether a row has an arrow or not (the in-game review of
-        // 2.0). The three narrow columns size to their content; the labels take the rest. A table, because the
-        // library's gear slots and gear comparison have no owned state and no hover of the plugin's own.
+        // 2.0). The three narrow columns size to their content; the labels take the rest. The arrow and the labels
+        // stand on the centre line of the icons beside them. A table, because neither the library's gear slots nor
+        // its gear comparison carry the plugin's own hover (the full picture of a piece) on each icon.
         if (!ImGui.BeginTable("##advisorgrid", 8, ImGuiTableFlags.PadOuterX))
         {
             return;
@@ -621,7 +622,8 @@ public sealed class AdvisorPage : IMainPage
         var changes = next > 0 && next != worn;
         if (changes)
         {
-            DrawArrow(ar);
+            // The "becomes" arrow, on the centre line of the icon before it.
+            ar.Symbol(FontAwesomeIcon.ArrowRight);
         }
 
         ImGui.TableNextColumn();
@@ -636,26 +638,17 @@ public sealed class AdvisorPage : IMainPage
         ItemLine(ar, SlotMark(slot, entry, slots, next), $"{_sourcing.SlotName(slot)}  ·  {detail}", shown, $"##grid{slot}", worn);
     }
 
-    /// <summary>The "becomes" arrow, vertically centred against the icons beside it.</summary>
-    private static void DrawArrow(ArFrame ar)
-    {
-        var offset = Math.Max(0f, (ar.Px(TileSize) - ImGui.GetTextLineHeight()) / 2f);
-        var y = ImGui.GetCursorPosY();
-        ImGui.SetCursorPosY(y + offset);
-        ar.IconLabel(string.Empty, FontAwesomeIcon.ArrowRight, color: ar.Style.TextMuted);
-        ImGui.SetCursorPosY(y);
-    }
-
     /// <summary>
-    /// What the grid's marks mean, with the marks themselves in the library's legend: the tick, the filled
-    /// square, the clock and the outlined diamond the lines draw, never a colour named in words.
+    /// What the grid's marks mean, with the marks themselves in the library's legend: the tick, the box for
+    /// owned, the clock and the dash for already best possible, the ones the lines draw, never a colour named in
+    /// words.
     /// </summary>
     private void DrawLegend(ArFrame ar) => ar.Legend(
     [
         new LegendEntry(LegendSymbol.Check, T(LocKeys.AdvisorOnBis)),
-        new LegendEntry(LegendSymbol.Swatch, T(LocKeys.AdvisorLegendOwned), GearMarks.Color(ar, GearMark.Owned)),
+        new LegendEntry(LegendSymbol.Owned, T(LocKeys.AdvisorLegendOwned)),
         new LegendEntry(LegendSymbol.Clock, T(LocKeys.AdvisorLegendNext)),
-        new LegendEntry(LegendSymbol.Outlined, T(LocKeys.AdvisorLegendBest)),
+        new LegendEntry(LegendSymbol.Best, T(LocKeys.AdvisorLegendBest)),
     ]);
 
     /// <summary>

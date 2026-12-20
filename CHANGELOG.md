@@ -181,6 +181,11 @@ Built in `release/v2.0.0`: the whole interface on ArsenalUI, a redesign and noth
     that place), space left over at the end.
   - The filter blocks of the Mit-Plan size themselves; the folded "Erreicht und abgeschlossen" goals show
     their count after the title.
+- **Gear pages on ArsenalUI 1.3**: the filter bars of Gear vs BiS and the purchase advisor size their blocks to
+  what they hold; "you own it" is a box and "already best possible" a dash, in lines and legend; the advisor's
+  arrow and the lines beside game icons stand on the icons' centre line; sourcing steps read "2 von 4" and tick
+  only when every count is covered; the BiS window above the game tooltip has ArsenalUI's companion frame and
+  the tooltip's width.
 
 ### Fixed
 - Folding sections no longer show their id in the title ("##needs10") on BiS, advisor and team contents.

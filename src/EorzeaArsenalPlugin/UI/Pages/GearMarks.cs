@@ -1,6 +1,4 @@
 using ArsenalUI;
-using Dalamud.Bindings.ImGui;
-using Dalamud.Interface;
 using EorzeaArsenal.Localization;
 
 namespace EorzeaArsenal.Plugin.UI.Pages;
@@ -34,72 +32,36 @@ internal enum GearMark
 internal static class GearMarks
 {
     /// <summary>
-    /// The icon of a state where a line is drawn as an icon and a text on one line (the hover overlay, which
-    /// sizes itself to its content). Owned is a filled square, the symbol the legend can show for it.
+    /// The library's state for a mark, so a line carries the same tick, clock, cross, half diamond, box and dash
+    /// as every other state in the window and in the legend.
     /// </summary>
-    public static FontAwesomeIcon Icon(GearMark mark) => mark switch
-    {
-        GearMark.Done => FontAwesomeIcon.Check,
-        GearMark.Partly => FontAwesomeIcon.ExclamationTriangle,
-        GearMark.Short => FontAwesomeIcon.Clock,
-        GearMark.Wrong => FontAwesomeIcon.Times,
-        GearMark.Owned => FontAwesomeIcon.Square,
-        _ => FontAwesomeIcon.Minus,
-    };
-
-    /// <summary>
-    /// The library's state for a mark, so a line carries the same tick, clock, cross and diamonds as every other
-    /// state in the window and in the legend; null for owned, which the library has no state for.
-    /// </summary>
-    public static BadgeState? State(GearMark mark) => mark switch
+    public static BadgeState State(GearMark mark) => mark switch
     {
         GearMark.Done => BadgeState.Ok,
         GearMark.Partly => BadgeState.Partly,
         GearMark.Short => BadgeState.Wait,
         GearMark.Wrong => BadgeState.Miss,
-        GearMark.Settled => BadgeState.Neutral,
-        _ => null,
+        GearMark.Owned => BadgeState.Owned,
+        _ => BadgeState.Best,
     };
 
-    /// <summary>The theme's colour of a state.</summary>
+    /// <summary>The theme's colour of a state, the one the library gives its state.</summary>
     public static uint Color(ArFrame ar, GearMark mark) => mark switch
     {
-        GearMark.Done => ar.Style.Ok.Text,
+        GearMark.Done or GearMark.Owned => ar.Style.Ok.Text,
         GearMark.Partly or GearMark.Short => ar.Style.Wait.Text,
         GearMark.Wrong => ar.Style.Miss.Text,
-        GearMark.Owned => ar.Style.AccentText,
         _ => ar.Style.TextMuted,
     };
 
     /// <summary>
-    /// A line led by the state's icon. In a page it is the library's state line: the icon in the state's
-    /// colour, the text in the body colour, wrapping beneath itself. Where the window sizes itself to its
-    /// content (the hover overlay) it stays on one line in the state's colour, because wrapped text there would
-    /// never let the window grow.
+    /// A line led by the state's icon: the library's state line, the icon in the state's colour, the text in the
+    /// body colour, wrapping beneath itself and centred on a taller icon before it.
     /// </summary>
     /// <param name="ar">The frame scope.</param>
     /// <param name="mark">The state.</param>
     /// <param name="text">The text.</param>
-    /// <param name="wrap">Whether the text wraps.</param>
-    public static void Line(ArFrame ar, GearMark mark, string text, bool wrap = true)
-    {
-        if (!wrap)
-        {
-            ar.IconLabel(text, Icon(mark), color: Color(ar, mark));
-            return;
-        }
-
-        if (State(mark) is { } state)
-        {
-            ar.StateLine(state, text);
-            return;
-        }
-
-        // Owned has no state of its own in the library: its icon, then the text beside it, wrapping under itself.
-        ar.IconLabel(string.Empty, Icon(mark), color: Color(ar, mark));
-        ImGui.SameLine(0f, 0f);
-        ar.Paragraph(text, ar.Style.Text);
-    }
+    public static void Line(ArFrame ar, GearMark mark, string text) => ar.StateLine(State(mark), text);
 }
 
 /// <summary>The game icon of a job, for the rows and pickers that name a gearset by its job.</summary>
