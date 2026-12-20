@@ -295,7 +295,7 @@ public sealed partial class TeamsPage
             ImGui.SameLine();
         }
 
-        AttendCounts(ar, _localizer, occ);
+        AttendCounts(ar, _localizer, occ, past);
     }
 
     /// <summary>The texts of the three answers, in the order of <see cref="RsvpStatuses"/>.</summary>
@@ -312,7 +312,11 @@ public sealed partial class TeamsPage
         var index = Array.FindIndex(RsvpStatuses, s => string.Equals(s, occ.OwnStatus, StringComparison.OrdinalIgnoreCase));
         if (past)
         {
-            ar.RowText(index >= 0 ? labels[index] : string.Empty, ar.Style.TextMuted);
+            // A past date says so, and what the player answered (2.0 review, round 4): a bare "Ja" read like a
+            // count, and nothing said why the choice was gone.
+            ar.Badge(loc.Get(LocKeys.TeamsPastBadge), BadgeState.Neutral, compact: true);
+            ImGui.SameLine();
+            ar.RowText(index >= 0 ? loc.Get(LocKeys.TeamsYourAnswer, labels[index]) : loc.Get(LocKeys.TeamsNoAnswer), ar.Style.TextMuted);
             return null;
         }
 
@@ -325,7 +329,11 @@ public sealed partial class TeamsPage
     /// them, which shows there is more to read (2.0 review, round 2: nothing said the counts could be hovered);
     /// nothing while nobody is asked.
     /// </summary>
-    internal static void AttendCounts(ArFrame ar, Localizer loc, CalendarOccurrence occ)
+    /// <param name="ar">The frame.</param>
+    /// <param name="loc">The localizer.</param>
+    /// <param name="occ">The date.</param>
+    /// <param name="past">Whether the date is over: then only the "?" with the breakdown.</param>
+    internal static void AttendCounts(ArFrame ar, Localizer loc, CalendarOccurrence occ, bool past = false)
     {
         var open = Math.Max(0, occ.Total - occ.Yes - occ.Maybe - occ.No);
         if (CountsText.Answers(occ.Yes, occ.Maybe, occ.No, open, loc) is not { } counts)
@@ -335,6 +343,14 @@ public sealed partial class TeamsPage
         }
 
         var breakdown = loc.Get(LocKeys.TeamsAttendCounts, occ.Yes, occ.Maybe, occ.No, occ.Total);
+
+        // A past date shows the player's answer; how the others answered is behind the "?" (2.0 review, round 4).
+        if (past)
+        {
+            ar.HelpMarker(breakdown);
+            return;
+        }
+
         ar.RowText(counts, ar.Style.TextMuted);
         ar.Tooltip(breakdown);
         ImGui.SameLine();

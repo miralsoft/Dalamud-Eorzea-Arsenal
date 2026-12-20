@@ -1353,6 +1353,15 @@ public static class LocKeys
     /// <summary>RSVP no.</summary>
     public const string TeamsRsvpNo = "teams.rsvp.no";
 
+    /// <summary>A past date: the badge before the player's answer.</summary>
+    public const string TeamsPastBadge = "teams.past.badge";
+
+    /// <summary>A past date: the player's answer ({0}).</summary>
+    public const string TeamsYourAnswer = "teams.youranswer";
+
+    /// <summary>A past date the player did not answer.</summary>
+    public const string TeamsNoAnswer = "teams.noanswer";
+
     /// <summary>Plan picker label.</summary>
     public const string TeamsPlanLabel = "teams.planlabel";
 

@@ -241,7 +241,7 @@ public sealed class TeamsCalendarTab
         }
 
         ImGui.SameLine();
-        TeamsPage.AttendCounts(ar, _localizer, occ);
+        TeamsPage.AttendCounts(ar, _localizer, occ, past);
     }
 
     private void SetRsvp(long teamId, long eventId, string date, string status)
