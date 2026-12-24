@@ -25,7 +25,7 @@ plugin reads and sends stays as in 1.3.0.
   details; the rest of the window stays usable.
 - **Farm by boss**: a second view of the team farm, one table per fight with everybody who needs a piece; it is the view
   the tab starts with.
-- **The mitigation plan top to bottom** or left to right (`TeamsMitVertical`, top to bottom by default), with all phases
+- **The mitigation plan left to right** as well (`TeamsMitVertical` off; top to bottom stays the default), with all phases
   on one timeline, mechanics coloured by kind, and each plan opened again as it was left.
 - **Legends** that explain the marks of a page, drawn from the same states as its lines.
 

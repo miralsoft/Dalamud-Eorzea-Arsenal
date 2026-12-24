@@ -36,7 +36,8 @@ seen in game. Dalamud's hitch warnings of about 60 ms at the load and one minute
 `OnFrameworkUpdate`); the first goals request, started in the framework update, was the suspect,
 and every request now goes on in the background before HTTP does anything (`ApiClient.LeaveCallerAsync`). To see in game.
 Preview 17 showed ImGui's "Debug" window with the BiS window, and lines in plain tables lost their centre
-line: items 82 to 84 of `docs/agents/prompts/arsenalui-1-3-0-preview-fixes.md`, answered by preview 18, which is pinned. To see in game.
+line: items 82 to 84 of `docs/agents/prompts/arsenalui-1-3-0-preview-fixes.md`, answered by preview 18, which is pinned; seen in game (2026-12-24), both are gone.
+The 2.0.0 note opens with the new design as an addition, and has no "Improved" part (operator, 2026-12-24).
 The csproj names the ArsenalUI version once; its licences come from `$(PkgArsenalUI)`.
 The operator wants to release on this day. The website prompt is a draft (`docs/agents/prompts/website-help-2-0.md`).
 **The pass before it (operator, 2026-12-20):** one pass in game for the English help screenshots and every function

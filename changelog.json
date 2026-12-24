@@ -4,30 +4,15 @@
       "id": "one-window-new-design",
       "version": "2.0.0",
       "date": "2026-12-19",
-      "kind": "change",
-      "source": "plugin",
-      "de": {
-        "title": "Neues Design in einem Fenster",
-        "body": "<p>Alles liegt jetzt in einem Hauptfenster mit einer Leiste links, von der Übersicht bis zu den Einstellungen.</p>"
-      },
-      "en": {
-        "title": "New design in one window",
-        "body": "<p>Everything is now in one main window with a bar on the left, from the overview to the settings.</p>"
-      }
-    },
-    {
-      "id": "always-at-hand",
-      "version": "2.0.0",
-      "date": "2026-12-19",
       "kind": "feature",
       "source": "plugin",
       "de": {
-        "title": "Immer zur Hand",
-        "body": "<p>Oben stehen auf jeder Seite der Status, Jetzt übertragen und der Hauptschalter.</p>"
+        "title": "Komplett neues Design",
+        "body": "<p>Das ganze Plugin sieht neu aus, und alles liegt jetzt übersichtlich in einem Hauptfenster.</p>"
       },
       "en": {
-        "title": "Always at hand",
-        "body": "<p>Every page shows the state, Push now and the main switch at the top.</p>"
+        "title": "Completely new design",
+        "body": "<p>The whole plugin has a new look, and everything is now neatly in one main window.</p>"
       }
     },
     {
@@ -53,41 +38,41 @@
       "source": "plugin",
       "de": {
         "title": "Schnellsuche",
-        "body": "<p>Die Lupe oben im Hauptfenster findet jede Seite und jede Aktion.</p>"
+        "body": "<p>Die Lupe oben im Hauptfenster findet jede Seite und jede Aktion, und auch die Einstellungen kannst du durchsuchen.</p>"
       },
       "en": {
         "title": "Quick search",
-        "body": "<p>The magnifier at the top of the main window finds every page and every action.</p>"
+        "body": "<p>The magnifier at the top of the main window finds every page and every action, and you can search the settings too.</p>"
       }
     },
     {
-      "id": "settings-search",
+      "id": "farm-by-boss",
       "version": "2.0.0",
       "date": "2026-12-19",
-      "kind": "change",
+      "kind": "feature",
       "source": "plugin",
       "de": {
-        "title": "Einstellungen durchsuchen",
-        "body": "<p>Ein Suchfeld zeigt passende Einstellungen aus allen Bereichen auf einmal.</p>"
+        "title": "Farm nach Boss",
+        "body": "<p>Im Team siehst du jetzt für jeden Boss, wer dort noch ein Teil braucht.</p>"
       },
       "en": {
-        "title": "Search the settings",
-        "body": "<p>A search field shows the matching settings of every section at once.</p>"
+        "title": "Farm by boss",
+        "body": "<p>In the team you now see for every boss who still needs a piece there.</p>"
       }
     },
     {
-      "id": "first-start-in-the-window",
+      "id": "mit-sheet-left-to-right",
       "version": "2.0.0",
       "date": "2026-12-19",
-      "kind": "change",
+      "kind": "feature",
       "source": "plugin",
       "de": {
-        "title": "Erster Start im Hauptfenster",
-        "body": "<p>Verbinden und die Freigaben erledigst du jetzt Schritt für Schritt im Hauptfenster.</p>"
+        "title": "Mit-Plan von links nach rechts",
+        "body": "<p>In den Einstellungen unter Teams kannst du die Zeit jetzt auch nach rechts laufen lassen.</p>"
       },
       "en": {
-        "title": "First start in the main window",
-        "body": "<p>Connecting and what may be sent are now done step by step in the main window.</p>"
+        "title": "Mit sheet from left to right",
+        "body": "<p>In the settings under Teams you can now also let the time run to the right.</p>"
       }
     },
     {

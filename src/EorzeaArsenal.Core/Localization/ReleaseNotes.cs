@@ -56,15 +56,10 @@ public static class ReleaseNotes
         new ReleaseNote("2.0.0", "2026-12-19",
         [
             new ReleaseNoteItem(
-                ReleaseNoteKind.Improved,
-                "one-window-new-design",
-                "Neues Design in einem Fenster: Alles liegt jetzt in einem Hauptfenster mit einer Leiste links, von der Übersicht bis zu den Einstellungen.",
-                "New design in one window: everything is now in one main window with a bar on the left, from the overview to the settings."),
-            new ReleaseNoteItem(
                 ReleaseNoteKind.Added,
-                "always-at-hand",
-                "Immer zur Hand: Oben stehen auf jeder Seite der Status, Jetzt übertragen und der Hauptschalter.",
-                "Always at hand: every page shows the state, Push now and the main switch at the top."),
+                "one-window-new-design",
+                "Komplett neues Design: Das ganze Plugin sieht neu aus, und alles liegt jetzt übersichtlich in einem Hauptfenster.",
+                "Completely new design: the whole plugin has a new look, and everything is now neatly in one main window."),
             new ReleaseNoteItem(
                 ReleaseNoteKind.Added,
                 "launcher-icon",
@@ -73,18 +68,18 @@ public static class ReleaseNotes
             new ReleaseNoteItem(
                 ReleaseNoteKind.Added,
                 "command-palette",
-                "Schnellsuche: Die Lupe oben im Hauptfenster findet jede Seite und jede Aktion.",
-                "Quick search: the magnifier at the top of the main window finds every page and every action."),
+                "Schnellsuche: Die Lupe oben im Hauptfenster findet jede Seite und jede Aktion, und auch die Einstellungen kannst du durchsuchen.",
+                "Quick search: the magnifier at the top of the main window finds every page and every action, and you can search the settings too."),
             new ReleaseNoteItem(
-                ReleaseNoteKind.Improved,
-                "settings-search",
-                "Einstellungen durchsuchen: Ein Suchfeld zeigt passende Einstellungen aus allen Bereichen auf einmal.",
-                "Search the settings: a search field shows the matching settings of every section at once."),
+                ReleaseNoteKind.Added,
+                "farm-by-boss",
+                "Farm nach Boss: Im Team siehst du jetzt für jeden Boss, wer dort noch ein Teil braucht.",
+                "Farm by boss: in the team you now see for every boss who still needs a piece there."),
             new ReleaseNoteItem(
-                ReleaseNoteKind.Improved,
-                "first-start-in-the-window",
-                "Erster Start im Hauptfenster: Verbinden und die Freigaben erledigst du jetzt Schritt für Schritt im Hauptfenster.",
-                "First start in the main window: connecting and what may be sent are now done step by step in the main window."),
+                ReleaseNoteKind.Added,
+                "mit-sheet-left-to-right",
+                "Mit-Plan von links nach rechts: In den Einstellungen unter Teams kannst du die Zeit jetzt auch nach rechts laufen lassen.",
+                "Mit sheet from left to right: in the settings under Teams you can now also let the time run to the right."),
             new ReleaseNoteItem(
                 ReleaseNoteKind.Fixed,
                 "absence-stays-in-its-team",
