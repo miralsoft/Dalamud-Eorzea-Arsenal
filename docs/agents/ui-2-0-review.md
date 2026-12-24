@@ -1708,3 +1708,12 @@ The page and block height diagnostics are removed (scroll jump confirmed gone).
 - ArsenalUI, item 70 again: the badge "Best time" after a poll's caption stands lower than the text beside it.
 - Purchase advisor (2026-12-24, operator agreed, done): its text was 1.2 by default, now 1.0 (config version 7); its pictures are
   taken again after the server fix. A poll answer says "Saved." as a toast, as an event does.
+- Teams pictures 5.7 to 5.11 and 7.4 (2026-12-24): line-up, invitation link, mit sheet, content and image window are fine
+  in the plugin.
+- ArsenalUI, item 70 widened (to discuss): `IconLabel` and `JobIcons` stand at the line's top as `ItemLabel` does, while a
+  `Badge`, a `Caption` or a button beside them takes the centre of a control-high line. In the line-up "Tank" and the job
+  icons sit about 10 px above "3 in the core" and "Jobs:", in the content's resources "Plan" above its button.
+- ArsenalUI, collected for item 76 (to discuss): `MitTimeline` cuts an action at 0:00 in half: the scale starts 6 px in, the icon
+  is centred on its time and needs half its side. Both directions.
+- ArsenalUI, collected for item 77 (to discuss): vertical, the duration bar stands at the lane's right edge, the icon at its left. With
+  one job the lane takes the whole width, so the bar stands about 700 px away from its icon.
