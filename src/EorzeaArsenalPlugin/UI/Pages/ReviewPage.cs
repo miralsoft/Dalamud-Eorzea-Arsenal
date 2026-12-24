@@ -1755,7 +1755,8 @@ public sealed class ReviewPage : IMainPage
             best.MatchedSlots,
             best.TotalSlots,
             origin: SimilarOrigin(best),
-            nameInHeadline: advice is null,
+            // What a released or a hand-made row says above names no other set, so "11 the same" stood there alone.
+            nameInHeadline: advice is null or { Verdict: OrphanVerdict.Released or OrphanVerdict.HandMade },
             headline: advice?.Verdict != OrphanVerdict.Copy);
 
         // The controls that look rather than decide, on a row of their own with the section step above it, so
