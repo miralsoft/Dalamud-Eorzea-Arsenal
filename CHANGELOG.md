@@ -250,6 +250,9 @@ Built in `release/v2.0.0`: the whole interface on ArsenalUI, a redesign and noth
 - **"Last result" keeps the last real result**: an automatic push that was skipped no longer replaces it with
   "Waiting a moment before the next automatic push."
 
+- **Team events**: one-off events stand above the recurring ones, which bring many dates each and used to push them
+  to the bottom.
+
 ### Fixed
 - **Mitigation plan**: the vertical timeline no longer adds a second scrollbar to a window large enough for it.
 - **Mitigation plan**: an action's description shows its values again ("Dauer: 10 Sekunden" instead of

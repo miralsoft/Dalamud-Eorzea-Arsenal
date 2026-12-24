@@ -1662,3 +1662,4 @@ The page and block height diagnostics are removed (scroll jump confirmed gone).
   Reconciliation read when opened, and reports collected before were still sent; 1.3.0 did the same. All account
   traffic the plugin starts itself now goes through `AccountOpen()` (switch, notice, key). The four account pages
   show `SwitchedOffPage` instead of drawing. "Last result" ignores skipped attempts.
+- Teams, events: one-off events first, then the series, each by their first date (operator, same day).

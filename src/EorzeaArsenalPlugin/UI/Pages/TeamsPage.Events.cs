@@ -55,7 +55,9 @@ public sealed partial class TeamsPage
         ImGui.SetWindowFontScale(scale);
         try
         {
-            foreach (var group in all.GroupBy(o => o.EventId).OrderBy(g => g.Min(o => o.Date)))
+            // One-off events first: they are the special ones, and a series brings many dates that would push them
+            // to the bottom (operator, 2026-12-24).
+            foreach (var group in all.GroupBy(o => o.EventId).OrderBy(g => IsRecurring(g.First())).ThenBy(g => g.Min(o => o.Date)))
             {
                 DrawEventGroup(ar, group.ToList(), today, scale);
             }
@@ -65,6 +67,9 @@ public sealed partial class TeamsPage
             ImGui.SetWindowFontScale(1f);
         }
     }
+
+    /// <summary>Whether a date belongs to a series rather than to a one-off event.</summary>
+    private static bool IsRecurring(CalendarOccurrence occ) => string.Equals(occ.Kind, "recurring", StringComparison.OrdinalIgnoreCase);
 
     private void DrawEventGroup(ArFrame ar, List<CalendarOccurrence> group, DateOnly today, float scale)
     {
@@ -80,7 +85,7 @@ public sealed partial class TeamsPage
 
         var first = group[0];
         ImGui.PushID($"evgrp_{first.EventId}");
-        var kind = string.Equals(first.Kind, "recurring", StringComparison.OrdinalIgnoreCase) ? T(LocKeys.TeamsRecurring) : T(LocKeys.TeamsSingle);
+        var kind = IsRecurring(first) ? T(LocKeys.TeamsRecurring) : T(LocKeys.TeamsSingle);
         var content = first.Contents is { Count: > 0 } ? string.Join(", ", first.Contents.Select(c => c.Name)) : first.ContentName;
         ar.Heading(first.Title ?? string.Empty);
         ar.RowText(kind + (string.IsNullOrEmpty(content) ? string.Empty : $" · {content}"), ar.Style.TextMuted);
