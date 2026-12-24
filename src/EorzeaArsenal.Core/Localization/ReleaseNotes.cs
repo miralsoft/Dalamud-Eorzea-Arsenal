@@ -63,8 +63,8 @@ public static class ReleaseNotes
             new ReleaseNoteItem(
                 ReleaseNoteKind.Added,
                 "always-at-hand",
-                "Immer zur Hand: Oben stehen auf jeder Seite der Status, Jetzt übertragen und der Hauptschalter, eingeklappt bleibt der Status sichtbar.",
-                "Always at hand: every page shows the state, Push now and the main switch at the top, and the folded window keeps the state."),
+                "Immer zur Hand: Oben stehen auf jeder Seite der Status, Jetzt übertragen und der Hauptschalter.",
+                "Always at hand: every page shows the state, Push now and the main switch at the top."),
             new ReleaseNoteItem(
                 ReleaseNoteKind.Added,
                 "launcher-icon",

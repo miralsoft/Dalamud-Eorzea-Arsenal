@@ -38,7 +38,7 @@ Built in `release/v2.0.0`: the whole interface on ArsenalUI, a redesign and noth
 - **The small windows in the theme, and the shell's parts** (step 4): the goal quantity question, the
   problem report, the image view and the developer window are `ArsenalWindow`s of their own (opened from
   the game's context menu, from any page, or beside the team page). The main window has a toolbar on
-  every page with the state, "Push now" and the main switch, the state in the folded bar, and a command
+  every page with the state, "Push now" and the main switch, and a command
   palette (the magnifier in the title bar) with the actions and every page. New: a launcher icon on the screen (with a switch on
   the display tab); the server info bar entry moves onto the library's.
 - **Gear, Reconciliation, Teams and Sharing drawn with ArsenalUI**, the last pages: BiS, advisor and preview
@@ -239,7 +239,8 @@ Built in `release/v2.0.0`: the whole interface on ArsenalUI, a redesign and noth
 
 - **Found while taking the help pictures**: without the acknowledged third-party notice only Settings, What's new
   and Report a problem are offered; "Sharing" leaves "To do" once its question was answered; "Sync weekly" is
-  "Sync checklist", and "web app" is "website" everywhere.
+  "Sync checklist", and "web app" is "website" everywhere; the rail counts what waits in the teams
+  again, as the menu of 1.3.0 did, and the release note no longer promises a state in the folded bar.
 
 ### Fixed
 - **Mitigation plan**: the vertical timeline no longer adds a second scrollbar to a window large enough for it.

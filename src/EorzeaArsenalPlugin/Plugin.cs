@@ -554,6 +554,7 @@ public sealed class Plugin : IDalamudPlugin
             RelicsOffered = () => _features.Has(FeatureNames.Relics),
             GoalsOffered = GoalsOffered,
             ReviewWaiting = ReviewWaiting,
+            TeamsWaiting = () => _waiting.Total,
             UnseenNotes = () => ReleaseNotes.HasUnseen(_config.LastSeenReleaseNotes),
             PushNow = RequestManualPush,
             MainSwitch = () => _config.Enabled,

@@ -1655,3 +1655,6 @@ The page and block height diagnostics are removed (scroll jump confirmed gone).
   report was off, and the drop reports are off on purpose.
 - EN "Sync weekly" is "Sync checklist"; "web app" / "Webapp" is "website" / "Webseite" everywhere (old release notes
   keep their words).
+- The rail shows the number of open items beside "Teams" again; the 1.3.0 menu had it, the move to the rail lost it.
+- The 2.0.0 note promised the state in the folded bar, which the operator had decided to leave empty (section 16);
+  the half sentence is gone.

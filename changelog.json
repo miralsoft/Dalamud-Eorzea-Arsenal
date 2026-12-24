@@ -23,11 +23,11 @@
       "source": "plugin",
       "de": {
         "title": "Immer zur Hand",
-        "body": "<p>Oben stehen auf jeder Seite der Status, Jetzt übertragen und der Hauptschalter, eingeklappt bleibt der Status sichtbar.</p>"
+        "body": "<p>Oben stehen auf jeder Seite der Status, Jetzt übertragen und der Hauptschalter.</p>"
       },
       "en": {
         "title": "Always at hand",
-        "body": "<p>Every page shows the state, Push now and the main switch at the top, and the folded window keeps the state.</p>"
+        "body": "<p>Every page shows the state, Push now and the main switch at the top.</p>"
       }
     },
     {

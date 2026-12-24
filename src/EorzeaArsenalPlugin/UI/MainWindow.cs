@@ -63,6 +63,9 @@ public sealed class MainWindowRules
     /// </summary>
     public required Func<int?> ReviewWaiting { get; init; }
 
+    /// <summary>What waits for the player's answer in the teams, 0 when nothing does.</summary>
+    public required Func<int> TeamsWaiting { get; init; }
+
     /// <summary>Whether the release notes of the running version are still unread.</summary>
     public required Func<bool> UnseenNotes { get; init; }
 
@@ -409,11 +412,17 @@ public sealed class MainWindow : ArsenalWindow
             }
         }
 
-        var review = _rail.FindIndex(p => p.Id == MainPage.Review);
-        if (review >= 0)
+        SetCount(MainPage.Review, _rules.ReviewWaiting() ?? 0);
+        SetCount(MainPage.Teams, _rules.TeamsWaiting());
+    }
+
+    /// <summary>The number beside an entry of the rail; none when nothing waits or the page is not offered.</summary>
+    private void SetCount(MainPage page, int waiting)
+    {
+        var index = _rail.FindIndex(p => p.Id == page);
+        if (index >= 0)
         {
-            var waiting = _rules.ReviewWaiting() ?? 0;
-            Navigation[review].Count = waiting > 0 ? waiting : null;
+            Navigation[index].Count = waiting > 0 ? waiting : null;
         }
     }
 
