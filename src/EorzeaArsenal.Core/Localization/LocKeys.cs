@@ -58,6 +58,9 @@ public static class LocKeys
     /// <summary>Connect failure message (arg: reason).</summary>
     public const string ConnectFailed = "connect.failed";
 
+    /// <summary>Connect: the code has been asked for and is not there yet.</summary>
+    public const string ConnectStarting = "connect.starting";
+
     /// <summary>Pasted-key field label.</summary>
     public const string PasteKeyLabel = "connect.pastekey.label";
 
@@ -579,6 +582,12 @@ public static class LocKeys
 
     /// <summary>The same warning for two or more (arg: count).</summary>
     public const string ReviewAcceptAdoptionsMany = "review.acceptadoptions.many";
+
+    /// <summary>The last line of the confirmation's list when one pairing no longer fits on it.</summary>
+    public const string ReviewBulkMoreOne = "review.bulk.more.one";
+
+    /// <summary>The same for two or more (arg: count).</summary>
+    public const string ReviewBulkMoreMany = "review.bulk.more.many";
 
     /// <summary>The state moved while the window was open.</summary>
     public const string ReviewStale = "review.stale";
@@ -1644,6 +1653,9 @@ public static class LocKeys
     /// <summary>Absence: cancel edit.</summary>
     public const string TeamsAbsenceCancel = "teams.absence.cancel";
 
+    /// <summary>Absence: the new entry was saved, the old one it replaces could not be removed.</summary>
+    public const string TeamsAbsenceOldKept = "teams.absence.oldkept";
+
     /// <summary>Absence: current-list heading.</summary>
     public const string TeamsAbsenceCurrent = "teams.absence.current";
 
@@ -1883,6 +1895,9 @@ public static class LocKeys
     /// <summary>Advisor schedule: books still to collect.</summary>
     public const string AdvisorWhenBooks = "advisor.when.books";
 
+    /// <summary>The advice failed to load and is asked for again after a pause.</summary>
+    public const string AdvisorReadFailed = "advisor.readfailed";
+
     /// <summary>The singular of <see cref="AdvisorWhenBooks"/>.</summary>
     public const string AdvisorWhenBooksOne = "advisor.when.books.one";
 
@@ -2098,6 +2113,9 @@ public static class LocKeys
 
     /// <summary>BiS: how many tomestones are still short.</summary>
     public const string BisNeedsShort = "bis.needs.short";
+
+    /// <summary>The singular of <see cref="BisNeedsShort"/>.</summary>
+    public const string BisNeedsShortOne = "bis.needs.short.one";
 
     /// <summary>BiS: roughly how many capped weeks that is.</summary>
     public const string BisNeedsWeeks = "bis.needs.weeks";
@@ -2492,6 +2510,9 @@ public static class LocKeys
 
     /// <summary>What is still missing of a cost.</summary>
     public const string GoalMissing = "goals.missing";
+
+    /// <summary>The singular of <see cref="GoalMissing"/>.</summary>
+    public const string GoalMissingOne = "goals.missing.one";
 
     /// <summary>A cost that is fully held.</summary>
     public const string GoalEnough = "goals.enough";

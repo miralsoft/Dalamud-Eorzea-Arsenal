@@ -65,6 +65,21 @@ public static class AbsenceRules
     /// <returns>The half hours, from 00:00.</returns>
     public static IReadOnlyList<string> HalfHours(bool asEnd) => asEnd ? EndHalfHours : StartHalfHours;
 
+    /// <summary>
+    /// The same list with a time that is not on it in its place: the website takes any minute, and a stored 19:15
+    /// shown as the first entry would be saved as 00:00.
+    /// </summary>
+    /// <param name="asEnd">Whether the list is for the end of the hours.</param>
+    /// <param name="current">The time held now.</param>
+    /// <returns>The half hours, and <paramref name="current"/> among them when it is a time.</returns>
+    public static IReadOnlyList<string> HalfHours(bool asEnd, string current)
+    {
+        var times = HalfHours(asEnd);
+        return times.Contains(current) || !IsTime(current, allowEndOfDay: asEnd)
+            ? times
+            : [.. times.Append(current).Order(StringComparer.Ordinal)];
+    }
+
     private static readonly string[] StartHalfHours =
         [.. Enumerable.Range(0, 48).Select(i => $"{i / 2:00}:{(i % 2) * 30:00}")];
 

@@ -149,7 +149,9 @@ public sealed class MainWindow : ArsenalWindow
         Add(MainPage.Overview, LocKeys.NavOverview, FontAwesomeIcon.Home, () => _rules.Connected(), [pages.Overview], []);
         Add(MainPage.Gear, LocKeys.NavGear, FontAwesomeIcon.BalanceScale, () => _rules.Connected(),
             [pages.Bis, pages.Advisor, pages.Preview], [LocKeys.BisOpen, LocKeys.AdvisorOpen, LocKeys.GearTabPreview], group: LocKeys.NavGroupCharacter);
-        Add(MainPage.Review, LocKeys.NavReview, FontAwesomeIcon.QuestionCircle, () => _rules.Connected() && _rules.ReviewWaiting() is not null, [pages.Review], [], needsSwitch: true, group: LocKeys.NavGroupCharacter);
+        // Offered while something waits, and while it is shown: after the last answer it says so and then goes by itself.
+        Add(MainPage.Review, LocKeys.NavReview, FontAwesomeIcon.QuestionCircle,
+            () => _rules.Connected() && (_rules.ReviewWaiting() is not null || _visible.Contains(pages.Review)), [pages.Review], [], needsSwitch: true, group: LocKeys.NavGroupCharacter);
         Add(MainPage.Goals, LocKeys.GoalOpen, FontAwesomeIcon.Bullseye, () => _rules.Connected() && _rules.GoalsOffered(), [pages.Goals], [], needsSwitch: true, group: LocKeys.NavGroupCharacter);
         Add(MainPage.Relics, LocKeys.RelicOpen, FontAwesomeIcon.Gem, () => _rules.Connected() && _rules.RelicsOffered(), [pages.Relics], [], needsSwitch: true, group: LocKeys.NavGroupCharacter);
         Add(MainPage.Teams, LocKeys.TeamsOpen, FontAwesomeIcon.Users, () => _rules.Connected() && _rules.TeamsOffered(), [pages.Teams], [], needsSwitch: true, group: LocKeys.NavGroupTeam);
@@ -251,6 +253,10 @@ public sealed class MainWindow : ArsenalWindow
         RefreshNavigation();
         TakeRequests();
         Sync();
+
+        // Escape closes the window, except while a page asks something only once: a question closed by the key that
+        // closes everything was never read.
+        RespectCloseHotkey = !_visible.Any(p => p.AsksOnce);
     }
 
     // The folded bar shows nothing but the title (operator, 2.0 review): no DrawCompactStatus override.
@@ -260,8 +266,8 @@ public sealed class MainWindow : ArsenalWindow
 
     /// <summary>
     /// The band across the window on every page: the main switch, "push now" and the state, so the essential
-    /// never needs a change of page (blueprint section 8). Order by the operator (2.0 review); moving the state to
-    /// the right edge waits for the toolbar layout of ArsenalUI 1.2.0.
+    /// never needs a change of page (blueprint section 8). Order by the operator (2.0 review), the state at the right
+    /// edge.
     /// </summary>
     protected override void DrawToolbar(ArFrame ar)
     {
@@ -472,7 +478,11 @@ public sealed class MainWindow : ArsenalWindow
     private void Sync()
     {
         var entry = _pages[_current];
-        var wanted = IsOpen ? Shown(entry) : null;
+        var shown = Shown(entry);
+
+        // Folded to its bar the window counts as put away, as for the launcher icon: a page nobody sees must not keep
+        // the automatic pushes waiting or its reads warm.
+        var wanted = IsOpen && (!IsCompact || shown.AsksOnce) ? shown : null;
         foreach (var page in _visible.ToList())
         {
             if (!ReferenceEquals(page, wanted))

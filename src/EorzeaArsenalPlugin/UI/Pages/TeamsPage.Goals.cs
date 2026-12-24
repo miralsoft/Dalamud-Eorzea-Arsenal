@@ -49,6 +49,17 @@ public sealed partial class TeamsPage
 
     // --- The goals of the team ----------------------------------------------------------------------
 
+    private static string BoardKey(long teamId, string language) => $"{teamId.ToString(CultureInfo.InvariantCulture)}|{language}";
+
+    /// <summary>Takes the goals a write answered with, unless another team is shown by now.</summary>
+    private void KeepBoard(long teamId, string language, TeamGoalBoard board)
+    {
+        if (_teamGoalsSlot.LoadedKey == BoardKey(teamId, language))
+        {
+            _teamGoalsSlot.Value = new TeamGoalsResponse { Data = board };
+        }
+    }
+
     private void DrawTeamGoalBoard(ArFrame ar, TeamSummary team, string language)
     {
         // Written elsewhere: read again, keeping what is shown until the new answer is there.
@@ -58,8 +69,12 @@ public sealed partial class TeamsPage
             _teamGoalsSlot.Reset();
         }
 
-        Ensure(_teamGoalsSlot, $"{team.Id.ToString(CultureInfo.InvariantCulture)}|{language}", ct => _goals.ReadTeamGoalsAsync(team.Id, language, ct));
-        if (_teamGoalsSlot.Loading && _teamGoalsSlot.Value is null)
+        var key = BoardKey(team.Id, language);
+        Ensure(_teamGoalsSlot, key, ct => _goals.ReadTeamGoalsAsync(team.Id, language, ct));
+
+        // While another team's goals are read, the ones held are still the last team's: an answer to them would go to
+        // the wrong team.
+        if (_teamGoalsSlot.Loading && (_teamGoalsSlot.Value is null || _teamGoalsSlot.LoadedKey != key))
         {
             Loading(ar);
             return;
@@ -176,7 +191,7 @@ public sealed partial class TeamsPage
             if (goal.Participants.Count > 0)
             {
                 ar.Gap();
-                DrawTeamGoalParticipants(ar, teamId, board, goal, own, ownUsers, name, culture);
+                DrawTeamGoalParticipants(ar, teamId, board, goal, own, ownUsers, name, culture, language);
             }
         }
 
@@ -197,7 +212,8 @@ public sealed partial class TeamsPage
         IReadOnlySet<long> own,
         IReadOnlySet<long> ownUsers,
         string itemName,
-        CultureInfo culture)
+        CultureInfo culture,
+        string language)
     {
         var answerable = goal.Participants
             .Select(p => (Participant: p, Answers: TeamGoalRules.Answers(goal, p, TeamGoalRules.MayAnswer(p, board.MayManage, own, ownUsers)).Count > 0))
@@ -238,17 +254,17 @@ public sealed partial class TeamsPage
 
             using (table.CellContent())
             {
-                _teamGoalWidgets.DrawAnswers(ar, teamId, goal, participant, mayAnswer: true, itemName, OnAnswered, sameLine: false);
+                _teamGoalWidgets.DrawAnswers(ar, teamId, goal, participant, mayAnswer: true, itemName, answered => OnAnswered(teamId, language, answered), sameLine: false);
             }
         }
     }
 
     /// <summary>The reply to an answer is the team's goals as they are now: shown at once, no second read.</summary>
-    private void OnAnswered(TeamGoalBoard? answered)
+    private void OnAnswered(long teamId, string language, TeamGoalBoard? answered)
     {
         if (answered is not null)
         {
-            _teamGoalsSlot.Value = new TeamGoalsResponse { Data = answered };
+            KeepBoard(teamId, language, answered);
         }
         else
         {
@@ -334,7 +350,7 @@ public sealed partial class TeamsPage
                     Notify(_localizer.Get(LocKeys.TeamGoalQtyChanged, itemName, Math.Clamp(quantity, 1, TeamGoalLimits.MaxQty).ToString("N0", culture)), true);
                     if (result.Value?.Data is { } board)
                     {
-                        _teamGoalsSlot.Value = new TeamGoalsResponse { Data = board };
+                        KeepBoard(teamId, language, board);
                     }
                 }
                 else
@@ -400,7 +416,8 @@ public sealed partial class TeamsPage
             return;
         }
 
-        var teamGoalItems = _teamGoalsSlot.Value?.Data?.Goals
+        var board = _teamGoalsSlot.LoadedKey == BoardKey(team.Id, language) ? _teamGoalsSlot.Value?.Data : null;
+        var teamGoalItems = board?.Goals
             .Where(g => !g.Closed && g.Item?.Id is > 0)
             .Select(g => g.Item!.Id)
             .ToHashSet() ?? [];
@@ -540,7 +557,7 @@ public sealed partial class TeamsPage
     /// </summary>
     private void DrawSetFromShared(ArFrame ar, TeamSummary team, SharedGoalItem entry, string name, string language)
     {
-        if (!_hasFeature(FeatureNames.TeamGoals) || _teamGoalsSlot.Value?.Data is not { } board)
+        if (!_hasFeature(FeatureNames.TeamGoals) || _teamGoalsSlot.LoadedKey != BoardKey(team.Id, language) || _teamGoalsSlot.Value?.Data is not { } board)
         {
             return;
         }
@@ -593,7 +610,7 @@ public sealed partial class TeamsPage
                 }
                 if (result.IsSuccess && result.Value?.Data is { } board)
                 {
-                    _teamGoalsSlot.Value = new TeamGoalsResponse { Data = board };
+                    KeepBoard(teamId, language, board);
                 }
             }
             catch (OperationCanceledException)

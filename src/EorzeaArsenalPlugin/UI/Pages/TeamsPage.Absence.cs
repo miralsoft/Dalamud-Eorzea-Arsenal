@@ -31,6 +31,18 @@ public sealed partial class TeamsPage
     private string _absenceDeleteText = string.Empty;
     private volatile string? _absenceMessage;
 
+    // One write at a time: a second click on "add" made a second entry.
+    private volatile bool _absenceBusy;
+
+    // Counts the times the form was left, so a late reply neither empties nor labels the form of another team.
+    private volatile int _absenceEpoch;
+
+    // An absence was written on the times tab: read them again when this tab is drawn.
+    private volatile bool _absencesChanged;
+
+    // The day the form proposes, so an untouched form follows midnight.
+    private string _absDefault = string.Empty;
+
     private void DrawAbsence(ArFrame ar)
     {
         var team = CurrentTeam();
@@ -40,6 +52,13 @@ public sealed partial class TeamsPage
             return;
         }
 
+        if (_absencesChanged)
+        {
+            _absencesChanged = false;
+            _absenceSlot.Reset();
+        }
+
+        KeepAbsenceDefaults();
         Ensure(_absenceSlot, team.Id.ToString(), ct => _teams.GetAbsencesAsync(team.Id, ct));
 
         // Add / edit form, and for which teams it holds.
@@ -123,7 +142,7 @@ public sealed partial class TeamsPage
                 // Full buttons with their icons, the size "Löschen" has on the times tab (2.0 review, round 2).
                 using (table.CellContent())
                 {
-                    if (ar.Button($"{T(LocKeys.TeamsAbsenceEdit)}##edit{absence.Id}", FontAwesomeIcon.Edit, ButtonKind.Tonal))
+                    if (ar.Button($"{T(LocKeys.TeamsAbsenceEdit)}##edit{absence.Id}", FontAwesomeIcon.Edit, ButtonKind.Tonal, enabled: !_absenceBusy))
                     {
                         edit = absence;
                     }
@@ -131,7 +150,7 @@ public sealed partial class TeamsPage
 
                 using (table.CellContent())
                 {
-                    if (ar.Button($"{T(LocKeys.TeamsAbsenceDelete)}##delete{absence.Id}", FontAwesomeIcon.Trash, ButtonKind.Tonal))
+                    if (ar.Button($"{T(LocKeys.TeamsAbsenceDelete)}##delete{absence.Id}", FontAwesomeIcon.Trash, ButtonKind.Tonal, enabled: !_absenceBusy))
                     {
                         delete = absence;
                     }
@@ -254,7 +273,7 @@ public sealed partial class TeamsPage
         }
 
         ar.Space(Spacing.Section);
-        if (ar.Button(_editingAbsenceId != 0 ? T(LocKeys.TeamsAbsenceUpdate) : T(LocKeys.TeamsAbsenceAdd), _editingAbsenceId != 0 ? FontAwesomeIcon.Save : FontAwesomeIcon.Plus))
+        if (ar.Button(_editingAbsenceId != 0 ? T(LocKeys.TeamsAbsenceUpdate) : T(LocKeys.TeamsAbsenceAdd), _editingAbsenceId != 0 ? FontAwesomeIcon.Save : FontAwesomeIcon.Plus, enabled: !_absenceBusy))
         {
             SubmitAbsence(teamId);
         }
@@ -262,7 +281,7 @@ public sealed partial class TeamsPage
         if (_editingAbsenceId != 0)
         {
             ImGui.SameLine();
-            if (ar.Button(T(LocKeys.TeamsAbsenceCancel), ButtonKind.Text))
+            if (ar.Button(T(LocKeys.TeamsAbsenceCancel), ButtonKind.Text, enabled: !_absenceBusy))
             {
                 ResetAbsenceForm();
             }
@@ -299,7 +318,7 @@ public sealed partial class TeamsPage
     /// <summary>A dropdown of the day's half hours; an end also offers 24:00.</summary>
     private static void HalfHourCombo(ArFrame ar, string label, ref string value, bool asEnd)
     {
-        var times = AbsenceRules.HalfHours(asEnd);
+        var times = AbsenceRules.HalfHours(asEnd, value);
         var index = Math.Max(0, IndexOf(times, value));
         if (ar.Combo(label, ref index, times))
         {
@@ -318,6 +337,46 @@ public sealed partial class TeamsPage
         }
 
         return -1;
+    }
+
+    /// <summary>Today as the day proposed, also after midnight, while nobody chose another.</summary>
+    private void KeepAbsenceDefaults()
+    {
+        var today = DateOnly.FromDateTime(DateTime.Now).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        if (_absDefault == today)
+        {
+            return;
+        }
+
+        if (_editingAbsenceId == 0 && _absFrom == _absDefault && _absTo == _absDefault)
+        {
+            _absFrom = today;
+            _absTo = today;
+        }
+
+        _absDefault = today;
+    }
+
+    /// <summary>The team changed: an entry being changed is let go, and what was said about the last write with it.</summary>
+    private void LeaveAbsenceForm()
+    {
+        _absenceEpoch++;
+        _absenceMessage = null;
+        _absenceError = null;
+        _absenceDeleteId = 0;
+        if (_editingAbsenceId != 0)
+        {
+            ResetAbsenceForm();
+        }
+    }
+
+    /// <summary>The absences changed: every view that counts with them reads again.</summary>
+    private void AbsencesWritten()
+    {
+        _absencesChanged = true;
+        _timesView.AbsencesWritten();
+        _teams.RequestPoll(force: true);
+        _waiting.Expire();
     }
 
     private void ResetAbsenceForm()
@@ -341,6 +400,11 @@ public sealed partial class TeamsPage
 
     private void SubmitAbsence(long teamId)
     {
+        if (_absenceBusy)
+        {
+            return;
+        }
+
         // The server's checks, made here first so the player reads the plugin's sentence, not a 400 (R18).
         var timed = AbsenceTimesOffered && !_absWholeDay;
         var level = AbsenceTimesOffered ? _absLevel : AbsenceRules.LevelAway;
@@ -361,6 +425,8 @@ public sealed partial class TeamsPage
 
         _absenceError = null;
         _absenceMessage = T(LocKeys.TeamsWorking);
+        _absenceBusy = true;
+        var epoch = _absenceEpoch;
         var oldId = _editingAbsenceId;
         var req = AbsenceRules.BuildRequest(_absFrom, _absTo, fromTime, toTime, level, _absNote, AbsenceTimesOffered);
         _ = Task.Run(async () =>
@@ -370,50 +436,90 @@ public sealed partial class TeamsPage
                 var res = await _teams.CreateAbsenceAsync(teamId, req, CancellationToken.None).ConfigureAwait(false);
                 if (!res.IsSuccess)
                 {
-                    _absenceMessage = Describe(res.Error);
+                    AbsenceFailed(epoch, Describe(res.Error));
                     return;
                 }
 
                 // "Edit" = create the new range, then remove the old one (there is no update endpoint).
-                if (oldId != 0)
+                var replaced = oldId == 0 ||
+                    (await _teams.DeleteAbsenceAsync(teamId, oldId, CancellationToken.None).ConfigureAwait(false)).IsSuccess;
+                Notify(T(replaced ? LocKeys.TeamsSaved : LocKeys.TeamsAbsenceOldKept), replaced);
+                if (epoch == _absenceEpoch)
                 {
-                    await _teams.DeleteAbsenceAsync(teamId, oldId, CancellationToken.None).ConfigureAwait(false);
+                    _absenceMessage = replaced ? null : T(LocKeys.TeamsAbsenceOldKept);
+                    ResetAbsenceForm();
                 }
 
-                _absenceMessage = null;
-                Notify(T(LocKeys.TeamsSaved), true);
-                ResetAbsenceForm();
-                _absenceSlot.Reset();
-                _waiting.Expire();
+                AbsencesWritten();
             }
             catch (Exception ex)
             {
                 _log.Error($"Absence submit failed: {ex.GetType().Name}.");
-                _absenceMessage = T(LocKeys.TeamsErrorGeneric);
+                AbsenceFailed(epoch, T(LocKeys.TeamsErrorGeneric));
+            }
+            finally
+            {
+                _absenceBusy = false;
             }
         });
     }
 
+    /// <summary>Says why a write failed: at the form it came from, or as a toast when that team is no longer shown.</summary>
+    private void AbsenceFailed(int epoch, string why)
+    {
+        if (epoch == _absenceEpoch)
+        {
+            _absenceMessage = why;
+        }
+        else
+        {
+            Notify(why, false);
+        }
+    }
+
     private void DeleteAbsence(long teamId, long absenceId)
     {
+        if (_absenceBusy)
+        {
+            return;
+        }
+
+        _absenceBusy = true;
+        var epoch = _absenceEpoch;
         _absenceMessage = T(LocKeys.TeamsWorking);
         _ = Task.Run(async () =>
         {
             try
             {
                 var res = await _teams.DeleteAbsenceAsync(teamId, absenceId, CancellationToken.None).ConfigureAwait(false);
-                _absenceMessage = res.IsSuccess ? null : Describe(res.Error);
-                if (res.IsSuccess)
+                if (!res.IsSuccess)
                 {
-                    Notify(T(LocKeys.TeamsSaved), true);
-                    _absenceSlot.Reset();
-                    _waiting.Expire();
+                    AbsenceFailed(epoch, Describe(res.Error));
+                    return;
                 }
+
+                Notify(T(LocKeys.TeamsSaved), true);
+                if (epoch == _absenceEpoch)
+                {
+                    _absenceMessage = null;
+
+                    // The entry in the form is the one just deleted: saving it would only bring it back.
+                    if (_editingAbsenceId == absenceId)
+                    {
+                        ResetAbsenceForm();
+                    }
+                }
+
+                AbsencesWritten();
             }
             catch (Exception ex)
             {
                 _log.Error($"Absence delete failed: {ex.GetType().Name}.");
-                _absenceMessage = T(LocKeys.TeamsErrorGeneric);
+                AbsenceFailed(epoch, T(LocKeys.TeamsErrorGeneric));
+            }
+            finally
+            {
+                _absenceBusy = false;
             }
         });
     }

@@ -23,13 +23,15 @@ released 2026-12-20, pinned); step C, every page on ArsenalUI 1.2.0 (shell, gear
 see the "Done in" sections of the review file); step D, ArsenalUI 1.3 tested before its release: rounds 2 to 4
 in game, every gap handed over (`docs/agents/prompts/arsenalui-1-3-0.md` items 4 to 34,
 `arsenalui-1-3-0-preview-fixes.md` items 35 to 68), all answered in ArsenalUI's report; the plugin pins the local
-prerelease `[1.3.0-preview.16]` with everything adopted (round 4 closed by the operator 2026-12-20). Left:
+prerelease `[1.3.0-preview.17]` with everything adopted (round 4 closed by the operator 2026-12-20). Left:
 the screenshots and tests on the preview, the frame cost (same four views), the release date of the 2.0.0
 note; at the end, right before the release, ArsenalUI 1.3.0 on nuget.org and the switch below (operator,
 2026-12-24: it has nothing to do with the screenshots), then the release.
 **State of 2026-12-24:** every function is tested in game on preview 16, the help texts are written (DE/EN). Items 69 to 81
-went to ArsenalUI; preview 17 is awaited, and with it the last pictures, the developer tools test and the frame cost.
-The code sweep has begun: the CHANGELOG entry says what differs from 1.3.0 instead of keeping a diary, ADR 0007, README.
+came back with preview 17, which is pinned. Left: the last pictures, the developer tools test and the frame cost.
+The code sweep is done: the CHANGELOG entry says what differs from 1.3.0 instead of keeping a diary, ADR 0007, README,
+and the findings of four reviews (S1 to S15 in `docs/agents/ui-2-0-review.md`) are fixed, not yet seen in game.
+The csproj names the ArsenalUI version once; its licences come from `$(PkgArsenalUI)`.
 The operator wants to release on this day. The website prompt is a draft (`docs/agents/prompts/website-help-2-0.md`).
 **The pass before it (operator, 2026-12-20):** one pass in game for the English help screenshots and every function
 together, against the dev server (the operator switched the plugin to dev), from

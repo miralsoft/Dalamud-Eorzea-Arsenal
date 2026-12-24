@@ -28,7 +28,7 @@ public static partial class ErrorReportText
                 text.Append("--- inner: ");
             }
 
-            text.Append(current.GetType().Name).Append(": ").AppendLine(current.Message);
+            text.Append(current.GetType().Name).Append(": ").AppendLine(CutMessagePaths(current.Message));
             if (!string.IsNullOrEmpty(current.StackTrace))
             {
                 text.AppendLine(CutPaths(current.StackTrace));
@@ -47,6 +47,24 @@ public static partial class ErrorReportText
         ArgumentNullException.ThrowIfNull(stack);
         return PathPattern().Replace(stack, m => m.Groups["file"].Value);
     }
+
+    /// <summary>
+    /// A message with the folders of every path in it taken out: "Could not find file 'C:\Users\name\x.json'"
+    /// becomes "Could not find file 'x.json'". A path that ends at the user's own folder names nobody either.
+    /// </summary>
+    /// <param name="message">An exception's message.</param>
+    /// <returns>The message without folders.</returns>
+    public static string CutMessagePaths(string message)
+    {
+        ArgumentNullException.ThrowIfNull(message);
+        return AnyPathPattern().Replace(UserFolderPattern().Replace(message, "user"), m => m.Groups["file"].Value);
+    }
+
+    [GeneratedRegex(@"(?<=[\\/](?:Users|home)[\\/])(?:[^\\/:*?""<>|\r\n]+(?=[\\/])|[^\\/:*?""<>|\r\n']+)", RegexOptions.CultureInvariant | RegexOptions.IgnoreCase)]
+    private static partial Regex UserFolderPattern();
+
+    [GeneratedRegex(@"(?:(?<![A-Za-z])[A-Za-z]:[\\/]|\\\\|(?<![\w/:.])/(?=[^\\/:*?""<>|\r\n]+/))(?:[^\\/:*?""<>|\r\n]+[\\/])*(?<file>[^\\/:*?""<>|\r\n']*)", RegexOptions.CultureInvariant)]
+    private static partial Regex AnyPathPattern();
 
     [GeneratedRegex(@"(?:[A-Za-z]:)?[\\/](?:[^\\/:*?""<>|\r\n]+[\\/])*(?<file>[^\\/:*?""<>|\r\n]+\.cs)", RegexOptions.CultureInvariant)]
     private static partial Regex PathPattern();

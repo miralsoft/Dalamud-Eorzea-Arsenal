@@ -161,7 +161,7 @@ public static class GoalHints
 
     private static GoalHintLine CostLine(string counts, long missing, Localizer localizer, Func<long, string> n) =>
         missing > 0
-            ? new GoalHintLine($"{counts}, {localizer.Get(LocKeys.GoalMissing, n(missing))}", GoalHintTone.Missing)
+            ? new GoalHintLine($"{counts}, {localizer.Get(missing == 1 ? LocKeys.GoalMissingOne : LocKeys.GoalMissing, n(missing))}", GoalHintTone.Missing)
             : new GoalHintLine($"{counts}, {localizer.Get(LocKeys.GoalEnough)}", GoalHintTone.Good);
 }
 

@@ -79,7 +79,7 @@ public sealed class GameCollectionSource : ICollectionSource
             _ when unlocked.Is<Lumina.Excel.Sheets.CharaMakeCustomize>() => UnlockKinds.Hairstyle,
             _ when unlocked.Is<Lumina.Excel.Sheets.BuddyEquip>() => UnlockKinds.Barding,
             _ when unlocked.Is<Lumina.Excel.Sheets.Ornament>() => UnlockKinds.Accessory,
-            _ when unlocked.Is<Lumina.Excel.Sheets.Glasses>() => UnlockKinds.Facewear,
+            _ when unlocked.Is<Lumina.Excel.Sheets.Glasses>() || unlocked.Is<Lumina.Excel.Sheets.GlassesStyle>() => UnlockKinds.Facewear,
             _ => null,
         };
     }

@@ -56,6 +56,17 @@ plugin reads and sends stays as in 1.3.0.
 - **Team farm**: "The set needs" no longer counts the cost of a base piece that is already there.
 - **Mitigation plan**: an action's description shows its values again ("Dauer: 10 Sekunden" instead of
   "Dauer:  Sekunden").
+- **Changing an absence**: switching the team while one was being changed created it in the other team; the form lets go
+  of it now. A second click no longer makes a second entry, an old entry that could not be removed is said, a stored
+  time between two half hours is kept, and the other team tabs follow at once.
+- **Invitation link**: one that arrives after the team was switched no longer appears under the next team.
+- **Purchase advisor and BiS after reordering gearsets**: a set's target is found by its identity, not by its position,
+  so the advisor no longer shows or saves a neighbour's layout. Sets that are gone in the game are not offered.
+- **Failed reads wait** (`ReadPause`): counts, sources and advice that could not be loaded were asked for again at once,
+  also after "too many requests". They wait 30 seconds, five minutes after a refusal, or as long as the server says.
+- **Teams while loading**: the goals and the evening of the last team no longer stand under the new one.
+- **BiS window on hover**: "not owned" follows a piece picked up meanwhile.
+- **A fresh install** is no longer told about "What's new".
 - **Test connection**: a wrong path says that there is no Eorzea Arsenal server, instead of "Not Found".
 - English and wrong forms in the German interface, such as "(11 items)" in the preview.
 

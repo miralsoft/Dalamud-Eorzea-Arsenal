@@ -288,13 +288,27 @@ public sealed class SettingsPage : IMainPage, IDisposable
             ImGui.SetClipboardText(code.UserCode);
         }
 
+        // Between the click and the code the server may take its time: say so and let it be stopped.
+        if (_connecting && code is null && !_store.HasKey)
+        {
+            ar.Spinner(16f);
+            ImGui.SameLine();
+            ar.RowText(T(LocKeys.ConnectStarting), ar.Style.TextMuted);
+            if (ar.Button(T(LocKeys.GoalQtyCancel), ButtonKind.Text))
+            {
+                _deviceFlowCts?.Cancel();
+            }
+
+            return;
+        }
+
         var state = _store.HasKey
             ? new AccountState(AccountStatus.Connected)
             : code is not null
                 ? new AccountState(AccountStatus.AwaitingCode)
                 {
                     UserCode = code.UserCode,
-                    VerificationUrl = CompleteVerificationUri(code),
+                    VerificationUrl = IsWeb(CompleteVerificationUri(code)) ? CompleteVerificationUri(code) : null,
                     CodeExpires = _codeExpires,
                 }
                 : _connectError is { } error
@@ -428,9 +442,7 @@ public sealed class SettingsPage : IMainPage, IDisposable
                     }
                 }
 
-                ImGui.BeginDisabled(!_config.ReportCollection || justSynced);
-                again = ar.SettingAction(T(LocKeys.CollectionSyncAgain));
-                ImGui.EndDisabled();
+                again = ar.SettingAction(T(LocKeys.CollectionSyncAgain), enabled: _config.ReportCollection && !justSynced);
             }
 
             if (again)
@@ -632,12 +644,15 @@ public sealed class SettingsPage : IMainPage, IDisposable
     /// </summary>
     private static void OpenWeb(string url)
     {
-        if (Uri.TryCreate(url, UriKind.Absolute, out var uri) &&
-            (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps))
+        if (IsWeb(url))
         {
             Util.OpenLink(url);
         }
     }
+
+    private static bool IsWeb(string url) =>
+        Uri.TryCreate(url, UriKind.Absolute, out var uri) &&
+        (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps);
 
     private void StartDeviceFlow()
     {
@@ -655,6 +670,11 @@ public sealed class SettingsPage : IMainPage, IDisposable
             try
             {
                 var start = await _connection.StartDeviceFlowAsync(ct).ConfigureAwait(false);
+                if (ct.IsCancellationRequested)
+                {
+                    return;
+                }
+
                 if (!start.IsSuccess)
                 {
                     _connectError = _localizer.Get(LocKeys.ConnectFailed, start.Error!.Message);

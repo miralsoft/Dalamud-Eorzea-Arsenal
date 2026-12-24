@@ -358,13 +358,17 @@ public sealed class ReviewService : IDisposable
     /// </summary>
     /// <param name="struckOut">Held rows to leave out, by uid, or <see langword="null"/> for none.</param>
     /// <param name="ct">Cancellation token.</param>
+    /// <param name="seenToken">
+    /// The state the player confirmed, or <see langword="null"/> not to check. The pairs are composed from the state
+    /// held now, so a state read again under an open question would be accepted without anybody having seen it.
+    /// </param>
     /// <returns>How it went. <see cref="ReviewOutcome.Ok"/> with nothing to send is also Ok.</returns>
     /// <remarks>
     /// One press over eighteen pairings, and one transaction: all of them or none, so there is no partial
     /// result to render. A pair the server did not propose is refused, which is why the payload is composed
     /// here from the proposals rather than assembled from whatever is on screen.
     /// </remarks>
-    public async Task<ReviewOutcome> AcceptMappingAsync(IReadOnlySet<string>? struckOut, CancellationToken ct)
+    public async Task<ReviewOutcome> AcceptMappingAsync(IReadOnlySet<string>? struckOut, CancellationToken ct, string? seenToken = null)
     {
         if (BackoffRemaining is { } wait)
         {
@@ -383,6 +387,11 @@ public sealed class ReviewService : IDisposable
             !_directory.TryGet(cidHash, out var characterId))
         {
             return Finish(ReviewOutcome.NotResolved);
+        }
+
+        if (seenToken is not null && !string.Equals(seenToken, token, StringComparison.Ordinal))
+        {
+            return Finish(ReviewOutcome.Stale);
         }
 
         var pairs = ReviewRules.MappingToAccept(state, struckOut);

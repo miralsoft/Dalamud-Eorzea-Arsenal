@@ -592,6 +592,8 @@ public sealed class Plugin : IDalamudPlugin
             WhatsNew = new WhatsNewPage(_config, _localizer, Save),
         });
         _teamsPage.Toast = (text, good) => _mainWindow.ShowToast(text, good ? ToastKind.Success : ToastKind.Error);
+        _goalsPage.Toast = (text, kind) => _mainWindow.ShowToast(text, kind);
+        _relicPage.Toast = (text, kind) => _mainWindow.ShowToast(text, kind);
 
         // A page that throws while it is drawn shows ArsenalUI's error page instead of Dalamud's panel (2.0 review,
         // ArsenalUI 1.3): logged once per failure, and "Problem melden" opens the report with what went wrong.
@@ -637,7 +639,7 @@ public sealed class Plugin : IDalamudPlugin
         // A first installation starts level with the current version: nothing to announce, and the menu
         // entry must not glow about changes this player never lived through. Stamped once, here, because
         // the alternative is a highlight that only clears by opening a window nobody was told to open.
-        if (!_config.TosAccepted && _config.LastSeenReleaseNotes is null)
+        if (!_config.TosAccepted && string.IsNullOrEmpty(_config.LastSeenReleaseNotes))
         {
             _config.LastSeenReleaseNotes = ReleaseNotes.Latest.Version;
             Save();
@@ -1682,7 +1684,9 @@ public sealed class Plugin : IDalamudPlugin
     {
         // Only in a quiet moment: a window that pops up in a duty or a cutscene is closed unseen, and the
         // question would be spent without the player having read it.
+        // Not over a reconciliation being answered or about to open either; it waits until that is left.
         if (_config.ReportConsentAsked || _sharingPage.IsShown || _sharingPage.Requested || !CanInterrupt() ||
+            _review.IsOpen || _reviewPage.Requested || _reviewOpenRequested ||
             _config is not { Enabled: true, TosAccepted: true } || !_store.HasKey ||
             !(_features.Has(FeatureNames.DropReports) || _features.Has(FeatureNames.WorldReports)))
         {
@@ -2069,6 +2073,9 @@ public sealed class Plugin : IDalamudPlugin
         if (_whatsNewPending && _clientState.IsLoggedIn)
         {
             _whatsNewPending = false;
+
+            // One window, one page: the first start would replace the notes before anybody saw them.
+            _firstStartPending = false;
             _mainWindow.OpenOn(MainPage.WhatsNew);
         }
 
@@ -2084,11 +2091,15 @@ public sealed class Plugin : IDalamudPlugin
         }
 
         // A reconciliation row nobody has seen yet, and a moment where a window may appear.
-        if (_reviewOpenRequested && CanInterrupt())
+        // Not over the one-time question about sharing: it would be gone unread.
+        if (_reviewOpenRequested && CanInterrupt() && !_sharingPage.AsksOnce)
         {
             _reviewOpenRequested = false;
             _reviewPage.Request();
         }
+
+        // Outcomes of team writes, and forgetting the teams' names once their key is gone, whichever page is shown.
+        _teamsPage.Tick();
 
         // Hidden-refresh drivers (no-op while idle): the Raid-Finder (Savage) and Duty-Finder
         // (normal/alliance) background reads.

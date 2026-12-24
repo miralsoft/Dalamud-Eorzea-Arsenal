@@ -403,6 +403,27 @@ public sealed class ReviewServiceTests
     }
 
     /// <summary>
+    /// The state was read again while the player was still being asked: what they confirmed is not what is held now,
+    /// so nothing goes out.
+    /// </summary>
+    [Fact]
+    public async Task AMappingConfirmedOnAnotherStateIsNotSent()
+    {
+        var (service, api, _, _) = Build();
+        api.ReviewResult = ApiResult<ReviewState>.Ok(new ReviewState
+        {
+            StateToken = "new",
+            Held = [new() { SetUid = "a", Proposal = new ReviewProposal { Action = ReviewAction.Link, TargetUid = "t" } }],
+        });
+        await service.RefreshAsync(Cid, CancellationToken.None);
+
+        var outcome = await service.AcceptMappingAsync(null, CancellationToken.None, seenToken: "old");
+
+        Assert.Equal(ReviewOutcome.Stale, outcome);
+        Assert.Empty(api.SentMappings);
+    }
+
+    /// <summary>
     /// The bug these exist for, and the reason they sit here rather than on the rule. A question with
     /// several candidates and no vouching may not ride along in a bulk accept. The rule said so, the tests
     /// on the rule said so, and the window still sent one: it computed the excluded set once for the panel

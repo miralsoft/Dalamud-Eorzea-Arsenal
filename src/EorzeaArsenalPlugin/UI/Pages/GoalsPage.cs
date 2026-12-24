@@ -38,7 +38,11 @@ public sealed class GoalsPage : IMainPage, IDisposable
     private volatile string? _message;
     private volatile bool _writing;
     private DateTime _refreshAgainAt;
-    private int _tab;
+    private readonly ScrolledNotice _said = new();
+    private readonly ScrolledNotice _answerSaid = new();
+
+    // The tab shown, by its text key: two of them come and go with their content, and a position would then mean another.
+    private string _tabKey = LocKeys.GoalsOpenSection;
 
     /// <summary>Creates the page.</summary>
     /// <param name="localizer">UI string resolver.</param>
@@ -95,6 +99,9 @@ public sealed class GoalsPage : IMainPage, IDisposable
 
     private CultureInfo Culture => German ? CultureInfo.GetCultureInfo("de-DE") : CultureInfo.GetCultureInfo("en-US");
 
+    /// <summary>Shows a short message at the bottom of the main window.</summary>
+    internal Action<string, ToastKind>? Toast { get; set; }
+
     /// <inheritdoc />
     public void OnShow()
     {
@@ -132,11 +139,13 @@ public sealed class GoalsPage : IMainPage, IDisposable
         ar.HelpMarker(T(LocKeys.GoalsHint));
 
         // Notices without a title: "Goals" above a notice on the goals page said nothing the page does not.
+        _said.Show(_message, ToastKind.Info, Toast);
         if (_message is { } message)
         {
             ar.Callout(message, CalloutKind.Info);
         }
 
+        _answerSaid.Show(_teamGoals.Message, ToastKind.Warning, Toast);
         if (_teamGoals.Message is { } answerMessage)
         {
             ar.Callout(answerMessage, CalloutKind.Info);
@@ -166,25 +175,27 @@ public sealed class GoalsPage : IMainPage, IDisposable
         }
 
         // The tabs the data has: "from your teams" and "plan" only when there is something in them.
-        var tabs = new List<(string Label, Action<ArFrame> Draw)>
+        var tabs = new List<(string Key, Action<ArFrame> Draw)>
         {
-            (T(LocKeys.GoalsOpenSection), a => DrawOpen(a, mine, cid)),
+            (LocKeys.GoalsOpenSection, a => DrawOpen(a, mine, cid)),
         };
         if (mine.TeamGoals.Count > 0)
         {
-            tabs.Add((T(LocKeys.GoalsFromTeamsSection), a => DrawFromTeams(a, mine)));
+            tabs.Add((LocKeys.GoalsFromTeamsSection, a => DrawFromTeams(a, mine)));
         }
 
         if (mine.Plan.Count > 0)
         {
-            tabs.Add((T(LocKeys.GoalsPlanSection), a => DrawPlan(a, mine)));
+            tabs.Add((LocKeys.GoalsPlanSection, a => DrawPlan(a, mine)));
         }
 
-        tabs.Add((T(LocKeys.GoalsDoneSection), a => DrawDone(a, mine, cid)));
+        tabs.Add((LocKeys.GoalsDoneSection, a => DrawDone(a, mine, cid)));
 
         ar.Gap();
-        _tab = Math.Clamp(_tab, 0, tabs.Count - 1);
-        if (ar.Tabs("##goalTabs", ref _tab, [.. tabs.Select(t => t.Label)]))
+        var tab = Math.Max(0, tabs.FindIndex(t => t.Key == _tabKey));
+        var picked = ar.Tabs("##goalTabs", ref tab, [.. tabs.Select(t => T(t.Key))]);
+        _tabKey = tabs[tab].Key;
+        if (picked)
         {
             // What the last action did belongs to the tab it was done on: "Goal removed: ..." stood over the team goal
             // of the same item otherwise.
@@ -193,7 +204,7 @@ public sealed class GoalsPage : IMainPage, IDisposable
         }
 
         ar.Gap();
-        tabs[_tab].Draw(ar);
+        tabs[tab].Draw(ar);
     }
 
     /// <summary>

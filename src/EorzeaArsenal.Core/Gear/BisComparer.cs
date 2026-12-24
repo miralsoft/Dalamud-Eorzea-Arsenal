@@ -100,6 +100,30 @@ public sealed class GearsetComparison
 /// </remarks>
 public static class BisComparer
 {
+    /// <summary>
+    /// The target a comparison was made from: by identity where it has one, by the stored position only without.
+    /// Never by the position in the game's list, which is another number once the sets were reordered there.
+    /// </summary>
+    /// <param name="targets">The targets of the last answer.</param>
+    /// <param name="comparison">The comparison.</param>
+    /// <returns>Its target, or <see langword="null"/>.</returns>
+    public static BisGearset? TargetOf(IReadOnlyList<BisGearset> targets, GearsetComparison comparison)
+    {
+        ArgumentNullException.ThrowIfNull(targets);
+        ArgumentNullException.ThrowIfNull(comparison);
+        foreach (var target in targets)
+        {
+            if (comparison.SetUid is { } uid
+                ? string.Equals(target.SetUid, uid, StringComparison.Ordinal)
+                : target.SetUid is null && target.GearIndex == comparison.GearIndex && string.Equals(target.Job, comparison.Job, StringComparison.Ordinal))
+            {
+                return target;
+            }
+        }
+
+        return null;
+    }
+
     private const string RingLeft = "RingLeft";
     private const string RingRight = "RingRight";
 

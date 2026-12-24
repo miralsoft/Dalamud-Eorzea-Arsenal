@@ -35,6 +35,7 @@ public sealed class RelicPage : IMainPage, IDisposable
     private readonly CancellationTokenSource _cts = new();
     private volatile string? _message;
     private volatile bool _ticking;
+    private readonly ScrolledNotice _said = new();
 
     /// <summary>The tab: 0 combat, 1 crafting and gathering.</summary>
     private int _tab;
@@ -80,6 +81,9 @@ public sealed class RelicPage : IMainPage, IDisposable
 
     private string Language => German ? Localizer.German : Localizer.English;
 
+    /// <summary>Shows a short message at the bottom of the main window.</summary>
+    internal Action<string, ToastKind>? Toast { get; set; }
+
     /// <inheritdoc />
     public void OnShow()
     {
@@ -109,6 +113,7 @@ public sealed class RelicPage : IMainPage, IDisposable
             }
         }
 
+        _said.Show(_message, ToastKind.Warning, Toast);
         if (_message is { } message)
         {
             ar.Callout(message, CalloutKind.Warning);

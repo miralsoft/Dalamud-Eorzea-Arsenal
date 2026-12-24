@@ -43,18 +43,18 @@
       plugin ships its own copy, so the look changes when this line changes, not when a restore runs.
       Only here, never in the core, which stays free of Dalamud (2.0 concept, docs/agents/ui-2-0-redesign.md).
     -->
-    <PackageReference Include="ArsenalUI" Version="[1.3.0-preview.16]" />
+    <PackageReference Include="ArsenalUI" Version="[1.3.0-preview.17]" GeneratePathProperty="true" />
   </ItemGroup>
 
   <ItemGroup>
     <!--
       ArsenalUI is LGPL-3.0-or-later and embeds fonts under the SIL OFL: their licence texts ship with the
-      plugin, taken from the restored package so they always match the pinned version. They land in a
+      plugin, taken from the restored package itself ($(PkgArsenalUI)), so they always match the version pinned above. They land in a
       subfolder, which the packager skips; the target below adds it to the archive.
     -->
-    <Content Include="$(NuGetPackageRoot)arsenalui/1.3.0-preview.16/LICENSE" Link="licences/ArsenalUI/LICENSE" CopyToOutputDirectory="PreserveNewest" />
-    <Content Include="$(NuGetPackageRoot)arsenalui/1.3.0-preview.16/COPYING" Link="licences/ArsenalUI/COPYING" CopyToOutputDirectory="PreserveNewest" />
-    <Content Include="$(NuGetPackageRoot)arsenalui/1.3.0-preview.16/licences/fonts/*" LinkBase="licences/ArsenalUI/fonts" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="$(PkgArsenalUI)/LICENSE" Link="licences/ArsenalUI/LICENSE" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="$(PkgArsenalUI)/COPYING" Link="licences/ArsenalUI/COPYING" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="$(PkgArsenalUI)/licences/fonts/*" LinkBase="licences/ArsenalUI/fonts" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 

@@ -52,6 +52,10 @@ public sealed class PreviewPage : IMainPage
     public void ClearRequest() => _requested = false;
 
     /// <inheritdoc />
+    /// <remarks>A request made while the page is shown has nothing left to ask for.</remarks>
+    public void OnHide() => _requested = false;
+
+    /// <inheritdoc />
     public void OnShow() => Prepare();
 
     /// <summary>(Re-)runs the preview, what opening the 1.x window did.</summary>

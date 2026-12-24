@@ -73,7 +73,7 @@ public sealed class AdvisorPage : IMainPage
     private readonly HashSet<long> _stockRequested = [];
 
     // The gearset the user is looking at; -1 means "not chosen yet, take the one being worn".
-    private int _selectedGearIndex = -1;
+    private string? _selectedSet;
 
     // The gearset the character wore last frame, so an in-game job/gearset switch can be told apart
     // from the player simply having picked another set from the list.
@@ -150,6 +150,10 @@ public sealed class AdvisorPage : IMainPage
     public void ClearRequest() => _requested = false;
 
     /// <inheritdoc />
+    /// <remarks>A request made while the page is shown has nothing left to ask for.</remarks>
+    public void OnHide() => _requested = false;
+
+    /// <inheritdoc />
     public void OnShow()
     {
         // The sets (and their targets) come from the BiS read; the advice is derived from live gear and
@@ -195,10 +199,11 @@ public sealed class AdvisorPage : IMainPage
     /// <summary>
     /// The sets the advisor ranks. A crafter or gatherer set is not ranked at all: the advisor is about
     /// tomestones and raids, and the server refuses such a set with a 422. A set without an identity stays,
-    /// and says why it has nothing.
+    /// and says why it has nothing. One without a gearset in game is left out, as on the BiS page.
     /// </summary>
     private List<GearsetComparison> OfferedSets() => _bis.Comparisons
-        .Where(c => _bis.TargetGearset(c.GearIndex) is not { } t || (!t.IsCraft && (t.Target is null || _advisor.Offers(t.Target))))
+        .Where(c => c.HasLiveGearset)
+        .Where(c => _bis.TargetOf(c) is not { } t || (!t.IsCraft && (t.Target is null || _advisor.Offers(t.Target))))
         .ToList();
 
     /// <summary>No set to advise on: still loading, or none with a target.</summary>
@@ -291,7 +296,7 @@ public sealed class AdvisorPage : IMainPage
         for (var i = 0; i < sets.Count; i++)
         {
             var set = sets[i];
-            if (set.GearIndex == _selectedGearIndex)
+            if (SetKey(set) == _selectedSet)
             {
                 index = i;
             }
@@ -308,7 +313,7 @@ public sealed class AdvisorPage : IMainPage
 
         if (ar.Picker("##advisorSet", ref index, items) && index >= 0 && index < sets.Count)
         {
-            _selectedGearIndex = sets[index].GearIndex;
+            _selectedSet = SetKey(sets[index]);
         }
 
         return sets[Math.Clamp(index, 0, sets.Count - 1)];
@@ -323,22 +328,29 @@ public sealed class AdvisorPage : IMainPage
     private void FollowWornGearset(IReadOnlyList<GearsetComparison> sets)
     {
         var worn = _gearSource.GetCurrentGearsetIndex();
-        var wornIsKnown = sets.Any(s => s.GearIndex == worn);
+        var wornSet = sets.FirstOrDefault(s => _bis.DisplayIndex(s) == worn);
         var switched = worn != _lastWornGearIndex;
         _lastWornGearIndex = worn;
 
         // Never yank the view away from a layout that has unsaved edits in it.
-        if (switched && wornIsKnown && !(_showPlanView && _draftDirty))
+        if (switched && wornSet is not null && !(_showPlanView && _draftDirty))
         {
-            _selectedGearIndex = worn;
+            _selectedSet = SetKey(wornSet);
             return;
         }
 
-        if (_selectedGearIndex < 0 || sets.All(s => s.GearIndex != _selectedGearIndex))
+        if (sets.All(s => SetKey(s) != _selectedSet))
         {
-            _selectedGearIndex = wornIsKnown ? worn : sets[0].GearIndex;
+            _selectedSet = SetKey(wornSet ?? sets[0]);
         }
     }
+
+    /// <summary>
+    /// What the selection remembers: the set's identity, or its stored position on a server without identities. A
+    /// position would point at a neighbour once the sets are reordered in game.
+    /// </summary>
+    private static string SetKey(GearsetComparison set) =>
+        set.SetUid ?? string.Create(CultureInfo.InvariantCulture, $"#{set.GearIndex}");
 
     /// <summary>
     /// A set's name in the picker, numbered as the BiS page and the game's gearset list number it: the live
@@ -358,7 +370,7 @@ public sealed class AdvisorPage : IMainPage
             return;
         }
 
-        var set = _bis.TargetGearset(comparison.GearIndex);
+        var set = _bis.TargetOf(comparison);
 
         // A plan and the advice are both addressed by the set's web identity. Without it there is no
         // key: an older server simply does not send one.
@@ -382,7 +394,7 @@ public sealed class AdvisorPage : IMainPage
         if (!_advisor.TryGetOptions(id, comparison.Job, set.Target, Sort, out var options) || options is null)
         {
             _ = _advisor.EnsureOptionsAsync(id, comparison.Job, set.Target, comparison.GearIndex, Sort, CancellationToken.None);
-            DrawWaiting(ar, LocKeys.AdvisorLoadingOptions);
+            DrawWaiting(ar, LocKeys.AdvisorLoadingOptions, _advisor.OptionsWait(id, comparison.Job, set.Target, Sort));
             return;
         }
 
@@ -396,13 +408,19 @@ public sealed class AdvisorPage : IMainPage
         }
     }
 
-    /// <summary>A read still running, or the key's missing access to plans, which no wait will fix.</summary>
-    private void DrawWaiting(ArFrame ar, string loadingKey)
+    /// <summary>A read still running, one that failed, or the key's missing access to plans, which no wait will fix.</summary>
+    private void DrawWaiting(ArFrame ar, string loadingKey, bool failed)
     {
         if (_advisor.LastErrorKind == ApiErrorKind.Forbidden)
         {
             // No title: the page's name above the sentence said nothing the tab does not.
             ar.Callout(T(LocKeys.AdvisorScopeHint), CalloutKind.Warning);
+            return;
+        }
+
+        if (failed)
+        {
+            ar.Callout(T(LocKeys.AdvisorReadFailed), CalloutKind.Warning);
             return;
         }
 
@@ -822,7 +840,7 @@ public sealed class AdvisorPage : IMainPage
         if (!_advisor.TryGet(characterId, job, target, out var plan))
         {
             _ = _advisor.EnsureAsync(characterId, job, target, CancellationToken.None);
-            DrawWaiting(ar, LocKeys.AdvisorLoading);
+            DrawWaiting(ar, LocKeys.AdvisorLoading, _advisor.PlanWaits(characterId, job, target));
             return;
         }
 
@@ -1003,11 +1021,12 @@ public sealed class AdvisorPage : IMainPage
         }
 
         // Only offered when there is something to drop: deleting a layout the player built on the web
-        // is not something to invite by accident. It is gone on the website too, so it asks with a second click.
+        // is not something to invite by accident. It is gone on the website too, so it asks with a second click,
+        // and that second click counts only for the set the first one was on.
         if (plan is not null)
         {
             ImGui.SameLine();
-            if (ar.ArmButton(T(LocKeys.AdvisorDeletePlan), !_advisor.IsBusy, 4f, ButtonKind.Danger))
+            if (ar.ArmButton($"{T(LocKeys.AdvisorDeletePlan)}##{characterId}|{job}|{set.Target}", !_advisor.IsBusy, 4f, ButtonKind.Danger))
             {
                 Delete(characterId, job, set.Target!);
             }

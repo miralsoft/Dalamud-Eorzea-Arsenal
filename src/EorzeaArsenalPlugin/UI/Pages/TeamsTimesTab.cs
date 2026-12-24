@@ -64,6 +64,9 @@ public sealed class TeamsTimesTab
     private long _pulseTicks;
     private volatile bool _pulseRunning;
 
+    // Counts the times everything was let go, so a read under way does not bring an old account's names back.
+    private volatile int _epoch;
+
     private volatile bool _busy;
     private volatile string? _message;
     private long _confirmNotTonight; // 0 = every team, else the team
@@ -120,6 +123,34 @@ public sealed class TeamsTimesTab
         _pollsDue = true;
         _timesDue = true;
         _weekDue = true;
+    }
+
+    /// <summary>Told after an absence was written here, so the absence tab reads again.</summary>
+    internal Action? AbsencesChanged { get; init; }
+
+    /// <summary>An absence was written on the absence tab: the own times and the team's week count with it.</summary>
+    public void AbsencesWritten()
+    {
+        _timesDue = true;
+        _weekDue = true;
+    }
+
+    /// <summary>Lets go of everything read, names included, after the key went away.</summary>
+    public void Forget()
+    {
+        _epoch++;
+        _polls = null;
+        _pollsError = null;
+        _pollsReadTicks = 0;
+        _times = null;
+        _timesError = null;
+        _week = null;
+        _nextWeek = null;
+        _weekTeamId = 0;
+        _pulseTeamId = 0;
+        _pulseMark = null;
+        _message = null;
+        Invalidate();
     }
 
     /// <summary>Draws the tab for one team.</summary>
@@ -207,11 +238,17 @@ public sealed class TeamsTimesTab
             _pollsDue = false;
             _pollsReadTicks = now;
             _pollsLoading = true;
+            var epoch = _epoch;
             _ = Task.Run(async () =>
             {
                 try
                 {
                     var result = await _teams.GetMyPollsAsync(CancellationToken.None).ConfigureAwait(false);
+                    if (epoch != _epoch)
+                    {
+                        return;
+                    }
+
                     if (result.IsSuccess)
                     {
                         _polls = result.Value?.All ?? [];
@@ -238,8 +275,16 @@ public sealed class TeamsTimesTab
         if (TimesOffered && (_weekDue || _weekTeamId != teamId) && !_weekLoading)
         {
             _weekDue = false;
+            if (_weekTeamId != teamId)
+            {
+                // The last team's evening does not stand under this one's name while it loads.
+                _week = null;
+                _nextWeek = null;
+            }
+
             _weekTeamId = teamId;
             _weekLoading = true;
+            var epoch = _epoch;
             _ = Task.Run(async () =>
             {
                 try
@@ -257,7 +302,7 @@ public sealed class TeamsTimesTab
                         next = following.IsSuccess ? following.Value?.Data : null;
                     }
 
-                    if (teamId == _weekTeamId)
+                    if (teamId == _weekTeamId && epoch == _epoch)
                     {
                         _week = week;
                         _nextWeek = next;
@@ -285,11 +330,17 @@ public sealed class TeamsTimesTab
 
         _timesDue = false;
         _timesLoading = true;
+        var epoch = _epoch;
         _ = Task.Run(async () =>
         {
             try
             {
                 var result = await _teams.GetMyAvailabilityAsync(CancellationToken.None).ConfigureAwait(false);
+                if (epoch != _epoch)
+                {
+                    return;
+                }
+
                 if (result.IsSuccess)
                 {
                     _times = result.Value?.Data;
@@ -657,6 +708,8 @@ public sealed class TeamsTimesTab
             {
                 _timesDue = true;
                 _weekDue = true;
+                AbsencesChanged?.Invoke();
+                _teams.RequestPoll(force: true);
                 _waiting.Expire();
                 _busy = false;
             }
@@ -805,6 +858,8 @@ public sealed class TeamsTimesTab
             {
                 _timesDue = true;
                 _weekDue = true;
+                AbsencesChanged?.Invoke();
+                _teams.RequestPoll(force: true);
                 _waiting.Expire();
                 _busy = false;
             }

@@ -43,6 +43,19 @@ public sealed class ErrorReportTextTests
         Assert.Contains("TypeMessageAndInnerErrorsAreWritten", text, StringComparison.Ordinal);
     }
 
+    [Theory]
+    [InlineData("Could not find file 'C:\\Users\\Some One\\AppData\\Roaming\\x.json'.", "Could not find file 'x.json'.")]
+    [InlineData("Access to the path 'C:\\Users\\Someone' is denied.", "Access to the path 'user' is denied.")]
+    [InlineData("Could not find 'C:\\Users\\O'Someone\\a\\x.json'.", "Could not find 'x.json'.")]
+    [InlineData("No access to \\\\server\\Someone\\x.json", "No access to x.json")]
+    [InlineData("Could not open /home/someone/.xlcore/x.json", "Could not open x.json")]
+    [InlineData("Ratio 3/4, see https://xivarsenal.app/hilfe/plugin", "Ratio 3/4, see https://xivarsenal.app/hilfe/plugin")]
+    public void AMessageNamesNoFolders(string message, string expected)
+    {
+        Assert.Equal(expected, ErrorReportText.CutMessagePaths(message));
+        Assert.DoesNotContain("omeone", ErrorReportText.For(new InvalidOperationException(message)), StringComparison.Ordinal);
+    }
+
     [Fact]
     public void LongDetailsAreCut()
     {

@@ -153,7 +153,12 @@ public sealed class BisPage : IMainPage
     }
 
     /// <inheritdoc />
-    public void OnHide() => IsShown = false;
+    /// <remarks>A request made while the page is shown has nothing left to ask for.</remarks>
+    public void OnHide()
+    {
+        IsShown = false;
+        _requested = false;
+    }
 
     /// <inheritdoc />
     public void Draw(ArFrame ar)
@@ -192,7 +197,7 @@ public sealed class BisPage : IMainPage
         // page is for, and each of them is already a card or a candidate in it.
         var scoped = _bis.Comparisons
             .Where(c => c.HasLiveGearset)
-            .Where(c => _config.BisShowAllSets || c.GearIndex == currentIndex)
+            .Where(c => _config.BisShowAllSets || _bis.DisplayIndex(c) == currentIndex)
             .ToList();
 
         if (View == BisViewMode.Shopping)
@@ -550,7 +555,7 @@ public sealed class BisPage : IMainPage
         // around every set would make it heavier, not clearer.
         DrawSetHeader(ar, comparison);
 
-        var target = _bis.TargetGearset(comparison.GearIndex);
+        var target = _bis.TargetOf(comparison);
         DrawCraftInfo(ar, target);
         foreach (var slot in slots)
         {
@@ -599,6 +604,12 @@ public sealed class BisPage : IMainPage
         if (!_advisor.TryGetOptions(id, comparison.Job, target.Target, AdvisorSort, out var options) || options is null)
         {
             _ = _advisor.EnsureOptionsAsync(id, comparison.Job, target.Target, comparison.GearIndex, AdvisorSort, CancellationToken.None);
+            if (_advisor.OptionsWait(id, comparison.Job, target.Target, AdvisorSort))
+            {
+                ar.Callout(T(LocKeys.AdvisorReadFailed), CalloutKind.Warning);
+                return;
+            }
+
             ar.Caption(T(LocKeys.AdvisorLoadingOptions));
             ar.Skeleton(2);
             return;
@@ -696,10 +707,11 @@ public sealed class BisPage : IMainPage
             return;
         }
 
+        var shortBy = _localizer.Get(missing == 1 ? LocKeys.BisNeedsShortOne : LocKeys.BisNeedsShort, missing);
         var weeks = weeklyCap > 0 ? (int)Math.Ceiling(missing / (double)weeklyCap) : 0;
         var suffix = weeks > 0
-            ? $" · {_localizer.Get(LocKeys.BisNeedsShort, missing)} · {_localizer.Get(weeks == 1 ? LocKeys.BisNeedsWeeksOne : LocKeys.BisNeedsWeeks, weeks)}"
-            : $" · {_localizer.Get(LocKeys.BisNeedsShort, missing)}";
+            ? $" · {shortBy} · {_localizer.Get(weeks == 1 ? LocKeys.BisNeedsWeeksOne : LocKeys.BisNeedsWeeks, weeks)}"
+            : $" · {shortBy}";
         GearMarks.Line(ar, GearMark.Short, line + suffix);
     }
 
@@ -720,7 +732,7 @@ public sealed class BisPage : IMainPage
 
         foreach (var comparison in scoped)
         {
-            var target = _bis.TargetGearset(comparison.GearIndex);
+            var target = _bis.TargetOf(comparison);
             foreach (var slot in comparison.Slots)
             {
                 if (slot.TargetItemId > 0 && slot.Status != SlotMatch.Match && !_gearSource.OwnsItem(slot.TargetItemId))
@@ -807,7 +819,7 @@ public sealed class BisPage : IMainPage
             bySlot[slot.Slot] = slot;
         }
 
-        var target = _bis.TargetGearset(comparison.GearIndex);
+        var target = _bis.TargetOf(comparison);
         DrawCraftInfo(ar, target);
 
         // Room between the progress bar and the tiles (the in-game review of 2.0).

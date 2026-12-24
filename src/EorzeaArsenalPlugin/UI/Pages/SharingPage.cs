@@ -46,6 +46,9 @@ public sealed class SharingPage : IMainPage
     public bool IsShown { get; private set; }
 
     /// <inheritdoc />
+    public bool AsksOnce => IsShown && _firstAsk && !_config.ReportConsentAsked;
+
+    /// <inheritdoc />
     public bool Requested => _requested;
 
     /// <inheritdoc />
@@ -71,7 +74,10 @@ public sealed class SharingPage : IMainPage
         IsShown = true;
         _requested = false;
         _finished = false;
-        _firstAsk = !_config.ReportConsentAsked;
+
+        // The question is about the reports and the collection. Before the server's list of features is there neither
+        // is offered, and the page is an ordinary one: opening it then must not use the question up.
+        _firstAsk = !_config.ReportConsentAsked && (_reportsOffered() || _collectionOffered());
 
         // The choices as they are now, read each time the page comes into view.
         _items.Clear();
@@ -93,7 +99,7 @@ public sealed class SharingPage : IMainPage
         IsShown = false;
 
         // No answer leaves everything as it is, and the question is not asked again.
-        if (!_config.ReportConsentAsked)
+        if (_firstAsk && !_config.ReportConsentAsked)
         {
             _config.ReportConsentAsked = true;
             _save();
@@ -170,7 +176,7 @@ public sealed class SharingPage : IMainPage
             }
         }
 
-        _config.ReportConsentAsked = true;
+        _config.ReportConsentAsked |= _firstAsk;
         _save();
     }
 }

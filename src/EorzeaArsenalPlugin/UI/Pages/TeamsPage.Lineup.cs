@@ -158,12 +158,20 @@ public sealed partial class TeamsPage
     {
         _inviteBusy = true;
         _inviteError = null;
+        var epoch = _inviteEpoch;
         var request = InviteRequest.Link(_inviteUses, _inviteDays);
         _ = Task.Run(async () =>
         {
             try
             {
                 var res = await _teams.CreateInviteAsync(teamId, request, CancellationToken.None).ConfigureAwait(false);
+                if (epoch != _inviteEpoch)
+                {
+                    // The panel was closed or the team changed meanwhile: a link shown now would stand under the wrong
+                    // team. It stays unused and runs out on its own.
+                    return;
+                }
+
                 if (res.IsSuccess && res.Value?.Link is { Length: > 0 } link)
                 {
                     _inviteLink = link;
@@ -178,7 +186,10 @@ public sealed partial class TeamsPage
             catch (Exception ex)
             {
                 _log.Error($"Invite failed: {ex.GetType().Name}.");
-                _inviteError = T(LocKeys.TeamsErrorGeneric);
+                if (epoch == _inviteEpoch)
+                {
+                    _inviteError = T(LocKeys.TeamsErrorGeneric);
+                }
             }
             finally
             {
@@ -190,6 +201,7 @@ public sealed partial class TeamsPage
     /// <summary>Closes the panel and lets go of the link.</summary>
     private void CloseInvite()
     {
+        _inviteEpoch++;
         _inviteOpen = false;
         _inviteLink = null;
         _inviteError = null;
@@ -272,8 +284,7 @@ public sealed partial class TeamsPage
         // no target and there is nothing to measure against.
         var state = role.Target <= 0 ? BadgeState.Neutral : role.Missing > 0 ? BadgeState.Wait : BadgeState.Ok;
 
-        // A row of text, a marker and icons, no control: everything shares the text's top line, the role's icon
-        // included (the frame padding pushed the role's name below its icon).
+        // A row of text, a marker and icons, no control: they share one centre line (ArsenalUI 1.3).
         ar.IconLabel(string.Empty, icon, color: color);
         ImGui.SameLine(0f, 0f);
         ImGui.TextUnformatted(T(roleKey));

@@ -80,6 +80,8 @@ public sealed class BisTooltip
     private int _cachedItemId = -1;
     private int _cachedGearIndex = -2;
     private ulong _cachedEquippedSig;
+    private DateTimeOffset _cachedFetchedUtc;
+    private long _cachedTicks;
     private List<OverlayLine> _cachedLines = [];
     private string? _cachedHint;
     private IReadOnlyList<GoalHintLine> _goalLines = [];
@@ -237,8 +239,14 @@ public sealed class BisTooltip
 
             // Recompute when the hovered item, the gearset, or the worn gear changes, so the comparison
             // is always live (e.g. right after swapping a piece), independent of the cache.
-            if (itemId != _cachedItemId || gearIndex != _cachedGearIndex || equippedSig != _cachedEquippedSig)
+            //
+            // And once a second beside that: a piece picked up changes "not owned" without changing any of these.
+            var now = Environment.TickCount64;
+            if (itemId != _cachedItemId || gearIndex != _cachedGearIndex || equippedSig != _cachedEquippedSig ||
+                _bis.FetchedUtc != _cachedFetchedUtc || now - _cachedTicks >= 1_000)
             {
+                _cachedTicks = now;
+                _cachedFetchedUtc = _bis.FetchedUtc;
                 _cachedItemId = itemId;
                 _cachedGearIndex = gearIndex;
                 _cachedEquippedSig = equippedSig;

@@ -20,6 +20,25 @@ public sealed class BisComparerTests
     private static SlotComparison Slot(GearsetComparison c, string slot) =>
         c.Slots.Single(s => s.Slot == slot);
 
+    /// <summary>
+    /// The sets were reordered in game after the last push: the stored position of one is the live position of the
+    /// other, and only the identity says whose target it is.
+    /// </summary>
+    [Fact]
+    public void A_comparison_finds_its_own_target_by_identity()
+    {
+        BisGearset[] targets =
+        [
+            new() { Job = "WAR", GearIndex = 1, SetUid = "b", Items = [] },
+            new() { Job = "DRK", GearIndex = 0, SetUid = "a", Items = [] },
+            new() { Job = "PLD", GearIndex = 5, Items = [] },
+        ];
+
+        Assert.Same(targets[1], BisComparer.TargetOf(targets, BisComparer.CompareKnownPair(targets[1], [])));
+        Assert.Same(targets[2], BisComparer.TargetOf(targets, BisComparer.CompareKnownPair(targets[2], [])));
+        Assert.Null(BisComparer.TargetOf(targets, BisComparer.CompareKnownPair(new BisGearset { Job = "DRK", GearIndex = 0, SetUid = "gone", Items = [] }, [])));
+    }
+
     [Fact]
     public void Exact_match_is_complete()
     {

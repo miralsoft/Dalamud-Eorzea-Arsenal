@@ -92,6 +92,9 @@ public sealed class TeamsService : IDisposable
     /// <summary>The last good calendar occurrences (empty until the first successful poll).</summary>
     public IReadOnlyList<CalendarOccurrence> Calendar { get; private set; } = [];
 
+    /// <summary>Lets go of the calendar held, after the key it was read with went away: it names the teams.</summary>
+    public void ForgetCalendar() => Calendar = [];
+
     /// <summary>The unread-notification count from the last poll.</summary>
     public int UnreadNotifications { get; private set; }
 

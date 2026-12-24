@@ -88,9 +88,12 @@ public sealed partial class TeamsPage : IMainPage, IDisposable
     // dates is long, and several unfolded panels would push the rest of it off the screen.
     private string? _coverageOpen;
 
-    // Whether a key was present on the last frame, so its disappearance can be noticed once and the team
-    // reads dropped with it rather than lingering in memory behind the "not connected" hint.
-    private bool _hadKey;
+    // The server whose key was there on the last tick, or null without one, so a key that goes away or changes with
+    // the address is noticed once and the team reads are dropped with it.
+    private string? _keyedAddress;
+
+    // The team remembered from the last session has been looked for once; from then on the picker leads.
+    private bool _lastTeamApplied;
 
     // The invitation panel. The link is a secret: it lives in this one field while the panel shows it, is
     // never logged or persisted, and is dropped on leaving the page, on a team switch and on disconnect.
@@ -98,6 +101,7 @@ public sealed partial class TeamsPage : IMainPage, IDisposable
     private int _inviteUses = InviteRequest.DefaultUses;
     private int _inviteDays = InviteRequest.DefaultDays;
     private volatile bool _inviteBusy;
+    private volatile int _inviteEpoch;
     private volatile string? _inviteLink;
     private volatile string? _inviteError;
 
@@ -123,8 +127,9 @@ public sealed partial class TeamsPage : IMainPage, IDisposable
     private string _activeQuery = string.Empty;
     private bool _requested;
 
-    private string _absFrom = DateTime.UtcNow.ToString("yyyy-MM-dd");
-    private string _absTo = DateTime.UtcNow.ToString("yyyy-MM-dd");
+    // Filled with today on the player's clock when the form is drawn (KeepAbsenceDefaults).
+    private string _absFrom = string.Empty;
+    private string _absTo = string.Empty;
     private string _absNote = string.Empty;
     private bool _absWholeDay = true;
     private string _absFromTime = "19:00";
@@ -204,7 +209,7 @@ public sealed partial class TeamsPage : IMainPage, IDisposable
         _ownCharacters = ownCharacters;
         _teamGoalWidgets = new TeamGoalParts(localizer, goals, AppUrl, OpenExternal, log);
         _waiting = waiting;
-        _timesView = new TeamsTimesTab(localizer, teams, waiting, hasFeature, OpenApp, Notify, log);
+        _timesView = new TeamsTimesTab(localizer, teams, waiting, hasFeature, OpenApp, Notify, log) { AbsencesChanged = () => _absencesChanged = true };
         _calendar = new TeamsCalendarTab(teams, config, store, localizer, log, OpenApp, Notify, waiting);
         _myCharacterId = myCharacterId;
         _config = config;
@@ -284,8 +289,12 @@ public sealed partial class TeamsPage : IMainPage, IDisposable
     /// <summary>Queues a toast from any thread.</summary>
     private void Notify(string text, bool good) => _toasts.Enqueue((text, good));
 
-    /// <inheritdoc />
-    public void Draw(ArFrame ar)
+    /// <summary>
+    /// Every frame, whichever page is shown: the outcomes waiting to be said, and forgetting the team reads once their
+    /// key is gone. Without a key this page is not offered, so its drawing could never notice (code sweep of 2.0).
+    /// Framework thread.
+    /// </summary>
+    public void Tick()
     {
         while (_toasts.TryDequeue(out var toast))
         {
@@ -294,16 +303,20 @@ public sealed partial class TeamsPage : IMainPage, IDisposable
 
         // Disconnecting drops every team read, not only the new ones. The line-up and the coverage carry
         // member names and the farm always did; none of it belongs in memory once there is no key to have
-        // asked for it with.
-        var hasKey = _store.HasKey;
-        if (_hadKey && !hasKey)
+        // asked for it with. Another server's key is another account just the same.
+        var address = _store.HasKey ? _store.AddressKey : null;
+        if (_keyedAddress is not null && !string.Equals(address, _keyedAddress, StringComparison.Ordinal))
         {
             ForgetTeamReads();
         }
 
-        _hadKey = hasKey;
+        _keyedAddress = address;
+    }
 
-        if (!hasKey || !_config.Enabled || !_config.SyncTeams)
+    /// <inheritdoc />
+    public void Draw(ArFrame ar)
+    {
+        if (!_store.HasKey || !_config.Enabled || !_config.SyncTeams)
         {
             ar.EmptyState(T(LocKeys.TeamsOpen), T(LocKeys.TeamsDisabledHint), FontAwesomeIcon.Users);
             if (ar.Button(T(LocKeys.OpenSettings), ButtonKind.Tonal))
@@ -434,20 +447,9 @@ public sealed partial class TeamsPage : IMainPage, IDisposable
         }
 
         var index = teams.FindIndex(t => t.Id == jump.TeamId);
-        if (index != _teamIndex)
-        {
-            _teamIndex = index;
-            _planIndex = 0;
-            // The mit tab looks up the plan remembered for the team it shows next, on whichever tab the team changed.
-            _mitTeamId = 0;
-            _selectedJob = null;
-            CloseInvite();
-            _coverageOpen = null;
 
-            // Remembered as if picked in the selector.
-            _config.TeamsLastTeamId = jump.TeamId;
-            _save();
-        }
+        // Remembered as if picked in the selector.
+        SelectTeam(index, jump.TeamId);
 
         _selectTabKey = jump.Tab switch
         {
@@ -470,20 +472,17 @@ public sealed partial class TeamsPage : IMainPage, IDisposable
                 _teamIndex = 0;
             }
 
+            // The remembered team once, and before the jump, which would otherwise be taken back by it.
+            if (!_lastTeamApplied)
+            {
+                _lastTeamApplied = true;
+                _teamIndex = Math.Max(0, teams.FindIndex(t => t.Id == _config.TeamsLastTeamId));
+            }
+
             if (_jumpToWaiting)
             {
                 _jumpToWaiting = false;
                 JumpToWaiting(teams);
-            }
-
-            if (_config.TeamsLastTeamId != 0)
-            {
-                var idx = teams.FindIndex(t => t.Id == _config.TeamsLastTeamId);
-                if (idx >= 0)
-                {
-                    _teamIndex = idx;
-                    _config.TeamsLastTeamId = 0;
-                }
             }
 
             // The short form of what each team still needs rides on its entry, so the whole list can be read
@@ -497,18 +496,7 @@ public sealed partial class TeamsPage : IMainPage, IDisposable
             ImGui.SetNextItemWidth(width);
             if (ar.Combo(T(LocKeys.TeamsTeamLabel), ref idxRef, names))
             {
-                _teamIndex = idxRef;
-                _planIndex = 0;
-                // The mit tab looks up the plan remembered for the team it shows next, on whichever tab the team changed.
-                _mitTeamId = 0;
-                _selectedJob = null;
-                _config.TeamsLastTeamId = teams[_teamIndex].Id;
-
-                // A link belongs to the team it was made for; showing it under another would invite
-                // somebody to the wrong team.
-                CloseInvite();
-                _coverageOpen = null;
-                _save();
+                SelectTeam(idxRef, teams[idxRef].Id);
             }
 
             ImGui.SameLine();
@@ -748,9 +736,49 @@ public sealed partial class TeamsPage : IMainPage, IDisposable
         _coverageSlot.Forget();
         _goalsSlot.Forget();
         _teamGoalsSlot.Forget();
-        _coverageOpen = null;
+        _timesView.Forget();
+        _teams.ForgetCalendar();
+        _waiting.Clear();
+        _waiting.Expire();
+        _teamIndex = 0;
+        _lastTeamApplied = false;
+        LeaveTeam();
+    }
+
+    /// <summary>Lets go of everything that belongs to the team shown until now.</summary>
+    /// <remarks>
+    /// A link belongs to the team it was made for; under another it would invite somebody to the wrong one. An absence
+    /// being changed belongs to its team too: saved from another, it was created there and stayed here.
+    /// </remarks>
+    private void LeaveTeam()
+    {
+        _planIndex = 0;
+
+        // The mit tab looks up the plan remembered for the team it shows next, on whichever tab the team changed.
+        _mitTeamId = 0;
         _mitCache = null;
+        _selectedJob = null;
+        _coverageOpen = null;
+        _boardMessage = null;
         CloseInvite();
+        LeaveAbsenceForm();
+    }
+
+    /// <summary>Shows another team and remembers it for the next session.</summary>
+    private void SelectTeam(int index, long teamId)
+    {
+        if (index != _teamIndex)
+        {
+            _teamIndex = index;
+            LeaveTeam();
+        }
+
+        _lastTeamApplied = true;
+        if (_config.TeamsLastTeamId != teamId)
+        {
+            _config.TeamsLastTeamId = teamId;
+            _save();
+        }
     }
 
     private void Ensure<T>(Slot<T> slot, string key, Func<CancellationToken, Task<ApiResult<T>>> call)
@@ -765,14 +793,22 @@ public sealed partial class TeamsPage : IMainPage, IDisposable
         slot.Loading = true;
         slot.Error = null;
         slot.Has = false;
+        var epoch = slot.Epoch;
         _ = Task.Run(async () =>
         {
             try
             {
                 var res = await call(CancellationToken.None).ConfigureAwait(false);
+                if (slot.Epoch != epoch)
+                {
+                    // Asked for with a key that is gone.
+                    return;
+                }
+
                 if (res.IsSuccess)
                 {
                     slot.Value = res.Value;
+                    slot.LoadedKey = key;
                     slot.Has = true;
                 }
                 else
@@ -784,11 +820,17 @@ public sealed partial class TeamsPage : IMainPage, IDisposable
             catch (Exception ex)
             {
                 _log.Error($"Teams load failed: {ex.GetType().Name}.");
-                slot.Error = _localizer.Get(LocKeys.TeamsErrorGeneric);
+                if (slot.Epoch == epoch)
+                {
+                    slot.Error = _localizer.Get(LocKeys.TeamsErrorGeneric);
+                }
             }
             finally
             {
-                slot.Loading = false;
+                if (slot.Epoch == epoch)
+                {
+                    slot.Loading = false;
+                }
             }
         });
     }
@@ -889,6 +931,12 @@ public sealed partial class TeamsPage : IMainPage, IDisposable
         public string? Key;
         public T? Value;
 
+        /// <summary>What <see cref="Value"/> was read for: while another key loads, it is still the old one's.</summary>
+        public volatile string? LoadedKey;
+
+        /// <summary>Counts the times the slot was emptied, so a read from before does not fill it again.</summary>
+        public volatile int Epoch;
+
         public void Reset()
         {
             Key = null;
@@ -896,11 +944,14 @@ public sealed partial class TeamsPage : IMainPage, IDisposable
             Error = null;
         }
 
-        /// <summary>Like <see cref="Reset"/>, and lets go of the value too.</summary>
+        /// <summary>Like <see cref="Reset"/>, and lets go of the value and of a read under way too.</summary>
         public void Forget()
         {
+            Epoch++;
             Reset();
+            Loading = false;
             Value = null;
+            LoadedKey = null;
         }
     }
 }

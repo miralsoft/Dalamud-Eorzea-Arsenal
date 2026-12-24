@@ -1789,3 +1789,12 @@ Already in 1.3.0:
   date is UTC and set at load; a fresh install is told about What's new; "1 fehlen"; the BiS hover keeps an outdated state.
 Release: the ArsenalUI version stands in four places of the csproj (`GeneratePathProperty` and `$(PkgArsenalUI)` make it one), and
 `packages.lock.json` has to be written from the package on nuget.org, not from a locally packed 1.3.0.
+
+Fixed on 2026-12-24 after the operator's go, all of S1 to S15, with preview 17 pinned (`SettingAction(enabled:)` and the plugin's slot
+names in `GearCompare` adopted). How, where it is not obvious:
+- S1 `IMainPage.AsksOnce`: Escape does not close, folding is not leaving, and the reconciliation and the question wait for each other.
+- S2 `TeamsPage.Tick` runs from the framework update, also takes the toasts; a slot emptied meanwhile ignores the late reply (`Epoch`).
+- S3 The question keeps the state's token; another token closes it with the stale notice, and the service checks it once more.
+- S13 `BisComparer.TargetOf`; the advisor remembers its set by identity. S14 `ReadPause`.
+To see in game: Escape on the first question, folding on Reconciliation, disconnect and connect again, an absence across a team switch,
+a refusal on Goals or Relics while scrolled down.

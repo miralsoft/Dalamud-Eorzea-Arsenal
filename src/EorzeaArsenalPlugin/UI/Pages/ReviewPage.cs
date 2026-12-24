@@ -105,6 +105,9 @@ public sealed class ReviewPage : IMainPage
 
     private readonly HashSet<string> _struckOut = new(StringComparer.Ordinal);
 
+    /// <summary>How many pairings the confirmation of the whole mapping lists before it only counts the rest.</summary>
+    private const int BulkLinesShown = 15;
+
     /// <summary>Which decision is on screen: questions first, then the rows no gearset occupies.</summary>
     private int _card;
     private bool _showAside;
@@ -1095,6 +1098,15 @@ public sealed class ReviewPage : IMainPage
                         }
                     }
 
+                    // The dialog has no scrollbar: a long list would push its buttons off the screen. All of
+                    // them stand in the table behind it.
+                    if (lines.Count > BulkLinesShown)
+                    {
+                        var more = lines.Count - BulkLinesShown;
+                        lines.RemoveRange(BulkLinesShown, more);
+                        lines.Add(more == 1 ? T(LocKeys.ReviewBulkMoreOne) : T(LocKeys.ReviewBulkMoreMany, more));
+                    }
+
                     if (adoptions > 0)
                     {
                         lines.Add(T(LocKeys.ReviewAdoption));
@@ -1352,7 +1364,7 @@ public sealed class ReviewPage : IMainPage
         // A row put aside reads like an open one (2.0 review): the same callout for what it is, then its verbs,
         // then the evidence. Nothing is marked: putting it aside was already the answer for now.
         var judged = OrphanAdvisor.For(row, ComparisonFor(row));
-        DrawAdvice(ar, row, judged);
+        DrawAdvice(ar, row, judged, aside: true);
         ar.Gap();
         DrawVerbs(ar, row, recommended: null);
         ar.Divider();
@@ -1594,7 +1606,11 @@ public sealed class ReviewPage : IMainPage
 
         ar.Paragraph(T(LocKeys.ReviewCompareSides, leftName, rightName), ar.Style.TextMuted);
         // The options overload is quiet (no hover, no hand): a click here does nothing (ArsenalUI 1.3).
-        ar.GearCompare(id, left, right, new GearCompareOptions { Match = slot => (int)slot < matches.Length ? matches[(int)slot] : GearMatch.Same });
+        ar.GearCompare(id, left, right, new GearCompareOptions
+        {
+            Match = slot => (int)slot < matches.Length ? matches[(int)slot] : GearMatch.Same,
+            SlotName = slot => T(SlotNames.LocKey(Array.Find(CompareSlots, s => s.Slot == slot).Key ?? string.Empty)),
+        });
 
         // Anything the server sends that this build has no place for. Never normally drawn, and better
         // than a slot that quietly is not in the comparison at all.
@@ -1646,7 +1662,8 @@ public sealed class ReviewPage : IMainPage
     /// <param name="ar">The frame scope.</param>
     /// <param name="row">The row, for the one case where the closing sentence cannot be followed.</param>
     /// <param name="advice">The judgement, made before the buttons were drawn so they can mark it.</param>
-    private void DrawAdvice(ArFrame ar, OrphanRow row, OrphanAdvice advice)
+    /// <param name="aside">Whether the row is put aside already.</param>
+    private void DrawAdvice(ArFrame ar, OrphanRow row, OrphanAdvice advice, bool aside = false)
     {
         // Named through the same route as the comparison below it, because it is the same set. Named()
         // knows only the live list; where that list has withdrawn its claim, the comparison falls back to
@@ -1682,6 +1699,14 @@ public sealed class ReviewPage : IMainPage
         // delete to name: the button is gone and the line above says why. Advice that recommends a verb
         // the card does not offer is the page contradicting itself two lines apart. What replaces it is
         // the thing the reader would ask next, which is how to delete it for real.
+        //
+        // "Put it aside" is no advice for a row that is.
+        if (aside && !row.HasTeamShare && advice.Verdict == OrphanVerdict.HandMade)
+        {
+            ar.Callout(what, CalloutKind.Info);
+            return;
+        }
+
         ar.Callout(what, row.HasTeamShare ? T(LocKeys.ReviewAdviceUnshareFirst) : todo, CalloutKind.Info);
     }
 
@@ -1987,7 +2012,11 @@ public sealed class ReviewPage : IMainPage
     /// <param name="Text">Which set first, then what happens, most consequential last.</param>
     /// <param name="Confirm">The confirm button's text, a verb that says what it does.</param>
     /// <param name="Destructive">Whether the confirm button is the danger button: a delete, and nothing else.</param>
-    private sealed record Pending(ReviewDecision? Decision, string Title, string Text, string Confirm, bool Destructive);
+    private sealed record Pending(ReviewDecision? Decision, string Title, string Text, string Confirm, bool Destructive)
+    {
+        /// <summary>The state the question was asked about; over another one its words and its pairs no longer hold.</summary>
+        public string? Token { get; init; }
+    }
 
     /// <summary>
     /// Sends a decision, or holds it for the confirm dialog when it needs to be looked at first.
@@ -2023,7 +2052,7 @@ public sealed class ReviewPage : IMainPage
     /// <param name="pending">The decision and its words.</param>
     private void Ask(Pending pending)
     {
-        _pending = pending;
+        _pending = pending with { Token = _review.Current?.StateToken };
         _openConfirm = true;
     }
 
@@ -2055,6 +2084,15 @@ public sealed class ReviewPage : IMainPage
             return;
         }
 
+        // The state was read again under the open question (a push that was still running, another character): the
+        // player would confirm something else than what stands there, so the question goes and the page says why.
+        if (!string.Equals(pending.Token, _review.Current?.StateToken, StringComparison.Ordinal))
+        {
+            _pending = null;
+            _staleNotice = true;
+            return;
+        }
+
         switch (ar.ConfirmDialog(ConfirmId, pending.Title, pending.Text, pending.Confirm, pending.Destructive, confirmEnabled: !Blocked))
         {
             case ConfirmResult.Cancelled:
@@ -2068,7 +2106,7 @@ public sealed class ReviewPage : IMainPage
                 }
                 else
                 {
-                    AcceptMapping();
+                    AcceptMapping(pending.Token);
                 }
 
                 break;
@@ -2124,14 +2162,14 @@ public sealed class ReviewPage : IMainPage
         AfterCall(outcome);
     });
 
-    private void AcceptMapping()
+    private void AcceptMapping(string? seenToken)
     {
         // Copied on the drawing thread before the task starts: handing the live set to a background read
         // while clicks can still change it is the same race from the other side.
         var struckOut = new HashSet<string>(_struckOut, StringComparer.Ordinal);
         Run(async () =>
         {
-            var outcome = await _review.AcceptMappingAsync(struckOut, CancellationToken.None).ConfigureAwait(false);
+            var outcome = await _review.AcceptMappingAsync(struckOut, CancellationToken.None, seenToken).ConfigureAwait(false);
             AfterCall(outcome);
         });
     }

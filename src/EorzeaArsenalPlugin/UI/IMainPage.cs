@@ -22,6 +22,12 @@ public interface IMainPage
     /// <summary>True when the page has finished and the window should go back to the overview.</summary>
     bool Finished => false;
 
+    /// <summary>
+    /// True while the page asks something that is asked only once, so leaving it unseen would use the question up:
+    /// Escape does not close the window then, and folding it does not count as leaving.
+    /// </summary>
+    bool AsksOnce => false;
+
     /// <summary>True when something asked for this page while it was not shown.</summary>
     bool Requested => false;
 

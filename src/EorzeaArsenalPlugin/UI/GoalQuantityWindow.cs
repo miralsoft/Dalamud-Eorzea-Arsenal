@@ -99,10 +99,13 @@ public sealed class GoalQuantityWindow : ArsenalWindow
         Show();
     }
 
+    private bool _focus;
+
     private void Show()
     {
         Title = _team is null ? T(LocKeys.GoalMenuAdd) : T(_change ? LocKeys.TeamGoalQtyChange : LocKeys.GoalMenuTeam);
         IsOpen = true;
+        _focus = true;
     }
 
     /// <inheritdoc />
@@ -119,6 +122,13 @@ public sealed class GoalQuantityWindow : ArsenalWindow
         }
 
         ar.Gap();
+        if (_focus)
+        {
+            // The number can be typed at once.
+            _focus = false;
+            ImGui.SetKeyboardFocusHere();
+        }
+
         if (ar.NumberField(T(_team is null ? LocKeys.GoalQtyQuestion : LocKeys.TeamGoalQtyQuestion), ref _quantity, 1, Max))
         {
             _quantity = Math.Clamp(_quantity, 1, Max);
