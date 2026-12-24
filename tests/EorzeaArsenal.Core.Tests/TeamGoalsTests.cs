@@ -283,6 +283,25 @@ public sealed class TeamGoalsTests
     }
 
     [Fact]
+    public void The_plan_finds_the_item_of_an_own_goal_and_of_a_team_goal()
+    {
+        var mine = new MyGoals
+        {
+            Goals = [new Goal { Id = 1, Item = new GoalItem { Id = 10, Name = "Shield" } }],
+            TeamGoals =
+            [
+                new TeamGoal { Id = 2, Item = new GoalItem { Id = 20, Name = "Etiquette" }, Team = new TeamRef { Id = 6, Name = "Static A" } },
+            ],
+        };
+        static string Shown(string? name, long id) => name ?? string.Empty;
+
+        Assert.Equal(10, GoalPlanNames.ItemId(mine, "Shield", Shown));
+        Assert.Equal(20, GoalPlanNames.ItemId(mine, "Etiquette (Static A)", Shown));
+        Assert.Equal(20, GoalPlanNames.ItemId(mine, "Etiquette (FC, Static A)", Shown));
+        Assert.Equal(0, GoalPlanNames.ItemId(mine, "Etiquette (Static B)", Shown));
+    }
+
+    [Fact]
     public async Task Sharing_sends_the_whole_list_and_takes_the_answer()
     {
         var mine = new MyGoals

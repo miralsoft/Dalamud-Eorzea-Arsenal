@@ -1683,8 +1683,8 @@ The page and block height diagnostics are removed (scroll jump confirmed gone).
   before a delete no longer says "Your gearset in game stays as it is" about a set that is no longer in game.
 - ArsenalUI, collected for item 73 (to discuss): `GearCompare` names the slots by its own catalogue ("Main hand",
   "Earrings", "Ring" twice), the plugin says "Weapon", "Ears", "Ring (left)" everywhere else, and the options take no names.
-- Goals pictures (2026-12-24, proposed, waiting for the go): the notice of the last action ("Goal removed: ...") stays over
-  every tab, so it stood over the team goal of the same item; it should go when the tab changes. In "Still missing" a
-  team goal has no icon, because the server names it "name (team)" and only own goals are looked up.
+- Goals pictures (2026-12-24, operator agreed, done): the notice of the last action ("Goal removed: ...") stays over
+  every tab, so it stood over the team goal of the same item; it goes when the tab changes now. In "Still missing" a
+  team goal had no icon, because the server names it "name (team)"; it is looked up as well now.
 - "Remove done goals" is only there from two done goals on (by design); step 4.5 asked for it with one.
 - ArsenalUI, collected for item 74 (to discuss): the popover of "Share" shows a scrollbar although its three teams fit.

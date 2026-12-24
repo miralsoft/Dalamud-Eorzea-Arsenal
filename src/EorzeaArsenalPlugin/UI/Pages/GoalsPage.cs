@@ -184,7 +184,14 @@ public sealed class GoalsPage : IMainPage, IDisposable
 
         ar.Gap();
         _tab = Math.Clamp(_tab, 0, tabs.Count - 1);
-        ar.Tabs("##goalTabs", ref _tab, [.. tabs.Select(t => t.Label)]);
+        if (ar.Tabs("##goalTabs", ref _tab, [.. tabs.Select(t => t.Label)]))
+        {
+            // What the last action did belongs to the tab it was done on: "Goal removed: ..." stood over the team goal
+            // of the same item otherwise.
+            _message = null;
+            _teamGoals.Reset();
+        }
+
         ar.Gap();
         tabs[_tab].Draw(ar);
     }
@@ -416,7 +423,7 @@ public sealed class GoalsPage : IMainPage, IDisposable
                 ar.Ingredient(Icon(row.Id), Name(row.Name, row.Id), Clamp(row.Have), Clamp(row.Need));
                 _goalActions.DrawContextPopup(ar, row.Id, "##planitem");
 
-                DrawNeededFor(ar, row.Goals, mine.Goals);
+                DrawNeededFor(ar, row.Goals, mine);
 
                 ImGui.PopItemWidth();
             }
@@ -428,10 +435,10 @@ public sealed class GoalsPage : IMainPage, IDisposable
 
     /// <summary>
     /// The goals a row of the plan serves, one small line each with its item's icon (2.0 review, round 4): written
-    /// out in one line they were hard to tell apart. The server names them; the icon comes from the open goal of that
-    /// name, and a name with no such goal stands without one.
+    /// out in one line they were hard to tell apart. The server names them; the icon comes from the own or
+    /// team goal of that name, and a name with no such goal stands without one.
     /// </summary>
-    private void DrawNeededFor(ArFrame ar, List<string> names, List<Goal> goals)
+    private void DrawNeededFor(ArFrame ar, List<string> names, MyGoals mine)
     {
         if (names.Count == 0)
         {
@@ -442,7 +449,7 @@ public sealed class GoalsPage : IMainPage, IDisposable
         ar.Caption(T(LocKeys.GoalForGoals));
         foreach (var name in names)
         {
-            var itemId = goals.Find(g => string.Equals(Name(g.Item?.Name, g.Item?.Id ?? 0), name, StringComparison.Ordinal))?.Item?.Id ?? 0;
+            var itemId = GoalPlanNames.ItemId(mine, name, Name);
             if (Icon(itemId) is > 0 and var icon)
             {
                 ar.IconLabel(name, gameIcon: icon);

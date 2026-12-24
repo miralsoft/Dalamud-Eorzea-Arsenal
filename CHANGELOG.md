@@ -264,6 +264,8 @@ Built in `release/v2.0.0`: the whole interface on ArsenalUI, a redesign and noth
 - **Reconciliation**: under a set handed to the website, or built there, the comparison names the set it compares with;
   the question before deleting a set says that it goes on the website too and that nothing changes in the game.
 
+- **Goals**: the notice of the last action goes when you change the tab; under "Still missing" a team goal has its icon too.
+
 ### Fixed
 - **Mitigation plan**: the vertical timeline no longer adds a second scrollbar to a window large enough for it.
 - **Mitigation plan**: an action's description shows its values again ("Dauer: 10 Sekunden" instead of
