@@ -1741,13 +1741,18 @@ The page and block height diagnostics are removed (scroll jump confirmed gone).
 - Pictures 5.16, 6.7 to 6.11 and 7.1a (2026-12-24): fine in the plugin. The picture of the 2.0.0 note is taken again once its date and its
   texts stand.
 - ArsenalUI, item 72 again: in "Report a problem" the label "What happened?" stands closer to the subject field than to its own.
-- Lag in the game (2026-12-24, reported by the operator, proposed, not built): at the login after a game start Dalamud reports everything the
+- Lag in the game (2026-12-24, reported by the operator, done with `UnlockBurst`): at the login after a game start Dalamud reports everything the
   character ever unlocked, 23172 reports within a third of a second, and `OnUnlocked` logs each one and asks for a send. Same in 1.3.0.
   Proposed: only the kinds the collection knows, and one log line for the lot. Apart from that every hitch of the plugin
   over 50 ms that day but a few came within moments of a reload after a build or at the window's first drawing.
 - Sections 7 and 8 (2026-12-24): BiS at the game's tooltip, the server info bar entry, a wrong address and the empty pages are fine.
-  Proposed, not built:
+  Operator agreed, done:
   - FFLogs: the column "Date" shares the room by weight and cuts most dates ("09/29/20..."). `Fit = true`.
   - "Test connection" at a wrong address says "Connection failed: Not Found", the raw HTTP reason and always English.
   - English calls the page "Mit sheet", its empty state and a settings hint "mit plan".
 - The topics in "Report a problem" stand in the server's order, which differs between dev and live.
+- ArsenalUI items 69 to 81 (2026-12-24): agreed with the operator, prompt in `docs/agents/prompts/arsenalui-1-3-0-preview-fixes.md`.
+  With preview 17: `SettingAction(enabled:)` for "Sync collection again" instead of `ImGui.BeginDisabled` (item 80), and the
+  plugin's slot names for `GearCompare` (item 73).
+- Purchase advisor on dev after the server fix (2026-12-24, operator's pictures): right. The owned jacket is worn and gets "Upgrade"
+  with the missing material, no second purchase, and the shoes moved from "in one week" to "now".

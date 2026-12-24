@@ -323,7 +323,7 @@ public sealed partial class TeamsPage
     {
         TableColumn[] columns =
         [
-            new(T(LocKeys.TeamsLogsColDate), 0.8f) { Sortable = false },
+            new(T(LocKeys.TeamsLogsColDate)) { Sortable = false, Fit = true },
             new(T(LocKeys.TeamsFflogsReport), 1.6f) { Sortable = false },
             new(T(LocKeys.TeamsLogsColKills), 0.7f) { Sortable = false },
             new(T(LocKeys.TeamsLogsColWipes), 0.7f) { Sortable = false },

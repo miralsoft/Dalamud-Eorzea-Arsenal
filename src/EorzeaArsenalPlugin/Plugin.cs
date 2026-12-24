@@ -73,6 +73,7 @@ public sealed class Plugin : IDalamudPlugin
     private readonly CollectionSyncService _collectionSync;
     private readonly AchievementSyncService _achievementSync;
     private readonly IUnlockState _unlockState;
+    private readonly UnlockBurst _unlockBurst = new();
     private readonly ReportUploader<DropReport> _dropUploader;
     private readonly GameDropWatcher _dropWatcher;
     private readonly WorldSpotter _worldSpotter;
@@ -1714,12 +1715,23 @@ public sealed class Plugin : IDalamudPlugin
     /// <summary>The game reports something learned: a goal's mount, minion, roll or card may be among it.</summary>
     private void OnUnlocked(Lumina.Excel.RowRef rowRef)
     {
+        // At a login after a game start this comes thousands of times in one frame, for quests and recipes as well:
+        // only the collection's kinds are noted, and the framework's next quiet moment acts on all of them at once.
+        if (GameCollectionSource.KindOf(rowRef) is { } kind)
+        {
+            _unlockBurst.Note(kind, Environment.TickCount64);
+        }
+    }
+
+    /// <summary>Acts once on everything the game reported as unlocked in one go.</summary>
+    private void OnUnlocksSettled(string reported)
+    {
         if (CollectionActive())
         {
             // Like the goals mode's change, a send nobody asked for at that moment: only with an automatic switch.
             // Without one, the minute's look sends it all the same; the log says which way it went.
             var automatic = _config.PushOnLogin || _config.AutoPush || _config.PushOnGearsetChange;
-            _log.Info($"Unlock reported by the game: {rowRef.RowType?.Name} {rowRef.RowId}{(automatic ? ", sending the change" : ", the minute's look sends it")}.");
+            _log.Info($"Unlocks reported by the game: {reported}{(automatic ? "; sending the change" : "; the minute's look sends it")}.");
             if (automatic)
             {
                 _collectionSync.Request(CollectionTrigger.Change);
@@ -2069,6 +2081,11 @@ public sealed class Plugin : IDalamudPlugin
         // (normal/alliance) background reads.
         _weeklySource.PumpHiddenRefresh();
         _weeklySource.PumpContentsFinderRefresh();
+
+        if (_unlockBurst.Take(now) is { } unlocked)
+        {
+            OnUnlocksSettled(unlocked);
+        }
 
         if (now >= _nextDtrUpdateTicks)
         {

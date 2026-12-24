@@ -57,6 +57,33 @@ public sealed class GameCollectionSource : ICollectionSource
         return data.Count > 1 && data[1] == HairstyleMessage ? UnlockKinds.Hairstyle : null;
     }
 
+    /// <summary>
+    /// The kind of the collection something the game reports as unlocked belongs to, or <see langword="null"/> for
+    /// everything else (quests, recipes, duties and more).
+    /// </summary>
+    /// <param name="unlocked">What was unlocked: the thing itself, or the item that teaches it.</param>
+    public static string? KindOf(Lumina.Excel.RowRef unlocked)
+    {
+        if (unlocked.TryGetValue<LuminaItem>(out var item))
+        {
+            return item.ItemAction.ValueNullable is { } action ? KindOf(action) : null;
+        }
+
+        return unlocked switch
+        {
+            _ when unlocked.Is<Lumina.Excel.Sheets.Mount>() => UnlockKinds.Mount,
+            _ when unlocked.Is<Lumina.Excel.Sheets.Companion>() => UnlockKinds.Minion,
+            _ when unlocked.Is<Lumina.Excel.Sheets.Orchestrion>() => UnlockKinds.Orchestrion,
+            _ when unlocked.Is<Lumina.Excel.Sheets.TripleTriadCard>() => UnlockKinds.Card,
+            _ when unlocked.Is<Lumina.Excel.Sheets.Emote>() => UnlockKinds.Emote,
+            _ when unlocked.Is<Lumina.Excel.Sheets.CharaMakeCustomize>() => UnlockKinds.Hairstyle,
+            _ when unlocked.Is<Lumina.Excel.Sheets.BuddyEquip>() => UnlockKinds.Barding,
+            _ when unlocked.Is<Lumina.Excel.Sheets.Ornament>() => UnlockKinds.Accessory,
+            _ when unlocked.Is<Lumina.Excel.Sheets.Glasses>() => UnlockKinds.Facewear,
+            _ => null,
+        };
+    }
+
     private readonly IClientState _clientState;
     private readonly IPlayerState _playerState;
     private readonly IFramework _framework;

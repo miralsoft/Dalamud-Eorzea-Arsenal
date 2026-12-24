@@ -46,6 +46,9 @@ public static class LocKeys
     /// <summary>Connection-test failure message (arg: reason).</summary>
     public const string TestFailed = "config.test.failed";
 
+    /// <summary>Connection-test failure: the address answers, but there is no API of ours there.</summary>
+    public const string TestNotFound = "config.test.notfound";
+
     /// <summary>"Connect" section header.</summary>
     public const string ConnectHeader = "connect.header";
 
@@ -1368,8 +1371,11 @@ public static class LocKeys
     /// <summary>Show all jobs checkbox.</summary>
     public const string TeamsAllJobs = "teams.alljobs";
 
-    /// <summary>No plan placeholder.</summary>
+    /// <summary>The server has nothing for the chosen mit sheet.</summary>
     public const string TeamsNoPlan = "teams.noplan";
+
+    /// <summary>Empty state: the team has no mit sheet at all.</summary>
+    public const string TeamsNoPlanYet = "teams.noplan.yet";
 
     /// <summary>No placements placeholder.</summary>
     public const string TeamsNoPlacements = "teams.noplacements";

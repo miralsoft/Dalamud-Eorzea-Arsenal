@@ -353,3 +353,112 @@ the "?" after it (they are aligned to the frame padding, the badge to the line's
 three line up, because the line already holds controls of a control's height. Expected: as item 11 did for
 `JobBadge` and `StageTrack`, a badge takes a line as high as a control and stands on its centre, so badge, text and
 "?" share one centre line whether or not a control comes before them.
+
+## Added after preview 16 (items 69 to 81)
+
+Found on `1.3.0-preview.16` while every page of the plugin was gone through for the help pictures, agreed with the
+owner on 2026-12-24. Please fix all of them on `release/1.3.0`, look at each in the gallery, pack
+`1.3.0-preview.17` into `C:\Users\User\Documents\ClaudeCode\FF14\Dalamud\local-feed` and add the answers to
+`docs/reports/eorzea-arsenal-1.3.0.md`. Nothing goes to nuget.org yet. The causes named below come from reading the
+code of preview 16; please check them rather than take them as given. Most important: 78, 79, 80, 70 and 72.
+
+## 69 Spinner: above the text beside it
+
+`Spinner` takes a line of its own height, 22 px, and stands at the line's top. A text after it (`SameLine`, then
+`RowText`) takes a control-high line and centres on that, so the spinner sits about 10 px above its text ("Waiting
+for confirmation" while connecting). Expected: the spinner stands on the centre line of a control-high line, as
+`Badge` does since item 68, so spinner and text share one centre. A spinner alone on a page may stay as it is.
+
+## 70 ItemLabel, IconLabel, JobIcons and GameIcon: on the row's centre line
+
+These four claim only their own height at the line's top, while `Badge`, `Caption`, `RowText` and buttons beside them
+take the centre of a control-high line. Seen in the plugin: a badge after an `ItemLabel` about 8 px below the name;
+in the line-up "Tank" and the job icons about 10 px above "3 in the core" and "Jobs:"; in the content's resources
+"Plan" above its button; in the farm by member the job icon about 8 px above the bar and its text; the badge "Best
+time" lower than the caption before it.
+
+Expected: on one line with controls, badges or text, all of them share one centre line, whichever comes first, as
+`JobBadge` and `StageTrack` do since item 11 (`LineBox` in `Clickable.cs` does exactly that). Please check the pairs
+above, each in both orders, and `Caption` followed by `Badge`. Mind lists that stack these labels line by line: if a
+control-high line makes them visibly looser, centre on the line without making a line taller that holds nothing but
+labels.
+
+## 71 FlowBlock keeps the width of a frame in which it was cut
+
+`flowBlockWidths` keeps what a block took last frame and `FlowBlock` uses the larger of that and its own estimate.
+The same window then shows the filter of Gear vs BiS beside the view switch or on a line of its own, depending on what
+was shown before. Expected: at the same window width and content always the same layout. The kept width must be the
+one the block needs now, not the one it had with other content or at another width, and a block must not swing between
+the two layouts from frame to frame.
+
+## 72 A field's label belongs to its own field
+
+`FieldLabel` draws the caption, then a spacer of half a unit. With the item spacing before and after that spacer the
+label stands farther from its own field than from the field above it. In a column of fields it seems to belong to the
+one above: "What happened?" in the problem report stands right under the subject field, the pickers of the purchase
+advisor look the same. Expected: clearly closer to its own field than to the one above, for every labelled field
+(text, multi-line, combo, picker, slider, date) and for a `FlowBlock`'s label. The total height should stay about what
+it is, so pages do not grow.
+
+## 73 GearCompare: slot names from the plugin
+
+`GearCompare` names the slots by `host.Texts.GearSlots` ("Main hand", "Earrings", "Ring" twice). The plugin says
+"Weapon", "Ears", "Ring (left)" and "Ring (right)" everywhere else. Expected: an option such as
+`GearCompareOptions.SlotName` (`Func<GearSlot, string>?`), null for the library's names. The library's own two rings
+could be told apart as well.
+
+## 74 Popover: a scrollbar although everything fits
+
+The popover of "Share" (a caption and three checkboxes, `GoalsPage.cs`) shows a scrollbar although its content fits
+and there is plenty of room below and above. Expected: a popover is as high as its content and scrolls only where the
+content does not fit on the screen.
+
+## 75 Link over two lines: the icon
+
+`WrappedLink` draws the icon at the first line's centre. Beside a row text ("Next stage: [link]"), which stands in the
+middle of the two lines, the icon looks out of place. Expected: the icon at the middle of all lines.
+
+## 76 MitTimeline: an action at 0:00 is cut in half
+
+The scale starts 6 px in (`X` and `Y`), the action's icon is centred on its time and needs half its side. Expected: an
+action at the very start and at the very end is whole, horizontal and vertical, with its hover area.
+
+## 77 MitTimeline, vertical: the duration bar far from its icon
+
+The icon stands at the lane's left edge, the bars of duration and cooldown at `left + laneWidth - 8 px`. With one job
+shown the lane takes the whole width and the bar stands about 700 px away from the icon it belongs to. Expected: the
+bars right beside the icon, whatever the lane's width; several lanes must still not touch each other.
+
+## 78 Paragraph in a rich tooltip shrinks to a few letters
+
+`BeginRichTooltip(maxWidth)` pushes `maxWidth` as ImGui's wrap position, but `Paragraph` wraps at `AvailableWidth()`,
+which inside a tooltip is the tooltip's own size of the last frame. Every frame makes it narrower, down to a column of
+a few letters. In addition a tooltip opened from a table cell is limited by the cell: `RightEdge()` still applies
+`tableContentRight`, while an open card is already left out through `cardFloor`. An open setting row (`settingOpen`)
+probably does the same.
+
+Expected: in a tooltip every text of the library wraps at `maxWidth`, from the first frame on, wherever the tooltip was
+opened; card, table cell and setting row of the page do not limit it and are in force again after `EndRichTooltip`.
+Short content still makes a small tooltip.
+
+## 79 A button cut in a Fit column never shows its label again
+
+In a table cell a button with an icon that is wider than the cell shows only its icon (`ButtonCore`, item 60). The cell
+then notes the cut width through `TableNatural` as what its column needs, so a `Fit` column stays that narrow for good.
+With an empty header this happens in the very first frame: "Edit" and "Delete" in the plugin's absences are always
+icons, however wide the window is. Expected: a cut button (icon only, or its label cut with "...") notes its full
+width, several buttons side by side their full widths with the gaps, so the column grows as soon as there is room and
+the icon-only form appears only where the table really is too narrow.
+
+## 80 SettingAction: enabled, and the look inside BeginDisabled
+
+`SettingAction` has no `enabled`. The plugin put `ImGui.BeginDisabled` around it, which blocks the click but leaves the
+library's button in its full colours: "Sync collection again" looks as if it could be clicked. Expected:
+`SettingAction(label, kind, enabled: true)` with the look `Button(enabled: false)` has. If it is simple, library
+controls drawn inside `ImGui.BeginDisabled` should look disabled as well; if not, please say so in the report.
+
+## 81 Slider: numbers in the plugin's language
+
+`Slider` and the range slider (`Choices.cs`) format with `CultureInfo.CurrentCulture`, so an English plugin on a German
+system shows "1,00". The date field already follows the language of the host. Expected: every number the library
+formats for display follows the host's language, the cast time in `Angling.cs` included.

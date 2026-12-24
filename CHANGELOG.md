@@ -277,6 +277,12 @@ Built in `release/v2.0.0`: the whole interface on ArsenalUI, a redesign and noth
 - **Team goals**: the hint at "Have it already" is readable again; it was squeezed to a column of a few letters.
 - **Team goals**: the state ("Has it already") is no longer cut at the right on a narrower window.
 - **Teams farm**: "The set needs" no longer counts the cost of a base piece the line below calls "Base owned".
+- **Login after a game start**: Dalamud then reports everything the character ever unlocked, over 20000 reports in
+  one frame, and the plugin wrote a log line and asked for a send for each. It keeps only the collection's kinds now
+  and acts once for all of them (`UnlockBurst`).
+- **FFLogs**: the date of a report is no longer cut.
+- **Test connection**: a wrong path says that there is no Eorzea Arsenal server, instead of "Not Found".
+- **Mit sheet**: the English texts call it "mit sheet" everywhere, and a team without one says so in a sentence.
 - **Mitigation plan**: the vertical timeline no longer adds a second scrollbar to a window large enough for it.
 - **Mitigation plan**: an action's description shows its values again ("Dauer: 10 Sekunden" instead of
   "Dauer:  Sekunden").

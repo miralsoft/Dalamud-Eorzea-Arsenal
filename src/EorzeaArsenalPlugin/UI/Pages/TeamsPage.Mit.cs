@@ -38,7 +38,7 @@ public sealed partial class TeamsPage
         var plans = team.MitPlans ?? [];
         if (plans.Count == 0)
         {
-            ar.EmptyState(T(LocKeys.TeamsTabMit), T(LocKeys.TeamsNoPlan), FontAwesomeIcon.ShieldAlt);
+            ar.EmptyState(T(LocKeys.TeamsTabMit), T(LocKeys.TeamsNoPlanYet), FontAwesomeIcon.ShieldAlt);
             return;
         }
 

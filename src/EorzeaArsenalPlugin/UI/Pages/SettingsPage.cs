@@ -591,7 +591,10 @@ public sealed class SettingsPage : IMainPage, IDisposable
                 if (!result.IsSuccess)
                 {
                     _log.Warning($"Test connection failed: {result.Error!.Kind} (HTTP {result.Error.StatusCode}) {result.Error.Endpoint}.");
-                    _testStatus = _localizer.Get(LocKeys.TestFailed, result.Error.Message);
+                    // A wrong path answers "Not Found", which says nothing to a player and is always English.
+                    _testStatus = result.Error.Kind == ApiErrorKind.NotFound
+                        ? T(LocKeys.TestNotFound)
+                        : _localizer.Get(LocKeys.TestFailed, result.Error.Message);
                     return;
                 }
 
