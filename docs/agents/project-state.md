@@ -5,7 +5,7 @@
 
 _Last updated: 2026-12-24._
 
-## Status: 2.0 built in `release/v2.0.0` (local), the whole interface on ArsenalUI; reviewed in game, rework under way. 1.3.0 is the release players have (tag `v1.3.0`, 2026-11-29).
+## Status: 2.0.0, dated 2026-12-24, released from `release/v2.0.0` (tag `v2.0.0` right after the merge); the whole interface on ArsenalUI 1.3.0. The website (1.5.2) with the 2.0 help is live.
 
 2.0 is a redesign only; the concept, the operator's decisions of 2026-12-19 and the state of every page are in
 `docs/agents/ui-2-0-redesign.md`. Done: ArsenalUI 1.1.0 with its host and licences; one main window with a
@@ -25,8 +25,8 @@ in game, every gap handed over (`docs/agents/prompts/arsenalui-1-3-0.md` items 4
 `arsenalui-1-3-0-preview-fixes.md` items 35 to 68), all answered in ArsenalUI's report (round 4 closed by the
 operator 2026-12-20). Since 2026-12-24 the plugin pins `[1.3.0]` from nuget.org (the same source as preview 19,
 checked), and the 2.0.0 note carries that date. All help pictures are done and the website prompt
-(`docs/agents/prompts/website-help-2-0.md`) is complete. Order (operator, 2026-12-24): the website goes live first,
-then the release here.
+(`docs/agents/prompts/website-help-2-0.md`) is carried out: the website went live first (operator,
+2026-12-24), then this release. ArsenalUI 1.3.1 (in progress there) concerns nothing 2.0.0 uses; it comes with a later update.
 **State of 2026-12-24:** every function is tested in game on preview 16, the help texts are written (DE/EN). Items 69 to 81
 came back with preview 17. The developer tools test and the frame cost are done.
 The code sweep is done: the CHANGELOG entry says what differs from 1.3.0 instead of keeping a diary, ADR 0007, README,
