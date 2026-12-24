@@ -114,7 +114,7 @@ public sealed class Localizer : ILocalizer
         [LocKeys.BisUnattributed] = "This gearset could not be matched to a stored set with certainty, so the comparison is missing. Its target is there. The next transfer usually settles it. If it persists, the set shares a job and a name with another, and a different name ends it.",
         [LocKeys.PushNow] = "Push now",
         [LocKeys.OpenSettings] = "Open settings",
-        [LocKeys.OpenWebApp] = "Open web app",
+        [LocKeys.OpenWebApp] = "Open website",
         [LocKeys.PreviewButton] = "Preview what will be sent",
         [LocKeys.PreviewHeader] = "{0} gearsets would be sent:",
         [LocKeys.PreviewItemsOne] = "1 item",
@@ -129,8 +129,8 @@ public sealed class Localizer : ILocalizer
         [LocKeys.VerbosityQuiet] = "Quiet",
         [LocKeys.VerbosityNormal] = "Normal",
         [LocKeys.VerbosityVerbose] = "Verbose",
-        [LocKeys.WebAppUrlLabel] = "Web app URL (optional)",
-        [LocKeys.WebAppUrlHint] = "Where \"Open web app\" leads. Left empty, the plugin takes the address from the base URL.",
+        [LocKeys.WebAppUrlLabel] = "Website address (optional)",
+        [LocKeys.WebAppUrlHint] = "Where \"Open website\" leads. Left empty, the plugin takes the address from the base URL.",
         [LocKeys.SettingsRestore] = "Restore defaults",
         [LocKeys.SettingsRestoreHint] = "Sets every switch back to how the plugin comes. Nothing changes on the website.",
         [LocKeys.SettingsRestored] = "Settings reset.",
@@ -143,7 +143,7 @@ public sealed class Localizer : ILocalizer
         [LocKeys.BisOpen] = "Gear vs BiS",
         [LocKeys.BisLoading] = "Loading BiS targets…",
         [LocKeys.BisReconnect] = "Your connection is missing a permission for the BiS comparison. Reconnect in the settings.",
-        [LocKeys.BisNone] = "None of your gearsets has a BiS yet. Pick one in the web app.",
+        [LocKeys.BisNone] = "None of your gearsets has a BiS yet. Pick one on the website.",
         [LocKeys.BisComplete] = "complete",
         [LocKeys.BisSummary] = "{0} of {1} slots match",
         [LocKeys.BisTooltipHeader] = "Eorzea Arsenal · BiS",
@@ -181,7 +181,7 @@ public sealed class Localizer : ILocalizer
         [LocKeys.BisMeldDiffTip] = "In it now: {0}. Belongs there: {1}.",
         [LocKeys.BisMeldEnoughTip] = "In it now: {0}. Asked for: {1}. The piece reaches at least the same value with it.",
         [LocKeys.BisMeldPlan] = "Materia for the new piece:",
-        [LocKeys.BisNoTarget] = "No BiS target for this gearset. Pin one in the web app.",
+        [LocKeys.BisNoTarget] = "No BiS target for this gearset. Pin one on the website.",
         [LocKeys.BisScopeCurrent] = "Current set",
         [LocKeys.BisScopeAll] = "All sets",
         [LocKeys.BisFilterLabel] = "Filter",
@@ -347,10 +347,10 @@ public sealed class Localizer : ILocalizer
         [LocKeys.SyncInventory] = "Upload owned items",
         [LocKeys.SyncInventoryHint] =
             "Uploads which gear you own (equipped, armoury, bags, saddlebag, glamour dresser, armoire) so the " +
-            "web app can tick off what you already have. When that happens is set by the switches above.",
+            "website can tick off what you already have. When that happens is set by the switches above.",
         [LocKeys.ConsentInventoryHint] =
             "Uploads which gear you own (equipped, armoury, bags, saddlebag, glamour dresser, armoire, retainers) so " +
-            "the web app can tick off what you already have.",
+            "the website can tick off what you already have.",
         [LocKeys.SyncCurrencies] = "Currencies",
         [LocKeys.SyncCurrenciesHint] =
             "Sends how much gil and how many tomestones, scrips, seals and other currencies you hold, only the kinds " +
@@ -367,11 +367,11 @@ public sealed class Localizer : ILocalizer
 
         [LocKeys.SyncWeekly] = "Sync the weekly checklist",
         [LocKeys.SyncWeeklyHint] =
-            "Fills your weekly checklist in the web app automatically from the game (tomestones this " +
+            "Fills your weekly checklist on the website automatically from the game (tomestones this " +
             "week, Custom Deliveries done). Only values it can read with certainty are sent, so your " +
             "manual entries are never overwritten. When that happens is set by the switches above, plus " +
             "whenever you open the Raid Finder, because the state can only be read while it is open.",
-        [LocKeys.WeeklySyncButton] = "Sync weekly",
+        [LocKeys.WeeklySyncButton] = "Sync checklist",
         [LocKeys.WeeklyStarted] = "Syncing weekly checklist…",
         [LocKeys.WeeklySuccess] = "Synced {0} weekly fields.",
         [LocKeys.WeeklySuccessOne] = "Synced one weekly field.",
@@ -1080,7 +1080,7 @@ public sealed class Localizer : ILocalizer
         [LocKeys.BisUnattributed] = "Dieses Set ließ sich keinem gespeicherten Set sicher zuordnen, deshalb fehlt der Vergleich. Das Ziel ist da. Meist klärt das die nächste Übertragung. Bleibt es, teilt sich das Set Job und Namen mit einem anderen, und ein anderer Name beendet es.",
         [LocKeys.PushNow] = "Jetzt übertragen",
         [LocKeys.OpenSettings] = "Einstellungen öffnen",
-        [LocKeys.OpenWebApp] = "Webapp öffnen",
+        [LocKeys.OpenWebApp] = "Webseite öffnen",
         [LocKeys.PreviewButton] = "Vorschau: was wird gesendet",
         [LocKeys.PreviewHeader] = "{0} Gearsets würden gesendet:",
         [LocKeys.PreviewItemsOne] = "1 Teil",
@@ -1095,8 +1095,8 @@ public sealed class Localizer : ILocalizer
         [LocKeys.VerbosityQuiet] = "Wenig",
         [LocKeys.VerbosityNormal] = "Normal",
         [LocKeys.VerbosityVerbose] = "Ausführlich",
-        [LocKeys.WebAppUrlLabel] = "Webapp-URL (optional)",
-        [LocKeys.WebAppUrlHint] = "Wohin „Webapp öffnen“ führt. Bleibt es leer, nimmt das Plugin die Adresse aus der Basis-URL.",
+        [LocKeys.WebAppUrlLabel] = "Adresse der Webseite (optional)",
+        [LocKeys.WebAppUrlHint] = "Wohin „Webseite öffnen“ führt. Bleibt es leer, nimmt das Plugin die Adresse aus der Basis-URL.",
         [LocKeys.SettingsRestore] = "Standard wiederherstellen",
         [LocKeys.SettingsRestoreHint] = "Setzt alle Schalter so, wie das Plugin ausgeliefert wird. Auf der Webseite ändert sich nichts.",
         [LocKeys.SettingsRestored] = "Einstellungen zurückgesetzt.",
@@ -1109,7 +1109,7 @@ public sealed class Localizer : ILocalizer
         [LocKeys.BisOpen] = "Gear vs BiS",
         [LocKeys.BisLoading] = "Lade BiS-Ziele…",
         [LocKeys.BisReconnect] = "Für den BiS-Vergleich fehlt deiner Verbindung ein Recht. Verbinde dich in den Einstellungen neu.",
-        [LocKeys.BisNone] = "Für deine Gearsets ist noch kein BiS hinterlegt. Leg eins in der Webapp fest.",
+        [LocKeys.BisNone] = "Für deine Gearsets ist noch kein BiS hinterlegt. Leg eins auf der Webseite fest.",
         [LocKeys.BisComplete] = "vollständig",
         [LocKeys.BisSummary] = "{0} von {1} Slots passen",
         [LocKeys.BisTooltipHeader] = "Eorzea Arsenal · BiS",
@@ -1147,7 +1147,7 @@ public sealed class Localizer : ILocalizer
         [LocKeys.BisMeldDiffTip] = "Drin: {0}. Gehört hinein: {1}.",
         [LocKeys.BisMeldEnoughTip] = "Drin: {0}. Verlangt: {1}. Das Teil erreicht damit mindestens denselben Wert.",
         [LocKeys.BisMeldPlan] = "Materia für das neue Teil:",
-        [LocKeys.BisNoTarget] = "Kein BiS-Ziel für dieses Gearset. In der Webapp festlegen.",
+        [LocKeys.BisNoTarget] = "Kein BiS-Ziel für dieses Gearset. Auf der Webseite festlegen.",
         [LocKeys.BisScopeCurrent] = "Aktuelles Set",
         [LocKeys.BisScopeAll] = "Alle Sets",
         [LocKeys.BisFilterLabel] = "Filter",
@@ -1313,11 +1313,11 @@ public sealed class Localizer : ILocalizer
         [LocKeys.SyncInventory] = "Besitz (Inventar) übertragen",
         [LocKeys.SyncInventoryHint] =
             "Überträgt, welche Ausrüstung du besitzt (angelegt, Arsenal, Taschen, Satteltasche, Projektionstruhe, " +
-            "Kabinett), damit die Webapp abhaken kann, was du schon hast. Wann das geschieht, bestimmen " +
+            "Kabinett), damit die Webseite abhaken kann, was du schon hast. Wann das geschieht, bestimmen " +
             "die Schalter oben.",
         [LocKeys.ConsentInventoryHint] =
             "Überträgt, welche Ausrüstung du besitzt (angelegt, Arsenal, Taschen, Satteltasche, Projektionstruhe, " +
-            "Kabinett, Gehilfen), damit die Webapp abhaken kann, was du schon hast.",
+            "Kabinett, Gehilfen), damit die Webseite abhaken kann, was du schon hast.",
         [LocKeys.SyncCurrencies] = "Währungen",
         [LocKeys.SyncCurrenciesHint] =
             "Überträgt, wie viel Gil und wie viele Tomesteine, Scrips, Abzeichen und andere Währungen du hast, nur die " +
@@ -1334,7 +1334,7 @@ public sealed class Localizer : ILocalizer
 
         [LocKeys.SyncWeekly] = "Wöchentliche Checkliste übertragen",
         [LocKeys.SyncWeeklyHint] =
-            "Füllt deine wöchentliche Checkliste in der Webapp automatisch aus dem Spiel (Steine diese " +
+            "Füllt deine wöchentliche Checkliste auf der Webseite automatisch aus dem Spiel (Steine diese " +
             "Woche, Sammelaufträge erledigt). Es werden nur sicher auslesbare Werte gesendet, deine " +
             "manuellen Einträge werden nie überschrieben. Wann das geschieht, bestimmen die Schalter " +
             "oben; zusätzlich beim Öffnen der Schlachtzugsuche, weil der Stand nur währenddessen " +

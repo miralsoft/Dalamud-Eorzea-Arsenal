@@ -237,6 +237,10 @@ Built in `release/v2.0.0`: the whole interface on ArsenalUI, a redesign and noth
   Ja" instead of a bare "Ja"; how the others answered is behind the "?". In the calendar's month the days before today
   are dimmed.
 
+- **Found while taking the help pictures**: without the acknowledged third-party notice only Settings, What's new
+  and Report a problem are offered; "Sharing" leaves "To do" once its question was answered; "Sync weekly" is
+  "Sync checklist", and "web app" is "website" everywhere.
+
 ### Fixed
 - **Mitigation plan**: the vertical timeline no longer adds a second scrollbar to a window large enough for it.
 - **Mitigation plan**: an action's description shows its values again ("Dauer: 10 Sekunden" instead of

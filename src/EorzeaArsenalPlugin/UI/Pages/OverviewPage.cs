@@ -182,7 +182,7 @@ public sealed class OverviewPage : IMainPage
             rows.Add((T(LocKeys.TeamsOpen), teams == 1 ? T(LocKeys.StatusOpenItemsOne) : _localizer.Get(LocKeys.StatusOpenItemsMany, teams), FontAwesomeIcon.Users, MainPage.Teams));
         }
 
-        // The sharing question again, while a report the server takes is still off.
+        // The sharing question until it was answered once: what stays off after that is the player's choice.
         if (_actions.SharingOpen())
         {
             rows.Add((T(LocKeys.NavSharing), T(LocKeys.ConsentHeading), FontAwesomeIcon.ShieldAlt, MainPage.Sharing));
@@ -264,7 +264,7 @@ public sealed class OverviewActions
     /// <summary>What waits in the teams.</summary>
     public required Func<int> TeamsWaiting { get; init; }
 
-    /// <summary>Whether a report the server takes is still off, so the sharing question is worth asking again.</summary>
+    /// <summary>Whether the sharing question still waits for its one answer.</summary>
     public required Func<bool> SharingOpen { get; init; }
 
     /// <summary>The player's own gearsets this side cannot tell apart.</summary>

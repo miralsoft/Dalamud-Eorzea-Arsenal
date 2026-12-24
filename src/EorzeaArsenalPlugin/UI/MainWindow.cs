@@ -45,7 +45,7 @@ public enum MainPage
 /// <summary>What the main window asks the plugin to decide which pages it offers.</summary>
 public sealed class MainWindowRules
 {
-    /// <summary>Whether a key is connected; without one only the pages usable without it are offered.</summary>
+    /// <summary>Whether a key is connected and the third-party notice acknowledged; without both only the pages usable without them are offered.</summary>
     public required Func<bool> Connected { get; init; }
 
     /// <summary>Whether the teams are switched on.</summary>

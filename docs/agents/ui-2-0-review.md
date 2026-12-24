@@ -1647,3 +1647,11 @@ The page and block height diagnostics are removed (scroll jump confirmed gone).
   Now "This address is {0}, not the live server. Your connection only counts for this address." (DE alike).
 - Connect panel while waiting (2026-12-24): the spinner sits about ten pixels above "Waiting for confirmation". ArsenalUI
   (`Spinner` takes a line of its own height, the text after it is aligned to the frame padding); for item 69, to discuss.
+
+### Found while taking the help screenshots (operator agreed, 2026-12-24)
+- Without the acknowledged third-party notice the window now offers what an unconnected one does (Settings, What's
+  new, Report a problem, no toolbar). Before, a connected player who took the consent back still saw nearly every page.
+- "Sharing" stands under "To do" only until the question was answered (or left) once. It used to stay as long as a
+  report was off, and the drop reports are off on purpose.
+- EN "Sync weekly" is "Sync checklist"; "web app" / "Webapp" is "website" / "Webseite" everywhere (old release notes
+  keep their words).

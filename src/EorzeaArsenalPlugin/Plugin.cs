@@ -515,7 +515,7 @@ public sealed class Plugin : IDalamudPlugin
             ReviewWaiting = ReviewWaiting,
             TeamsWaiting = () => _waiting.Total,
             OpenTeamsWaiting = OpenTeamsWaiting,
-            SharingOpen = () => (ReportsOffered() && !_config.ShareReports) || (CollectionOffered() && !_config.ReportCollection),
+            SharingOpen = () => !_config.ReportConsentAsked && (ReportsOffered() || CollectionOffered()),
             TwinCount = () => _bisService.AmbiguousLive.Count,
             CurrentCharacter = () => _currentCidHash,
         });
@@ -548,7 +548,8 @@ public sealed class Plugin : IDalamudPlugin
         // takes a hosted window that opens itself as a request for its page.
         _mainWindow = new MainWindow(_ui, _localizer, _config, Save, new MainWindowRules
         {
-            Connected = () => _store.HasKey,
+            // Without the acknowledged notice nothing works, so the window offers what an unconnected one does.
+            Connected = () => _store.HasKey && _config.TosAccepted,
             TeamsOffered = () => _config.SyncTeams,
             RelicsOffered = () => _features.Has(FeatureNames.Relics),
             GoalsOffered = GoalsOffered,
