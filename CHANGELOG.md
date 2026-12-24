@@ -272,6 +272,7 @@ Built in `release/v2.0.0`: the whole interface on ArsenalUI, a redesign and noth
   the names without times read "No times yet: ..."; the events list has the size of every other page (config version 6
   lifts the old default of 1.15, a size the player picked stays). Answering a poll says "Saved." too.
 - **Purchase advisor**: the text has the size of every other page (config version 7 lifts the old default of 1.2).
+- **Launcher icon**: a second click closes the main window; folded to its bar, the click unfolds it.
 
 ### Fixed
 - **Team goals**: the hint at "Have it already" is readable again; it was squeezed to a column of a few letters.

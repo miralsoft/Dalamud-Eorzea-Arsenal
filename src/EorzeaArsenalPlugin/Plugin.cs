@@ -647,7 +647,7 @@ public sealed class Plugin : IDalamudPlugin
 
         // The launcher icon (2.0): the plugin is found without knowing a command (blueprint section 8). Its
         // picture is asked for every frame through the shared texture, never a handle kept from an earlier one.
-        _launcher = _ui.CreateLauncher("Eorzea Arsenal", OpenStatus, _config.Launcher is { } spot
+        _launcher = _ui.CreateLauncher("Eorzea Arsenal", ToggleMainWindow, _config.Launcher is { } spot
             ? new LauncherState { X = spot.X, Y = spot.Y, Hidden = spot.Hidden, Anchored = spot.Anchored, Locked = spot.Locked }
             : null);
         _launcher.PictureSource = textureProvider.GetFromFile(Path.Combine(pluginInterface.AssemblyLocation.DirectoryName ?? string.Empty, "images", "icon.png"));
@@ -755,6 +755,19 @@ public sealed class Plugin : IDalamudPlugin
     private void OpenConfig() => _mainWindow.OpenOn(MainPage.Settings);
 
     private void OpenStatus() => _mainWindow.OpenOn(MainPage.Overview);
+
+    /// <summary>A click on the launcher icon: opens the main window, or closes it while it stands there in full.</summary>
+    private void ToggleMainWindow()
+    {
+        // Folded to its bar the window counts as put away: the click unfolds it.
+        if (_mainWindow is { IsOpen: true, IsCompact: false })
+        {
+            _mainWindow.IsOpen = false;
+            return;
+        }
+
+        OpenStatus();
+    }
 
     private void OpenPage(MainPage page) => _mainWindow.OpenOn(page);
 
