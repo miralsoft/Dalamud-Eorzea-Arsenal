@@ -1664,3 +1664,8 @@ The page and block height diagnostics are removed (scroll jump confirmed gone).
   show `SwitchedOffPage` instead of drawing. "Last result" ignores skipped attempts.
 - Teams, events: one-off events first, then the series, each by their first date (operator, same day).
 - Gear vs BiS: the comparer listed the finished ring first, so left and right swapped between sets; now left, then right.
+- ArsenalUI, collected for item 70 (to discuss): `ItemLabel` is only as high as its icon, a `Badge` after it takes a
+  control-high line and centres on that, so the badge sits about 8 px below the text (crafter and gatherer melds).
+- ArsenalUI, collected for item 71 (to discuss): a `FlowBlock` keeps the width its combo had last frame, also when it
+  was cut at the right edge. The same window then shows the filter beside the view or on a line of its own,
+  depending on what was shown before (`Flow.cs`, `flowBlockWidths`).
