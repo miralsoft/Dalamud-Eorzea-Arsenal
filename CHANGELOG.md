@@ -4,6 +4,80 @@ All notable changes to this project are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.0.0] - 2026-12-24
+
+The whole interface is new, built on the library ArsenalUI (`docs/decisions/0007-interface-on-arsenalui.md`). What the
+plugin reads and sends stays as in 1.3.0.
+
+### Added
+- **One main window** with a navigation rail instead of a window per topic: Overview, Gear (Gear vs BiS, Purchase
+  advisor, Preview), Reconciliation, Goals, Relics, Teams (with the calendar), Sharing, Settings, What's new; the log
+  in the title bar, the problem report on the rail. Every command, the installer's buttons and the server info bar
+  open it on the matching page. It keeps its size, place, page and fold state (`MainWindow` in the config).
+- **A toolbar on every page** with the main switch, "Push now" and the state of the last push.
+- **A launcher icon on the screen**: a click opens the main window and a second one closes it, dragging moves the icon,
+  its menu offers "Push now" and the settings. It can be hidden, locked and put back in its place in the settings.
+- **A quick search** (the magnifier in the title bar) for every page and action, and **a search in the settings** over
+  all of their tabs.
+- **The first start in the main window**: connecting and what may be sent, step by step. While nothing is connected or
+  the third-party notice is not acknowledged, only Settings, What's new and Report a problem are offered.
+- **An error page**: a page that fails to draw says so and offers to try again, to report the problem or to copy the
+  details; the rest of the window stays usable.
+- **Farm by boss**: a second view of the team farm, one table per fight with everybody who needs a piece; it is the view
+  the tab starts with.
+- **The mitigation plan left to right** as well (`TeamsMitVertical` off; top to bottom stays the default), with all phases
+  on one timeline, mechanics coloured by kind, and each plan opened again as it was left.
+- **Legends** that explain the marks of a page, drawn from the same states as its lines.
+
+### Changed
+- **Gear vs BiS**: one switch for the three views instead of two checkboxes (config version 5 carries them over), materia
+  shown only where the worn piece differs, crafter and gatherer melds with a mark per materia.
+- **Purchase advisor**: "material missing" instead of "now" while a material is missing; in "My layout" every slot is a
+  list with search and source filters, and deleting the layout asks first.
+- **Reconciliation**: each question says what it is about first, then the actions, then both sets side by side; a dialog
+  names the action and the set before anything is deleted.
+- **Goals and relics**: goals as cards with a bar, "Still missing" names the goals an item is needed for; finished jobs
+  of a relic group fold into one line.
+- **Teams**: one-off events above the recurring ones, past dates marked as past, poll answers and event answers as the
+  same choice of three, absences and FFLogs reports as tables, the drops of a boss with their icons. Deleting an
+  absence asks first. The number at "Teams" follows an answer within seconds and opens the team where something waits.
+- **The main switch means what it says**: while it is off, or without the acknowledged notice, the open items of the
+  teams are no longer read every minute, and drop and spot reports collected before wait instead of being sent. The job
+  table and the feature list need no account and are still read.
+- **The last result stays**: an automatic push that was skipped no longer replaces the last real result.
+- **Texts that speak to the player**: hints and errors say what is going on and what to do, without key scopes or
+  technical terms. "Sync weekly" is "Sync checklist", "web app" is "website".
+- **The collection is read a slice per frame**, about a millisecond each, instead of some 3100 items in one frame; the
+  item sheet is gone through off the framework thread.
+- **Requests leave the frame they are started in** (`ApiClient.LeaveCallerAsync`): what HTTP does before its first wait was
+  time of the game's frame, most of it at the first use after a start.
+- **The log** has a debug level for developer lines and stays English throughout.
+
+### Fixed
+- **Login after a game start**: Dalamud then reports everything the character ever unlocked, over 20000 reports in one
+  frame, and the plugin wrote a log line and asked for a send for each. It keeps only the collection's kinds now and
+  acts once for all of them (`UnlockBurst`).
+- **Team farm**: "The set needs" no longer counts the cost of a base piece that is already there.
+- **Mitigation plan**: an action's description shows its values again ("Dauer: 10 Sekunden" instead of
+  "Dauer:  Sekunden").
+- **Changing an absence**: switching the team while one was being changed created it in the other team; the form lets go
+  of it now. A second click no longer makes a second entry, an old entry that could not be removed is said, a stored
+  time between two half hours is kept, and the other team tabs follow at once.
+- **Invitation link**: one that arrives after the team was switched no longer appears under the next team.
+- **Purchase advisor and BiS after reordering gearsets**: a set's target is found by its identity, not by its position,
+  so the advisor no longer shows or saves a neighbour's layout. Sets that are gone in the game are not offered.
+- **Failed reads wait** (`ReadPause`): counts, sources and advice that could not be loaded were asked for again at once,
+  also after "too many requests". They wait 30 seconds, five minutes after a refusal, or as long as the server says.
+- **Teams while loading**: the goals and the evening of the last team no longer stand under the new one.
+- **BiS window on hover**: "not owned" follows a piece picked up meanwhile.
+- **A fresh install** is no longer told about "What's new".
+- **Test connection**: a wrong path says that there is no Eorzea Arsenal server, instead of "Not Found".
+- English and wrong forms in the German interface, such as "(11 items)" in the preview.
+
+### Removed
+- The separate windows of 1.x and the "mit display" setting: the mitigation plan always shows icons, with the name on
+  hover.
+
 ## [1.3.0] - 2026-11-29
 
 Requires server 1.5.

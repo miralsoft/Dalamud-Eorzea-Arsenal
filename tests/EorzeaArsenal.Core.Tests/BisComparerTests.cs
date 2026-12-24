@@ -20,6 +20,25 @@ public sealed class BisComparerTests
     private static SlotComparison Slot(GearsetComparison c, string slot) =>
         c.Slots.Single(s => s.Slot == slot);
 
+    /// <summary>
+    /// The sets were reordered in game after the last push: the stored position of one is the live position of the
+    /// other, and only the identity says whose target it is.
+    /// </summary>
+    [Fact]
+    public void A_comparison_finds_its_own_target_by_identity()
+    {
+        BisGearset[] targets =
+        [
+            new() { Job = "WAR", GearIndex = 1, SetUid = "b", Items = [] },
+            new() { Job = "DRK", GearIndex = 0, SetUid = "a", Items = [] },
+            new() { Job = "PLD", GearIndex = 5, Items = [] },
+        ];
+
+        Assert.Same(targets[1], BisComparer.TargetOf(targets, BisComparer.CompareKnownPair(targets[1], [])));
+        Assert.Same(targets[2], BisComparer.TargetOf(targets, BisComparer.CompareKnownPair(targets[2], [])));
+        Assert.Null(BisComparer.TargetOf(targets, BisComparer.CompareKnownPair(new BisGearset { Job = "DRK", GearIndex = 0, SetUid = "gone", Items = [] }, [])));
+    }
+
     [Fact]
     public void Exact_match_is_complete()
     {
@@ -163,6 +182,28 @@ public sealed class BisComparerTests
         var materiaOff = comp.Slots.Count(s => s is { Status: SlotMatch.Match, MateriaMatch: false });
         Assert.Equal(1, matched);
         Assert.Equal(1, materiaOff);
+    }
+
+    [Fact]
+    public void Rings_come_out_left_then_right_whichever_is_done()
+    {
+        // The right ring is finished and claimed first, the left one is not: the rows keep the hand order.
+        var live = Live(new()
+        {
+            ["RingLeft"] = new() { Id = 5 },
+            ["RingRight"] = new() { Id = 6 },
+        });
+        var target = Target(new()
+        {
+            ["RingRight"] = new() { Id = 6 },
+            ["RingLeft"] = new() { Id = 7 },
+        });
+
+        var comp = BisComparer.Compare(live, [target])[0];
+
+        Assert.Equal(["RingLeft", "RingRight"], comp.Slots.Select(s => s.Slot));
+        Assert.Equal(SlotMatch.ItemDiffers, Slot(comp, "RingLeft").Status);
+        Assert.Equal(SlotMatch.Match, Slot(comp, "RingRight").Status);
     }
 
     [Fact]

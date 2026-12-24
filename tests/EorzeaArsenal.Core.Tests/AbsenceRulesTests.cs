@@ -113,5 +113,12 @@ public sealed class AbsenceRulesTests
         Assert.Equal(48, AbsenceRules.HalfHours(asEnd: false).Count);
         Assert.Equal("23:30", AbsenceRules.HalfHours(asEnd: false)[^1]);
         Assert.Equal("24:00", AbsenceRules.HalfHours(asEnd: true)[^1]);
+
+        // A stored time between two entries is offered in its place, so the form does not turn it into 00:00.
+        var with = AbsenceRules.HalfHours(asEnd: false, "19:15");
+        Assert.Equal(49, with.Count);
+        Assert.Equal(["19:00", "19:15", "19:30"], with.Skip(38).Take(3));
+        Assert.Equal(48, AbsenceRules.HalfHours(asEnd: false, "19:30").Count);
+        Assert.Equal(48, AbsenceRules.HalfHours(asEnd: false, "later").Count);
     }
 }

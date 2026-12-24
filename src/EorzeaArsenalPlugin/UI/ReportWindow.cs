@@ -1,8 +1,8 @@
 using System.Numerics;
+using ArsenalUI;
 using Dalamud.Bindings.ImGui;
-using Dalamud.Interface.Utility.Raii;
-using Dalamud.Interface.Windowing;
 using EorzeaArsenal.Abstractions;
+using EorzeaArsenal.Core;
 using EorzeaArsenal.Localization;
 using EorzeaArsenal.Model;
 using EorzeaArsenal.Plugin.Configuration;
@@ -25,12 +25,8 @@ namespace EorzeaArsenal.Plugin.UI;
 /// the window so it can simply be sent again.
 /// </para>
 /// </remarks>
-public sealed class ReportWindow : Window
+public sealed class ReportWindow : ArsenalWindow
 {
-    private static readonly Vector4 Muted = new(0.78f, 0.80f, 0.85f, 1f);
-    private static readonly Vector4 Green = new(0.45f, 0.82f, 0.45f, 1f);
-    private static readonly Vector4 Orange = new(0.96f, 0.62f, 0.22f, 1f);
-
     private readonly ConfigStore _store;
     private readonly Localizer _localizer;
     private readonly IApiClient _api;
@@ -54,25 +50,26 @@ public sealed class ReportWindow : Window
     private bool _infoRequested;
 
     /// <summary>Creates the report window.</summary>
+    /// <param name="ui">The interface library's host.</param>
     /// <param name="store">Token store — the key is what identifies the reporter.</param>
     /// <param name="localizer">UI string resolver.</param>
     /// <param name="api">HTTP client.</param>
     /// <param name="log">Diagnostics sink.</param>
     /// <param name="describeClient">Builds the situation block (character, versions, where).</param>
-    public ReportWindow(ConfigStore store, Localizer localizer, IApiClient api, ILog log, Func<string?, ContactClient> describeClient)
-        : base("Eorzea Arsenal###EorzeaArsenalReport")
+    public ReportWindow(ArsenalUi ui, ConfigStore store, Localizer localizer, IApiClient api, ILog log, Func<string?, ContactClient> describeClient)
+        : base(ui, "Eorzea Arsenal", "report")
     {
+        ShowWindowMenu = false;
         _store = store;
         _localizer = localizer;
         _api = api;
         _log = log;
         _describeClient = describeClient;
 
-        SizeConstraints = new WindowSizeConstraints
-        {
-            MinimumSize = new Vector2(460, 320),
-            MaximumSize = new Vector2(900, 900),
-        };
+        // A window of its own in the theme (2.0): a report is started from any page and from the title bar,
+        // and the form should stay open beside the page it is about. Its height follows the form, so no scrollbar
+        // is needed (2.0 review, ArsenalUI 1.3).
+        FitToContent = new ContentFit { Width = 620f, MinHeight = 360f, MaxScreenShare = 0.85f };
     }
 
     private string T(string key) => _localizer.Get(key);
@@ -89,6 +86,30 @@ public sealed class ReportWindow : Window
     }
 
     private string? _where;
+
+    /// <summary>
+    /// Opens the window for a page that failed to draw (ArsenalUI's error page): a bug report with the subject and the
+    /// technical details filled in (paths cut to file names, see <see cref="ErrorReportText"/>), empty lines above them
+    /// for what the player did. Nothing is sent until they send it.
+    /// </summary>
+    /// <param name="where">The page that failed.</param>
+    /// <param name="error">What it threw.</param>
+    public void OpenForError(string where, Exception error)
+    {
+        ArgumentNullException.ThrowIfNull(error);
+        Open(where);
+        _kind = ContactKinds.Bug;
+        if (_subject.Length == 0)
+        {
+            _subject = T(LocKeys.ReportPageFailedSubject);
+        }
+
+        if (_message.Length == 0)
+        {
+            // The full technical details (paths cut to file names), and room under them for what the player did.
+            _message = $"\n\n{ErrorReportText.For(error)}";
+        }
+    }
 
     /// <summary>
     /// Asks once what the inbox currently accepts. A topic that has been switched off would otherwise
@@ -134,114 +155,90 @@ public sealed class ReportWindow : Window
     }
 
     /// <inheritdoc />
-    public override void Draw()
+    protected override void DrawContent(ArFrame ar)
     {
-        WindowName = $"{T(LocKeys.ReportWindowTitle)}###EorzeaArsenalReport";
-
-        using (ImRaii.PushColor(ImGuiCol.Text, Muted))
-        {
-            ImGui.TextWrapped(T(LocKeys.ReportIntro));
-        }
-
-        ImGui.Spacing();
-
+        Title = T(LocKeys.ReportWindowTitle);
         if (!_store.HasKey)
         {
-            ImGui.TextColored(Orange, T(LocKeys.ReportNotConnected));
+            ar.Paragraph(T(LocKeys.ReportIntro));
+            ar.Callout(T(LocKeys.ReportWindowTitle), T(LocKeys.ReportNotConnected), CalloutKind.Warning);
             return;
         }
 
-        DrawTopics();
+        DrawTopics(ar);
+        ar.Gap();
+        ar.TextField(T(LocKeys.ReportSubject), ref _subject, ContactKinds.MaxSubject);
+        ar.TextArea(MessageLabel(_kind), ref _message, ContactKinds.MaxMessage, lines: 8);
+        ar.Caption(T(LocKeys.ReportNoLogs));
 
-        ImGui.Spacing();
-        ImGui.TextUnformatted(T(LocKeys.ReportSubject));
-        ImGui.SetNextItemWidth(-1);
-        ImGui.InputText("##reportSubject", ref _subject, ContactKinds.MaxSubject);
-
-        ImGui.Spacing();
-        ImGui.TextUnformatted(T(LocKeys.ReportMessage));
-        ImGui.InputTextMultiline(
-            "##reportMessage",
-            ref _message,
-            ContactKinds.MaxMessage,
-            new Vector2(-1, ImGui.GetTextLineHeight() * 8f));
-
-        using (ImRaii.PushColor(ImGuiCol.Text, Muted))
+        // The server's own limits, checked here so an obvious miss costs no round trip. What is still missing is
+        // said before the first keystroke, not after: a greyed button alone does not say why.
+        var missing = ContactKinds.MinMessage - _message.Trim().Length;
+        if (missing > 0)
         {
-            ImGui.TextWrapped(T(LocKeys.ReportNoLogs));
+            ar.Caption(missing == 1 ? T(LocKeys.ReportCharsLeftOne) : _localizer.Get(LocKeys.ReportCharsLeftMany, missing));
+        }
+        else if (_subject.Trim().Length == 0)
+        {
+            ar.Caption(T(LocKeys.ReportNeedSubject));
         }
 
-        ImGui.Spacing();
-
-        // The server's own limits, checked here so an obvious miss costs no round trip.
-        var ready = _subject.Trim().Length > 0 && _message.Trim().Length >= ContactKinds.MinMessage;
-        using (ImRaii.Disabled(_sending || !ready))
+        ar.Gap();
+        var ready = _subject.Trim().Length > 0 && missing <= 0;
+        if (ar.Button(T(LocKeys.ReportSend), ButtonKind.Fill, enabled: !_sending && ready))
         {
-            if (ImGui.Button(T(LocKeys.ReportSend)))
-            {
-                Send();
-            }
-        }
-
-        if (!ready && _message.Trim().Length > 0)
-        {
-            ImGui.SameLine();
-            ImGui.TextColored(Muted, _localizer.Get(LocKeys.ReportTooShort, ContactKinds.MinMessage));
+            Send();
         }
 
         if (_sending)
         {
             ImGui.SameLine();
-            ImGui.TextDisabled(T(LocKeys.ReportSending));
+            ar.Spinner(16f);
+            ImGui.SameLine();
+            ar.Caption(T(LocKeys.ReportSending));
         }
 
         if (_status is not null)
         {
-            ImGui.Spacing();
-            using var colour = ImRaii.PushColor(ImGuiCol.Text, _failed ? Orange : Green);
-            ImGui.TextWrapped(_status);
+            ar.Callout(T(LocKeys.ReportWindowTitle), _status, _failed ? CalloutKind.Error : CalloutKind.Success);
         }
 
-        // Say what travels with the text — the player should never have to guess what they just sent.
-        ImGui.Spacing();
-        // Wrapped: with the game's and Dalamud's version the line ran out of the window.
-        using (ImRaii.PushColor(ImGuiCol.Text, ImGui.GetStyle().Colors[(int)ImGuiCol.TextDisabled]))
-        {
-            ImGui.TextWrapped(_localizer.Get(LocKeys.ReportContext, Describe()));
-        }
-
-        DrawDirectContact();
+        // Say what travels with the text: the player should never have to guess what they just sent. The short line
+        // says what kind of thing; the "?" lists every value exactly as it goes out.
+        ar.Gap();
+        ar.Caption(T(LocKeys.ReportContextShort));
+        ImGui.SameLine();
+        ar.HelpMarker(Describe());
+        DrawDirectContact(ar);
     }
+
+    /// <summary>The text field's label follows the topic: "what happened" only fits a bug.</summary>
+    private string MessageLabel(string kind) => kind switch
+    {
+        ContactKinds.Feature => T(LocKeys.ReportMessageFeature),
+        ContactKinds.Feedback => T(LocKeys.ReportMessageFeedback),
+        ContactKinds.Other => T(LocKeys.ReportMessageOther),
+        _ => T(LocKeys.ReportMessage),
+    };
 
     /// <summary>
     /// The topic buttons, built from what the server says is open — never from a hard-coded list, so a
     /// switched-off topic is not offered at all rather than failing after the player wrote their text.
     /// </summary>
-    private void DrawTopics()
+    private void DrawTopics(ArFrame ar)
     {
-        using (ImRaii.PushColor(ImGuiCol.Text, Muted))
+        ar.Caption(T(LocKeys.ReportTopic));
+        ImGui.SameLine();
+        ar.HelpMarker(T(LocKeys.ReportIntro));
+        var kinds = _kinds;
+        var index = Math.Max(0, kinds.ToList().IndexOf(_kind));
+        if (ar.RadioGroup("##reportKind", ref index, [.. kinds.Select(KindLabel)], horizontal: true))
         {
-            ImGui.TextWrapped(T(LocKeys.ReportTopic));
+            _kind = kinds[index];
+            _status = null;
         }
 
-        for (var i = 0; i < _kinds.Count; i++)
-        {
-            if (i > 0)
-            {
-                ImGui.SameLine();
-            }
-
-            if (ImGui.RadioButton(KindLabel(_kinds[i]), _kind == _kinds[i]))
-            {
-                _kind = _kinds[i];
-                _status = null;
-            }
-        }
-
-        using (ImRaii.PushColor(ImGuiCol.Text, Muted))
-        {
-            ImGui.TextWrapped(KindHint(_kind));
-        }
+        ar.Caption(KindHint(_kind));
     }
 
     private string KindLabel(string kind) => kind switch
@@ -262,7 +259,7 @@ public sealed class ReportWindow : Window
     };
 
     /// <summary>The way round the form, for someone who would rather just talk to a person.</summary>
-    private void DrawDirectContact()
+    private void DrawDirectContact(ArFrame ar)
     {
         if (_info?.DiscordInvite is not { Length: > 0 } invite
             || !Uri.TryCreate(invite, UriKind.Absolute, out var uri)
@@ -274,30 +271,31 @@ public sealed class ReportWindow : Window
         var who = new[] { _info.Character, _info.World }.Where(p => !string.IsNullOrWhiteSpace(p));
         var directly = string.Join(" · ", who);
 
-        ImGui.Spacing();
-        ImGui.TextDisabled(_localizer.Get(LocKeys.ReportDirect, directly));
-        ImGui.SameLine();
-        if (ImGui.SmallButton(T(LocKeys.ReportDiscord)))
+        // The link on its own line under the sentence it belongs to; beside it, it hung far to the right (2.0 review).
+        ar.Caption(_localizer.Get(LocKeys.ReportDirect, directly));
+        if (ar.Link(T(LocKeys.ReportDiscord), LinkKind.External))
         {
             Dalamud.Utility.Util.OpenLink(invite);
         }
     }
 
-    /// <summary>The context line, exactly as it will be sent.</summary>
+    /// <summary>The sent-along values, one per line with its name, exactly as they will be sent.</summary>
     private string Describe()
     {
         var client = _describeClient(_where);
-        // Everything that travels is listed, in the order it is worth reading. The point of this line
-        // is that nothing is sent the player was not shown — so a new field in the block belongs here
-        // the same day it is added.
-        var parts = new[]
+        // Everything that travels is listed, in the order it is worth reading. The point of this list is
+        // that nothing is sent the player was not shown, so a new field in the block belongs here the
+        // same day it is added.
+        var parts = new (string Key, string? Value)[]
             {
-                client.Character, client.World, client.PluginVersion,
-                client.GameVersion, client.DalamudVersion, client.Where,
+                (LocKeys.ReportCtxCharacter, client.Character), (LocKeys.ReportCtxWorld, client.World),
+                (LocKeys.ReportCtxPlugin, client.PluginVersion), (LocKeys.ReportCtxGame, client.GameVersion),
+                (LocKeys.ReportCtxDalamud, client.DalamudVersion), (LocKeys.ReportCtxWhere, client.Where),
             }
-            .Where(p => !string.IsNullOrWhiteSpace(p));
+            .Where(p => !string.IsNullOrWhiteSpace(p.Value))
+            .Select(p => $"{T(p.Key)}: {p.Value}");
 
-        return string.Join(" · ", parts);
+        return string.Join("\n", parts);
     }
 
     private void Send()

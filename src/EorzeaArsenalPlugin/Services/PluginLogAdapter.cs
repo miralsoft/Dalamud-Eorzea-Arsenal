@@ -38,4 +38,13 @@ public sealed class PluginLogAdapter : ILog
 
     /// <inheritdoc />
     public void Error(string message) => _log.Error(message);
+
+    /// <inheritdoc />
+    public void Debug(string message)
+    {
+        if (_verbosity() >= LogVerbosity.Verbose)
+        {
+            _log.Debug(message);
+        }
+    }
 }

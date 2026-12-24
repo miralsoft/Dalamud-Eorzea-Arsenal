@@ -343,6 +343,15 @@ public sealed class BisService
     /// <summary>The crafter tables of the last answer, or <see langword="null"/> when it had none.</summary>
     public CraftTables? CraftTables => _craftTables;
 
+    /// <summary>Returns the BiS target a comparison was made from.</summary>
+    /// <param name="comparison">A comparison of <see cref="Comparisons"/>.</param>
+    /// <returns>The target gearset, or <see langword="null"/>.</returns>
+    /// <remarks>
+    /// Not <see cref="TargetGearset"/> with the comparison's index: that index is the stored one, and after a reorder
+    /// in game it is the live index of another set.
+    /// </remarks>
+    public BisGearset? TargetOf(GearsetComparison comparison) => BisComparer.TargetOf(_targets, comparison);
+
     /// <summary>Returns the full BiS target gearset for a live gearset index, if cached.</summary>
     /// <param name="gearIndex">The <b>live</b> gearset index.</param>
     /// <returns>The target gearset, or <see langword="null"/>.</returns>

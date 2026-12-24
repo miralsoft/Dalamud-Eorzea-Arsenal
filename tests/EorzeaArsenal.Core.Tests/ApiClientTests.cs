@@ -400,6 +400,50 @@ public sealed class ApiClientTests
         Assert.Equal(ApiErrorKind.Network, result.Error!.Kind);
     }
 
+    /// <summary>
+    /// A read is started from the game's frame: the call comes back before HTTP does anything, whichever of the
+    /// three ways of sending it takes (an answer, no answer, a file).
+    /// </summary>
+    [Fact]
+    public async Task Nothing_of_http_runs_on_the_caller()
+    {
+        using var handler = new BlockingHandler();
+        var api = new ApiClient(new HttpClient(handler), new StubHttpMessageHandler.Settings());
+
+        Task[] calls =
+        [
+            api.GetVersionAsync(null, CancellationToken.None),
+            api.DeleteMyAbsenceAsync("k", 1, CancellationToken.None),
+            api.GetResourceFileAsync("k", 1, 2, CancellationToken.None),
+        ];
+
+        // The handler holds the thread it runs on, so on the caller's thread this line would never be reached.
+        Assert.All(calls, c => Assert.False(c.IsCompleted));
+        handler.Release.Set();
+        await Task.WhenAll(calls);
+        Assert.Equal(3, handler.Threads.Count);
+    }
+
+    private sealed class BlockingHandler : HttpMessageHandler
+    {
+        public ManualResetEventSlim Release { get; } = new();
+
+        public System.Collections.Concurrent.ConcurrentBag<int> Threads { get; } = [];
+
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            Threads.Add(Environment.CurrentManagedThreadId);
+            Assert.True(Release.Wait(TimeSpan.FromSeconds(10), CancellationToken.None), "HTTP ran on the caller's thread.");
+            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent("{}") });
+        }
+
+        protected override void Dispose(bool disposing)
+        {
+            Release.Dispose();
+            base.Dispose(disposing);
+        }
+    }
+
     private sealed class ThrowingHandler : HttpMessageHandler
     {
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) =>

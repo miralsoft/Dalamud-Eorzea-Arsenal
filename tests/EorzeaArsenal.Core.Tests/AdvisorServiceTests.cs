@@ -148,6 +148,12 @@ public sealed class AdvisorServiceTests
         Assert.False(service.TryGet(1234, "whm", Target, out _));
         Assert.Equal(ApiErrorKind.Forbidden, service.LastErrorKind);
 
+        // Not on the next frame, only once somebody asks for it again (R23).
+        await service.EnsureAsync(1234, "whm", Target, CancellationToken.None);
+        Assert.Single(api.AdvisorPlanReads);
+        Assert.True(service.PlanWaits(1234, "whm", Target));
+
+        service.InvalidateOptions();
         await service.EnsureAsync(1234, "whm", Target, CancellationToken.None);
         Assert.Equal(2, api.AdvisorPlanReads.Count);
     }
@@ -327,6 +333,8 @@ public sealed class AdvisorServiceTests
     [InlineData("AugTome", "source.augmented_tome")]
     [InlineData("augmented_tome", "source.augmented_tome")]
     [InlineData("SavageRaid", "source.raid")]
+    [InlineData("savage", "source.raid")]
+    [InlineData("tomeplus", "source.augmented_tome")]
     [InlineData("ExtremeTrial", "source.extreme")]
     public void BothSourceVocabulariesResolve(string source, string expectedKey) =>
         Assert.Equal(expectedKey, SourceNames.LocKey(source));

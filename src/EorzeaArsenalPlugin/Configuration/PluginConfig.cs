@@ -15,7 +15,7 @@ namespace EorzeaArsenal.Plugin.Configuration;
 public sealed class PluginConfig : IPluginConfiguration
 {
     /// <summary>The current configuration schema version.</summary>
-    public const int CurrentVersion = 4;
+    public const int CurrentVersion = 7;
 
     /// <summary>
     /// The default production API base URL; always user-editable (P9). For local development,
@@ -63,6 +63,16 @@ public sealed class PluginConfig : IPluginConfiguration
     /// in a settings window is a plugin that greeted its owner in the wrong one.
     /// </summary>
     public string Language { get; set; } = Localizer.FollowHost;
+
+    /// <summary>
+    /// The main window's size, fold state, page and options (2.0). Not reset by "Restore defaults": it is
+    /// where the player put the window, not a setting. Click-through is deliberately not kept, so the window
+    /// never comes back unclickable.
+    /// </summary>
+    public MainWindowLayout MainWindow { get; set; } = new();
+
+    /// <summary>Where the launcher icon sits and whether it is shown (2.0); null until it was first moved.</summary>
+    public LauncherLayout? Launcher { get; set; }
 
     /// <summary>Whether to push automatically (throttled) when gear changes. On by default since 1.3.0.</summary>
     public bool AutoPush { get; set; } = true;
@@ -189,6 +199,15 @@ public sealed class PluginConfig : IPluginConfiguration
     /// <summary>Remembered mit-sheet job per plan, keyed by <c>planId</c> (as a string).</summary>
     public Dictionary<string, string> TeamsPlanJob { get; set; } = new();
 
+    /// <summary>Remembered mit plan per team, keyed by <c>teamId</c> (as a string): the plan last chosen there.</summary>
+    public Dictionary<string, long> TeamsMitPlan { get; set; } = new();
+
+    /// <summary>
+    /// Remembered mit view per plan of a team, keyed by <c>teamId:planId</c>: all jobs or one, the phases ticked and
+    /// the kinds of mechanic shown, so a plan opens as it was left (2.0 review).
+    /// </summary>
+    public Dictionary<string, MitViewState> TeamsMitView { get; set; } = new();
+
     /// <summary>Mit-sheet cooldown display: 0 = icon + name, 1 = icon only (name on hover), 2 = name only.</summary>
     public int TeamsMitDisplay { get; set; }
 
@@ -210,11 +229,17 @@ public sealed class PluginConfig : IPluginConfiguration
     /// <summary>Mit-sheet default: tick every phase (<see langword="true"/>) or just the first one.</summary>
     public bool TeamsDefaultAllPhases { get; set; } = true;
 
+    /// <summary>
+    /// Mit sheet: time running down with the jobs as columns (<see langword="true"/>, the default, as on the
+    /// website), or running right with a row per job. A new property with a default, so no schema version step.
+    /// </summary>
+    public bool TeamsMitVertical { get; set; } = true;
+
     /// <summary>Termine list: text scale (1.0 - 1.6).</summary>
-    public float TeamsEventTextScale { get; set; } = 1.15f;
+    public float TeamsEventTextScale { get; set; } = 1f;
 
     /// <summary>Purchase advisor: text scale (1.0 - 1.6). Long item names need the room.</summary>
-    public float AdvisorTextScale { get; set; } = 1.2f;
+    public float AdvisorTextScale { get; set; } = 1f;
 
     /// <summary>The release-notes version the user has acknowledged; empty on a fresh install.</summary>
     public string LastSeenReleaseNotes { get; set; } = string.Empty;
@@ -235,11 +260,31 @@ public sealed class PluginConfig : IPluginConfiguration
     /// <summary>BiS window slot filter: 0 = all, 1 = incomplete only, 2 = materia issues only.</summary>
     public int BisFilter { get; set; }
 
-    /// <summary>BiS window: show the aggregated "shopping list" (still-needed items + materia) instead of per-set slots.</summary>
+    /// <summary>
+    /// How the Gear vs BiS page shows the sets: slot list, shopping list or grid. One value since config
+    /// version 5; before it the choice was spread over <see cref="BisShoppingList"/> and <see cref="BisGridView"/>.
+    /// </summary>
+    public BisViewMode BisView { get; set; } = BisViewMode.List;
+
+    /// <summary>
+    /// Legacy (config version 4 and older): the shopping-list checkbox. Only read by <see cref="Migrate"/> to
+    /// carry the choice into <see cref="BisView"/>, then cleared and no longer written.
+    /// </summary>
     public bool BisShoppingList { get; set; }
 
-    /// <summary>BiS window: render the character-screen-style icon grid instead of the per-slot list.</summary>
+    /// <summary>
+    /// Legacy (config version 4 and older): the grid checkbox. Only read by <see cref="Migrate"/> to carry the
+    /// choice into <see cref="BisView"/>, then cleared and no longer written.
+    /// </summary>
     public bool BisGridView { get; set; }
+
+    /// <summary>Keeps the legacy <see cref="BisShoppingList"/> out of the saved file (Newtonsoft's ShouldSerialize convention).</summary>
+    /// <returns>Always <see langword="false"/>.</returns>
+    public static bool ShouldSerializeBisShoppingList() => false;
+
+    /// <summary>Keeps the legacy <see cref="BisGridView"/> out of the saved file (Newtonsoft's ShouldSerialize convention).</summary>
+    /// <returns>Always <see langword="false"/>.</returns>
+    public static bool ShouldSerializeBisGridView() => false;
 
     /// <summary>BiS window: show "how to get it" sourcing (savage/tome routes) on a piece's hover.</summary>
     public bool BisShowSourcing { get; set; } = true;
@@ -331,6 +376,8 @@ public sealed class PluginConfig : IPluginConfiguration
         SyncTeams = fresh.SyncTeams;
         TeamsShowAllJobs = fresh.TeamsShowAllJobs;
         TeamsPlanJob = fresh.TeamsPlanJob;
+        TeamsMitPlan = fresh.TeamsMitPlan;
+        TeamsMitView = fresh.TeamsMitView;
         TeamsMitDisplay = fresh.TeamsMitDisplay;
         TeamsResourceDisplay = fresh.TeamsResourceDisplay;
         TeamsShowNotes = fresh.TeamsShowNotes;
@@ -338,13 +385,13 @@ public sealed class PluginConfig : IPluginConfiguration
         TeamsDefaultShowOther = fresh.TeamsDefaultShowOther;
         TeamsShowPastEvents = fresh.TeamsShowPastEvents;
         TeamsDefaultAllPhases = fresh.TeamsDefaultAllPhases;
+        TeamsMitVertical = fresh.TeamsMitVertical;
         TeamsEventTextScale = fresh.TeamsEventTextScale;
         AdvisorTextScale = fresh.AdvisorTextScale;
         ShowWhatsNewOnUpdate = fresh.ShowWhatsNewOnUpdate;
         BisShowAllSets = fresh.BisShowAllSets;
         BisFilter = fresh.BisFilter;
-        BisShoppingList = fresh.BisShoppingList;
-        BisGridView = fresh.BisGridView;
+        BisView = fresh.BisView;
         BisShowSourcing = fresh.BisShowSourcing;
         Verbosity = fresh.Verbosity;
         WebAppUrl = fresh.WebAppUrl;
@@ -397,6 +444,43 @@ public sealed class PluginConfig : IPluginConfiguration
         if (Version < 4)
         {
             Version = 4;
+            changed = true;
+        }
+
+        // v4 → v5: the Gear vs BiS page got one view choice instead of two checkboxes. The checkboxes already
+        // excluded each other (ticking one cleared the other), so at most one is set; the shopping list is
+        // checked first only because the old page drew it in preference when both were.
+        if (Version < 5)
+        {
+            BisView = BisShoppingList ? BisViewMode.Shopping : BisGridView ? BisViewMode.Grid : BisViewMode.List;
+            BisShoppingList = false;
+            BisGridView = false;
+            Version = 5;
+            changed = true;
+        }
+
+        // v5 → v6: the events list is as large as every other page (2.0: one text size). Only the old default is
+        // lifted; a size the player picked stays.
+        if (Version < 6)
+        {
+            if (Math.Abs(TeamsEventTextScale - 1.15f) < 0.001f)
+            {
+                TeamsEventTextScale = 1f;
+            }
+
+            Version = 6;
+            changed = true;
+        }
+
+        // v6 → v7: the same for the purchase advisor and its old default.
+        if (Version < 7)
+        {
+            if (Math.Abs(AdvisorTextScale - 1.2f) < 0.001f)
+            {
+                AdvisorTextScale = 1f;
+            }
+
+            Version = 7;
             changed = true;
         }
 

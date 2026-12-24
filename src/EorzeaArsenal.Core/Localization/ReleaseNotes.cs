@@ -53,6 +53,44 @@ public static class ReleaseNotes
     /// <summary>Every release worth telling the user about, newest first.</summary>
     public static IReadOnlyList<ReleaseNote> All { get; } =
     [
+        new ReleaseNote("2.0.0", "2026-12-24",
+        [
+            new ReleaseNoteItem(
+                ReleaseNoteKind.Added,
+                "one-window-new-design",
+                "Komplett neues Design: Das ganze Plugin sieht neu aus, und alles liegt jetzt übersichtlich in einem Hauptfenster.",
+                "Completely new design: the whole plugin has a new look, and everything is now neatly in one main window."),
+            new ReleaseNoteItem(
+                ReleaseNoteKind.Added,
+                "launcher-icon",
+                "Starter-Symbol: Ein kleines Symbol auf dem Bildschirm öffnet und schließt das Plugin, ziehen verschiebt es.",
+                "Launcher icon: a small icon on the screen opens and closes the plugin, drag it to move it."),
+            new ReleaseNoteItem(
+                ReleaseNoteKind.Added,
+                "command-palette",
+                "Schnellsuche: Die Lupe oben im Hauptfenster findet jede Seite und jede Aktion, und auch die Einstellungen kannst du durchsuchen.",
+                "Quick search: the magnifier at the top of the main window finds every page and every action, and you can search the settings too."),
+            new ReleaseNoteItem(
+                ReleaseNoteKind.Added,
+                "farm-by-boss",
+                "Farm nach Boss: Im Team siehst du jetzt für jeden Boss, wer dort noch ein Teil braucht.",
+                "Farm by boss: in the team you now see for every boss who still needs a piece there."),
+            new ReleaseNoteItem(
+                ReleaseNoteKind.Added,
+                "mit-sheet-left-to-right",
+                "Mit-Plan von links nach rechts: In den Einstellungen unter Teams kannst du die Zeit jetzt auch nach rechts laufen lassen.",
+                "Mit sheet from left to right: in the settings under Teams you can now also let the time run to the right."),
+            new ReleaseNoteItem(
+                ReleaseNoteKind.Fixed,
+                "absence-stays-in-its-team",
+                "Abwesenheit ändern: Sie bleibt im richtigen Team, auch wenn du zwischendurch das Team wechselst.",
+                "Changing an absence: it stays in the right team, even if you switch the team in between."),
+            new ReleaseNoteItem(
+                ReleaseNoteKind.Fixed,
+                "advisor-after-reordering",
+                "Kaufberater nach dem Umsortieren: Er zeigt das richtige Set, auch wenn du deine Gearsets im Spiel verschoben hast.",
+                "Purchase advisor after reordering: it shows the right set, even if you moved your gearsets in the game."),
+        ]),
         new ReleaseNote("1.3.0", "2026-11-29",
         [
             new ReleaseNoteItem(

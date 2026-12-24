@@ -215,12 +215,12 @@ public sealed class GoalsServiceTests
 
         var goal = GoalHints.For(mine, 44505, de);
         Assert.Equal(
-            [("Als Ziel gesetzt", GoalHintTone.Plain), ("37 / 99 Ritterinnen-Totem, fehlen 62", GoalHintTone.Missing)],
+            [("Als Ziel gesetzt", GoalHintTone.Plain), ("37 von 99 Ritterinnen-Totem, 62 fehlen", GoalHintTone.Missing)],
             goal.Select(l => (l.Text, l.Tone)));
 
         var totem = GoalHints.For(mine, 46720, de);
         Assert.Equal(
-            [("Gebraucht für: Pfeife", GoalHintTone.Plain), ("37 / 99, fehlen 62", GoalHintTone.Missing)],
+            [("Gebraucht für: Pfeife", GoalHintTone.Plain), ("37 von 99, 62 fehlen", GoalHintTone.Missing)],
             totem.Select(l => (l.Text, l.Tone)));
 
         Assert.Equal(("Ziel erledigt · Gelernt", GoalHintTone.Good), GoalHints.For(mine, 52034, de).Select(l => (l.Text, l.Tone)).Single());

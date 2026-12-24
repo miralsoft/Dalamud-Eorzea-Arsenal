@@ -27,13 +27,16 @@ public sealed class ObtainService
 
     // Ids with a request in flight, so concurrent prefetches don't duplicate a call.
     private readonly ConcurrentDictionary<long, byte> _inFlight = new();
+    private readonly ReadPause _pause;
 
     /// <summary>Creates the obtain service.</summary>
     /// <param name="api">HTTP client.</param>
     /// <param name="tokens">Holds the API key.</param>
     /// <param name="log">Diagnostics sink.</param>
-    public ObtainService(IApiClient api, ITokenStore tokens, ILog log)
+    /// <param name="clock">The clock for the pause after a failed read; null for the real one.</param>
+    public ObtainService(IApiClient api, ITokenStore tokens, ILog log, IClock? clock = null)
     {
+        _pause = new ReadPause(clock);
         _api = api;
         _tokens = tokens;
         _log = log;
@@ -68,7 +71,7 @@ public sealed class ObtainService
         var todo = new List<long>();
         foreach (var id in itemIds)
         {
-            if (id > 0 && !_cache.ContainsKey(id) && _inFlight.TryAdd(id, 0))
+            if (id > 0 && !_cache.ContainsKey(id) && !_pause.Holds(PauseKey(id)) && _inFlight.TryAdd(id, 0))
             {
                 todo.Add(id);
             }
@@ -81,7 +84,7 @@ public sealed class ObtainService
 
         try
         {
-            for (var start = 0; start < todo.Count; start += MaxIdsPerCall)
+            for (var start = 0; start < todo.Count && !_pause.HoldsAll; start += MaxIdsPerCall)
             {
                 ct.ThrowIfCancellationRequested();
                 var chunk = todo.GetRange(start, Math.Min(MaxIdsPerCall, todo.Count - start));
@@ -101,12 +104,19 @@ public sealed class ObtainService
         }
     }
 
+    private static string PauseKey(long id) => id.ToString(System.Globalization.CultureInfo.InvariantCulture);
+
     private async Task FetchChunkAsync(string key, List<long> chunk, CancellationToken ct)
     {
         var result = await _api.GetGearObtainAsync(key, chunk, ct).ConfigureAwait(false);
         if (!result.IsSuccess)
         {
             _log.Info($"Obtain fetch failed for {chunk.Count} id(s): {result.Error?.Kind}.");
+            foreach (var id in chunk)
+            {
+                _pause.Failed(PauseKey(id), result.Error);
+            }
+
             return;
         }
 

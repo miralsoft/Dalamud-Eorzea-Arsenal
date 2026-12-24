@@ -1,4 +1,6 @@
 using System.Numerics;
+using ArsenalUI;
+using ArsenalUI.Core.Themes;
 using Dalamud.Bindings.ImGui;
 using Dalamud.Game;
 using Dalamud.Game.ClientState.Conditions;
@@ -21,6 +23,7 @@ using EorzeaArsenal.Plugin.Configuration;
 using EorzeaArsenal.Plugin.Gear;
 using EorzeaArsenal.Plugin.Services;
 using EorzeaArsenal.Plugin.UI;
+using EorzeaArsenal.Plugin.UI.Pages;
 using FFXIVClientStructs.FFXIV.Client.UI;
 
 namespace EorzeaArsenal.Plugin;
@@ -70,14 +73,16 @@ public sealed class Plugin : IDalamudPlugin
     private readonly CollectionSyncService _collectionSync;
     private readonly AchievementSyncService _achievementSync;
     private readonly IUnlockState _unlockState;
+    private readonly UnlockBurst _unlockBurst = new();
     private readonly ReportUploader<DropReport> _dropUploader;
     private readonly GameDropWatcher _dropWatcher;
     private readonly WorldSpotter _worldSpotter;
     private readonly WorldWantedCache _worldWanted;
     private readonly ReportUploader<WorldReport> _worldUploader;
     private readonly GameWorldWatcher _worldWatcher;
-    private readonly ConsentWindow _consentWindow;
+    private readonly SharingPage _sharingPage;
     private long _nextCurrencyTicks;
+    private long _nextWaitingTicks;
     private long _nextStorageCheckTicks;
     private volatile string? _trackedKey;
     private bool _dresserOpen;
@@ -121,17 +126,25 @@ public sealed class Plugin : IDalamudPlugin
     private readonly WorldActions _worldActions;
 
     private readonly WindowSystem _windowSystem = new("EorzeaArsenal");
-    private readonly ConfigWindow _configWindow;
-    private readonly StatusWindow _statusWindow;
-    private readonly TeamsWindow _teamsWindow;
-    private readonly CalendarWindow _calendarWindow;
+
+    /// <summary>
+    /// The interface library's host (2.0): one per plugin, created before every window, disposed after
+    /// everything that draws with it. Theme Arsenal, no choice for the player, no accent of our own.
+    /// </summary>
+    private readonly ArsenalUi _ui;
+
+    /// <summary>The one main window of 2.0; its pages host the windows of 1.x while the migration runs.</summary>
+    private readonly MainWindow _mainWindow;
+    private readonly SettingsPage _settingsPage;
+    private readonly OverviewPage _overviewPage;
+    private readonly TeamsPage _teamsPage;
     private readonly ImageWindow _imageWindow;
-    private readonly BisWindow _bisWindow;
-    private readonly AdvisorWindow _advisorWindow;
+    private readonly BisPage _bisPage;
+    private readonly AdvisorPage _advisorPage;
     private readonly RelicService _relicService;
-    private readonly RelicWindow _relicWindow;
+    private readonly RelicPage _relicPage;
     private readonly GoalsService _goalsService;
-    private readonly GoalsWindow _goalsWindow;
+    private readonly GoalsPage _goalsPage;
     private readonly GoalContextMenu _goalMenu;
     private readonly GoalItemActions _goalActions;
     private readonly GoalQuantityWindow _goalQuantityWindow;
@@ -140,24 +153,24 @@ public sealed class Plugin : IDalamudPlugin
     // A goal was added or removed from the game: the tracked list grows and shrinks with the goals, so it is
     // read again on the next frame, and what the bags hold of the new goal is sent.
     private volatile bool _goalsChangedPending;
-    private readonly LogWindow _logWindow;
 #if EORZEA_ARSENAL_DEVTOOLS
 
     /// <summary>The developer window. Only exists in a build that defined the symbol.</summary>
     private readonly DevWindow _devWindow;
 #endif
-    private readonly PreviewWindow _previewWindow;
-    private readonly ReviewWindow _reviewWindow;
+    private readonly PreviewPage _previewPage;
+    private readonly ReviewPage _reviewPage;
     private readonly ReviewService _review;
     private readonly KeyScopeService _keyScopes;
-    private readonly WhatsNewWindow _whatsNewWindow;
     private readonly ReportWindow _reportWindow;
     private bool _whatsNewPending;
+    private bool _firstStartPending = true;
     private bool _reviewAnnounceRunning;
     private volatile bool _reviewOpenRequested;
     private readonly BisTooltip _bisTooltip;
     private readonly GameTooltipBis _gameTooltipBis;
-    private readonly IDtrBarEntry _dtrEntry;
+    private readonly ServerInfoEntry _dtrEntry;
+    private readonly LauncherIcon _launcher;
 
     // Framework-tick throttles (Environment.TickCount64 milliseconds).
     private long _nextAutoPushCheckTicks;
@@ -219,6 +232,7 @@ public sealed class Plugin : IDalamudPlugin
     /// <param name="addonLifecycle">Addon events, to add the BiS lines to the game's item tooltip when chosen.</param>
     /// <param name="unlockState">What the character has learned, for the goals' unlocks (server 1.5).</param>
     /// <param name="contextMenu">The game's context menus, for "Als Ziel hinzufügen" on an item (server 1.5).</param>
+    /// <param name="seStrings">Evaluates the game's text macros, for the values in an action's description.</param>
     public Plugin(
         IDalamudPluginInterface pluginInterface,
         ICommandManager commandManager,
@@ -237,7 +251,8 @@ public sealed class Plugin : IDalamudPlugin
         IFateTable fateTable,
         IAddonLifecycle addonLifecycle,
         IUnlockState unlockState,
-        IContextMenu contextMenu)
+        IContextMenu contextMenu,
+        ISeStringEvaluator seStrings)
     {
         _unlockState = unlockState;
         _pluginInterface = pluginInterface;
@@ -262,6 +277,17 @@ public sealed class Plugin : IDalamudPlugin
         _httpClient = new HttpClient { Timeout = TimeSpan.FromSeconds(100) };
         _store = new ConfigStore(_config, Save);
         _localizer = new Localizer(LanguageInUse());
+
+        // The interface library: its own words (window buttons, dialogs) follow the plugin's language
+        // setting, "auto" following Dalamud as ours does. Before a login it shows nothing that opened by
+        // itself; game icons come through the texture provider.
+        _ui = new ArsenalUi(pluginInterface, new ThemeOptions(BuiltinThemes.Arsenal))
+        {
+            ClientState = clientState,
+            Textures = textureProvider,
+        };
+        _ui.SetLanguage(_config.Language);
+        _localizer.LanguageChanged += OnPluginLanguageChanged;
 
         // A change in the host reaches the plugin only while the plugin is set to follow it. Subscribed
         // once, checked on every event, so switching to an explicit language does not need the handler
@@ -340,7 +366,7 @@ public sealed class Plugin : IDalamudPlugin
         // because a push moves the state token and would turn their next decision into a 409.
         _review = new ReviewService(api, _store, _characterDirectory, new SystemClock(), _gearsetMapping, _log);
         _keyScopes = new KeyScopeService(api, _store, _log);
-        _reviewWindow = new ReviewWindow(_review, _keyScopes, _localizer, () => _currentCidHash, OnReviewDecision, _gearSource.GetItemName, _gearSource.GetItemIconId, textureProvider, OpenExternalLink, LiveNumberOf, _log);
+        _reviewPage = new ReviewPage(_review, _keyScopes, _localizer, () => _currentCidHash, OnReviewDecision, _gearSource.GetItemName, _gearSource.GetItemIconId, OpenExternalLink, LiveNumberOf, _log);
         _sync.PauseAutomatic = () => _review.IsOpen;
         _inventorySync = new InventorySyncService(_inventorySource, api, _store, new SystemClock(), _log, _characterDirectory);
         _inventorySync.SyncCompleted += OnInventoryCompleted;
@@ -386,7 +412,7 @@ public sealed class Plugin : IDalamudPlugin
             _config.PendingDropReports,
             _log);
         _dropWatcher = new GameDropWatcher(clientState, condition, dataManager, _log, DropsActive, reports => _dropUploader.Add(reports),
-            () => _ = _dropUploader.SendIfDueAsync(force: true, _shutdown.Token));
+            () => SendDrops(force: true));
 
         _worldSpotter = new WorldSpotter();
         _worldSpotter.SetWanted(_config.ShareReports ? _config.WorldWanted?.Wanted : null);
@@ -425,7 +451,7 @@ public sealed class Plugin : IDalamudPlugin
         // Only now: both uploaders and the wanted list exist, and the startup read may already be answering.
         _features.Changed += OnFeaturesChanged;
         _worldWatcher = new GameWorldWatcher(clientState, objectTable, fateTable, dataManager, _log, _worldSpotter, WorldActive,
-            reports => _worldUploader.Add(reports), () => _ = _worldUploader.SendIfDueAsync(force: true, _shutdown.Token));
+            reports => _worldUploader.Add(reports), () => SendSpots(force: true));
         _weeklySync = new WeeklySyncService(_weeklySource, api, _store, _characterDirectory, new SystemClock(), _log);
         _weeklySync.SyncCompleted += OnWeeklyCompleted;
         _weeklySource.HiddenRefreshCompleted += OnHiddenRefreshCompleted;
@@ -445,13 +471,13 @@ public sealed class Plugin : IDalamudPlugin
         // The goals come first: every window that shows an item offers the same goal entries on a right-click,
         // as the game's context menu does (GoalItemActions).
         _goalsService = new GoalsService(api, _store, _store, _log);
-        _goalQuantityWindow = new GoalQuantityWindow(_localizer);
+        _goalQuantityWindow = new GoalQuantityWindow(_ui, _localizer);
         _goalActions = new GoalItemActions(dataManager, unlockState, _goalsService, _localizer, GoalsWriteOffered, GoalsOffered,
             () => _currentCidHash, _gearSource.GetItemName, Chat, _goalQuantityWindow, OnGoalsChanged, () => _features.Has(FeatureNames.UnlockKinds),
             () => _features.Has(FeatureNames.TeamGoals), IsCurrency, _log);
 
-        _bisWindow = new BisWindow(_config, _store, _localizer, _bisService, _gearSource, textureProvider, _obtainService, _worldActions, _holdingsService, _advisorService, ServerCharacterId, Save, LinkItemInChat, () => _jobTable.Current, OpenExternalLink, _goalActions);
-        _advisorWindow = new AdvisorWindow(_config, _store, _localizer, _bisService, _advisorService, _trackedItems, _holdingsService, _obtainService, _gearSource, _worldActions, textureProvider, ServerCharacterId, LinkItemInChat, _goalActions);
+        _bisPage = new BisPage(_config, _store, _localizer, _bisService, _gearSource, _obtainService, _worldActions, _holdingsService, _advisorService, ServerCharacterId, Save, LinkItemInChat, () => _jobTable.Current, OpenExternalLink, _goalActions);
+        _advisorPage = new AdvisorPage(_config, _store, _localizer, _bisService, _advisorService, _trackedItems, _holdingsService, _obtainService, _gearSource, _worldActions, ServerCharacterId, LinkItemInChat, _goalActions);
 #if EORZEA_ARSENAL_DEVTOOLS
         // Named once, used twice: each probe is a button, and "Everything" is all of them in order. A
         // second list of the same reports for the copy is how the two drift apart.
@@ -470,94 +496,137 @@ public sealed class Plugin : IDalamudPlugin
             ("Re-read identities", RefreshIdentitiesNow),
             ("Refresh BiS", RefreshBisNow),
             ("Re-read review", RefreshReviewNow),
+            ("Test error page", () => _mainWindow?.FailNextPageDraw()),
         ];
 
-        _devWindow = new DevWindow(
+        _devWindow = new DevWindow(_ui,
             probes,
             actions,
             () => DiagnosticsReport.Compose(
                 ProtocolConstants.PluginVersion,
                 [.. probes.Select(p => p.Run())]));
 #endif
-        _logWindow = new LogWindow(_logBuffer, _localizer);
-        _previewWindow = new PreviewWindow(_gearSource, _localizer, _log);
-        _imageWindow = new ImageWindow(_teamsService, textureProvider, _localizer, _log);
-        _whatsNewWindow = new WhatsNewWindow(_config, _localizer, Save);
-        _reportWindow = new ReportWindow(_store, _localizer, api, _log, DescribeClient);
-        _statusWindow = new StatusWindow(_config, _store, _localizer, _sync, _gearsetMapping, _inventorySync, _weeklySync, RequestManualPush, RequestInventorySync, RequestWeeklySync, OpenConfig, OpenBis, OpenAdvisor, OpenLog, OpenReview, () => _review.Summary() ?? _sync.LastReview, () => OpenReport("Status"), OpenTeams, OpenCalendar, OpenPreview, OpenWhatsNew, () => _bisService.AmbiguousLive.Count, () => _currentCidHash, OpenRelics, () => _features.Has(FeatureNames.Relics), () => _waiting.Total,
-            () => (ReportsOffered() && !_config.ShareReports) ||
-                (CollectionOffered() && !_config.ReportCollection),
-            () => _consentWindow?.Ask(),
-            OpenGoals,
-            GoalsOffered);
+        _previewPage = new PreviewPage(_gearSource, _localizer, _log);
+        _imageWindow = new ImageWindow(_ui, _teamsService, textureProvider, _localizer, _log);
+        _reportWindow = new ReportWindow(_ui, _store, _localizer, api, _log, DescribeClient);
+        _overviewPage = new OverviewPage(_config, _store, _localizer, _sync, _gearsetMapping, _inventorySync, _weeklySync, new OverviewActions
+        {
+            SyncInventory = RequestInventorySync,
+            SyncWeekly = RequestWeeklySync,
+            Open = OpenPage,
+            ReviewWaiting = ReviewWaiting,
+            TeamsWaiting = TeamsWaiting,
+            OpenTeamsWaiting = OpenTeamsWaiting,
+            SharingOpen = () => !_config.ReportConsentAsked && (ReportsOffered() || CollectionOffered()),
+            TwinCount = () => _bisService.AmbiguousLive.Count,
+            CurrentCharacter = () => _currentCidHash,
+        });
         _currencySync.Completed += OnCurrencyCompleted;
-        _goalsWindow = new GoalsWindow(_localizer, _goalsService, () => _currentCidHash, GoalsWriteOffered, WebAppBase, OpenExternalLink,
-            _gearSource.GetItemIconId, _gearSource.GetItemName, textureProvider, _log, OnGoalsChanged,
+        _goalsPage = new GoalsPage(_localizer, _goalsService, () => _currentCidHash, GoalsWriteOffered, WebAppBase, OpenExternalLink,
+            _gearSource.GetItemIconId, _gearSource.GetItemName, _log, OnGoalsChanged,
             () => GoalsWriteOffered() && _features.Has(FeatureNames.GoalsShareFromPlugin),
             () => GoalsWriteOffered() && _features.Has(FeatureNames.GoalsClearDone),
             _goalActions);
         _goalMenu = new GoalContextMenu(contextMenu, gameGui, _goalActions, _log);
         _relicService = new RelicService(api, _store, _store, _log);
-        _relicWindow = new RelicWindow(_localizer, _relicService, () => ServerCharacterId(_currentCidHash), () => _config.SyncInventory, WebAppBase, OpenExternalLink, OpenConfig, _log, _gearSource.GetItemName,
-            code => _gameJobs.FirstOrDefault(j => string.Equals(j.Code, code, StringComparison.OrdinalIgnoreCase)), textureProvider);
-        _teamsWindow = new TeamsWindow(_config, _store, _localizer, _teamsService, textureProvider, dataManager, playerState, _worldActions, _obtainService, _holdingsService, () => ServerCharacterId(_currentCidHash), _log, Save, OpenConfig, OpenImage, OwnChatNotice, _features.Has, _waiting, _goalsService, OwnCharacterIds, _goalQuantityWindow,
-            CountedInNumbers, IsCurrency, _goalActions);
-        _calendarWindow = new CalendarWindow(_teamsService, _config, _store, _localizer, _log, OpenConfig);
-        _configWindow = new ConfigWindow(_config, _store, _localizer, _connection, api, _keyScopes, _log, Save, () => Localizer.Nearest(_pluginInterface.UiLanguage),
+        _relicPage = new RelicPage(_localizer, _relicService, () => ServerCharacterId(_currentCidHash), () => _config.SyncInventory, WebAppBase, OpenExternalLink, OpenConfig, _log, _gearSource.GetItemName,
+            code => _gameJobs.FirstOrDefault(j => string.Equals(j.Code, code, StringComparison.OrdinalIgnoreCase)));
+        _teamsPage = new TeamsPage(_config, _store, _localizer, _teamsService, dataManager, playerState, _worldActions, _obtainService, _holdingsService, () => ServerCharacterId(_currentCidHash), _log, Save, OpenConfig, OpenImage, OwnChatNotice, _features.Has, _waiting, _goalsService, OwnCharacterIds, _goalQuantityWindow,
+            CountedInNumbers, IsCurrency, _goalActions, seStrings);
+        _settingsPage = new SettingsPage(_config, _store, _localizer, _connection, api, _keyScopes, _log, Save, () => Localizer.Nearest(_pluginInterface.UiLanguage),
             CollectionOffered,
             () => { if (CollectionActive() && !_collectionSync.FullSyncedWithin(CollectionFullPause)) { _collectionSync.Request(CollectionTrigger.Full); } },
             () => _collectionSync.FullSyncedWithin(CollectionFullPause),
             AchievementsNeedWindow,
             () => _features.RefreshAsync(_shutdown.Token));
-        _bisTooltip = new BisTooltip(_config, _localizer, gameGui, _bisService, _gearSource, _obtainService, _worldActions, _holdingsService, _log,
+        _bisTooltip = new BisTooltip(_ui, _config, _localizer, gameGui, _bisService, _gearSource, _obtainService, _worldActions, _holdingsService, _log,
             itemId => GoalsOffered() ? GoalHints.For(_goalsService.Mine, itemId, _localizer) : [], _goalActions.MarkFor);
         _gameTooltipBis = new GameTooltipBis(addonLifecycle, _config, _bisTooltip, _log);
-        _windowSystem.AddWindow(_previewWindow);
-        _windowSystem.AddWindow(_reviewWindow);
-        _windowSystem.AddWindow(_imageWindow);
-        _windowSystem.AddWindow(_teamsWindow);
-        _windowSystem.AddWindow(_calendarWindow);
-        _windowSystem.AddWindow(_bisWindow);
-        _windowSystem.AddWindow(_advisorWindow);
-        _windowSystem.AddWindow(_relicWindow);
-        _windowSystem.AddWindow(_goalsWindow);
-        _windowSystem.AddWindow(_goalQuantityWindow);
-        _consentWindow = new ConsentWindow(_config, _localizer, Save,
+        _sharingPage = new SharingPage(_config, _localizer, Save,
             ReportsOffered, CollectionOffered);
-        _windowSystem.AddWindow(_consentWindow);
-        _windowSystem.AddWindow(_logWindow);
-        _windowSystem.AddWindow(_statusWindow);
-        _windowSystem.AddWindow(_configWindow);
-        _windowSystem.AddWindow(_whatsNewWindow);
-        _windowSystem.AddWindow(_reportWindow);
+
+        // 2.0: one main window whose pages host the windows of 1.x (docs/agents/ui-2-0-redesign.md). Those
+        // windows are no longer registered; every existing Open() still works, because the main window
+        // takes a hosted window that opens itself as a request for its page.
+        _mainWindow = new MainWindow(_ui, _localizer, _config, Save, new MainWindowRules
+        {
+            // Without the acknowledged notice nothing works, so the window offers what an unconnected one does.
+            Connected = () => _store.HasKey && _config.TosAccepted,
+            TeamsOffered = () => _config.SyncTeams,
+            RelicsOffered = () => _features.Has(FeatureNames.Relics),
+            // The entry stays while the main switch is off (the page then says so); the reads follow GoalsOffered.
+            GoalsOffered = () => _features.Has(FeatureNames.GoalsProgress),
+            ReviewWaiting = ReviewWaiting,
+            TeamsWaiting = TeamsWaiting,
+            UnseenNotes = () => ReleaseNotes.HasUnseen(_config.LastSeenReleaseNotes),
+            PushNow = RequestManualPush,
+            MainSwitch = () => _config.Enabled,
+            SetMainSwitch = on =>
+            {
+                _config.Enabled = _config.TosAccepted && on;
+                Save();
+            },
+            OpenSettings = OpenConfig,
+            LastPush = () => _sync.LastSuccessfulPushUtc,
+            Commands =
+            [
+                (LocKeys.PushNow, RequestManualPush, FontAwesomeIcon.CloudUploadAlt),
+                (LocKeys.InventorySyncButton, RequestInventorySync, FontAwesomeIcon.Boxes),
+                (LocKeys.WeeklySyncButton, RequestWeeklySync, FontAwesomeIcon.CalendarCheck),
+            ],
+        }, new MainPages
+        {
+            Overview = _overviewPage,
+            Bis = _bisPage,
+            Advisor = _advisorPage,
+            Preview = _previewPage,
+            Review = _reviewPage,
+            Goals = _goalsPage,
+            Relics = _relicPage,
+            Teams = _teamsPage,
+            Calendar = (_teamsPage.CalendarRequest, _teamsPage.SelectCalendarTab),
+            Log = new LogPage(_logBuffer, _localizer),
+
+            Sharing = _sharingPage,
+            Settings = _settingsPage,
+            WhatsNew = new WhatsNewPage(_config, _localizer, Save),
+        });
+        _teamsPage.Toast = (text, good) => _mainWindow.ShowToast(text, good ? ToastKind.Success : ToastKind.Error);
+        _goalsPage.Toast = (text, kind) => _mainWindow.ShowToast(text, kind);
+        _relicPage.Toast = (text, kind) => _mainWindow.ShowToast(text, kind);
+
+        // A page that throws while it is drawn shows ArsenalUI's error page instead of Dalamud's panel (2.0 review,
+        // ArsenalUI 1.3): logged once per failure, and "Problem melden" opens the report with what went wrong.
+        _mainWindow.PageFailed += (_, e) =>
+            _log.Error($"Page {_mainWindow.CurrentPageName} failed to draw: {e.Failure.Error.GetType().Name}: {e.Failure.Error.Message}\n{e.Failure.Error.StackTrace}");
+        _mainWindow.ReportProblem = failure => _reportWindow.OpenForError(_mainWindow.CurrentPageName, failure.Error);
 
         // Report from where it went wrong. The label is what turns a report into something that can be
         // acted on: "it does not work" from the Advisor is a different search than the same sentence
-        // from Teams. The window the player is looking at is the one piece of that context they should
-        // not have to type out — and they cannot get it wrong.
-        AddReportButton(_bisWindow, "BiS");
-        AddReportButton(_advisorWindow, "Advisor");
-        AddReportButton(_teamsWindow, "Teams");
-        AddReportButton(_calendarWindow, "Calendar");
-        AddReportButton(_configWindow, "Settings");
-        AddReportButton(_previewWindow, "Preview");
-        AddReportButton(_logWindow, "Log");
+        // from Teams. The page the player is looking at is the one piece of that context they should
+        // not have to type out, and they cannot get it wrong.
+        _mainWindow.AddButton(FontAwesomeIcon.Bug, LocKeys.ReportOpen, () => OpenReport(_mainWindow.ReportLabel));
+        _mainWindow.AddRailAction(LocKeys.ReportOpen, FontAwesomeIcon.Bug, () => OpenReport(_mainWindow.ReportLabel));
+
+        // The notes control changes appearance while there are unread notes (blueprint section 8), from the
+        // same comparison that decides the automatic opening.
+        _mainWindow.AddButton(FontAwesomeIcon.Gift, LocKeys.WhatsNewOpen, () => _mainWindow.OpenOn(MainPage.WhatsNew),
+            () => ReleaseNotes.HasUnseen(_config.LastSeenReleaseNotes));
+
+        // The log has no rail entry (rarely needed); settings sit in both places, with the rail's icon (2.0 review).
+        _mainWindow.AddButton(FontAwesomeIcon.ClipboardList, LocKeys.OpenLog, () => _mainWindow.OpenOn(MainPage.Log));
+        _mainWindow.AddButton(FontAwesomeIcon.Cog, LocKeys.NavSettings, () => _mainWindow.OpenOn(MainPage.Settings));
+
+        _windowSystem.AddWindow(_mainWindow);
+        _windowSystem.AddWindow(_imageWindow);
+        _windowSystem.AddWindow(_goalQuantityWindow);
+        _windowSystem.AddWindow(_reportWindow);
 
 #if EORZEA_ARSENAL_DEVTOOLS
-        // Only in a developer build, and on every window rather than on a chosen few. Diagnosing
-        // something means being in whichever window showed it, and a shortcut that exists in one place
-        // is a shortcut somebody navigates away from what they were looking at to reach. Driven off the
-        // registration rather than a list, so a window added later carries it without anybody
-        // remembering to say so. The developer window itself is left out: it would be a button that
-        // opens the window it is drawn in.
+        // Only in a developer build, and only on the main window (operator, 2.0 review): every page lives
+        // there, and the small dialogs stay free of a button players never see anyway.
         _windowSystem.AddWindow(_devWindow);
-        foreach (var window in _windowSystem.Windows)
-        {
-            if (!ReferenceEquals(window, _devWindow))
-            {
-                AddDevToolsButton(window);
-            }
-        }
+        AddDevToolsButton(_mainWindow);
 #endif
 
         // Show what changed once per new version. Deferred rather than opened here: a plugin usually
@@ -570,14 +639,30 @@ public sealed class Plugin : IDalamudPlugin
         // A first installation starts level with the current version: nothing to announce, and the menu
         // entry must not glow about changes this player never lived through. Stamped once, here, because
         // the alternative is a highlight that only clears by opening a window nobody was told to open.
-        if (!_config.TosAccepted && _config.LastSeenReleaseNotes is null)
+        if (!_config.TosAccepted && string.IsNullOrEmpty(_config.LastSeenReleaseNotes))
         {
             _config.LastSeenReleaseNotes = ReleaseNotes.Latest.Version;
             Save();
         }
 
-        _dtrEntry = dtrBar.Get("Eorzea Arsenal");
-        _dtrEntry.OnClick = _ => OpenStatus();
+        _dtrEntry = _ui.AddServerInfoEntry(dtrBar, "Eorzea Arsenal", "Arsenal", OpenStatus);
+
+        // The launcher icon (2.0): the plugin is found without knowing a command (blueprint section 8). Its
+        // picture is asked for every frame through the shared texture, never a handle kept from an earlier one.
+        _launcher = _ui.CreateLauncher("Eorzea Arsenal", ToggleMainWindow, _config.Launcher is { } spot
+            ? new LauncherState { X = spot.X, Y = spot.Y, Hidden = spot.Hidden, Anchored = spot.Anchored, Locked = spot.Locked }
+            : null);
+        _launcher.PictureSource = textureProvider.GetFromFile(Path.Combine(pluginInterface.AssemblyLocation.DirectoryName ?? string.Empty, "images", "icon.png"));
+
+        // The plugin's own icon in every window title instead of the theme's diamond (2.0 review, ArsenalUI 1.2.0).
+        _ui.WindowIcon = _launcher.PictureSource;
+        _launcher.StateChanged += (_, _) =>
+        {
+            _config.Launcher = new LauncherLayout { X = _launcher.State.X, Y = _launcher.State.Y, Hidden = _launcher.State.Hidden, Anchored = _launcher.State.Anchored, Locked = _launcher.State.Locked };
+            Save();
+        };
+        _settingsPage.Launcher = _launcher;
+        BuildLauncherMenu();
         UpdateDtr();
 
         _pluginInterface.UiBuilder.Draw += _windowSystem.Draw;
@@ -611,7 +696,7 @@ public sealed class Plugin : IDalamudPlugin
         _pluginInterface.LanguageChanged -= OnHostLanguageChanged;
         _windowSystem.RemoveAllWindows();
 
-        _dtrEntry.Remove();
+        _dtrEntry.Dispose();
         // Cancelled first, so nothing new starts while the rest is being taken down. Disposed at the end,
         // because a captured token stays usable after its source is gone and a source does not.
         _shutdown.Cancel();
@@ -628,11 +713,11 @@ public sealed class Plugin : IDalamudPlugin
         _collectionSync.Dispose();
         _chatGui.LogMessage -= OnLogMessage;
         _achievementSync.Dispose();
-        _relicWindow.Dispose();
+        _relicPage.Dispose();
         _goalMenu.Dispose();
         _goalActions.Dispose();
-        _goalsWindow.Dispose();
-        _teamsWindow.Dispose();
+        _goalsPage.Dispose();
+        _teamsPage.Dispose();
         _dropWatcher.Dispose();
         _worldWatcher.Dispose();
         _weeklySource.HiddenRefreshCompleted -= OnHiddenRefreshCompleted;
@@ -645,9 +730,13 @@ public sealed class Plugin : IDalamudPlugin
         _chatGui.RemoveChatLinkHandler();
         _characterDirectory.Changed -= OnCharacterDirectoryChanged;
         _features.Changed -= OnFeaturesChanged;
-        _configWindow.Dispose();
+        _settingsPage.Dispose();
         _httpClient.Dispose();
         _shutdown.Dispose();
+
+        // Last: everything that draws with the interface library is gone by now.
+        _localizer.LanguageChanged -= OnPluginLanguageChanged;
+        _ui.Dispose();
     }
 
     private void Save() => _pluginInterface.SavePluginConfig(_config);
@@ -665,17 +754,32 @@ public sealed class Plugin : IDalamudPlugin
     private ClientLanguage GameNameLanguage() =>
         _localizer.Language == Localizer.German ? ClientLanguage.German : ClientLanguage.English;
 
-    private void OpenConfig() => _configWindow.IsOpen = true;
+    private void OpenConfig() => _mainWindow.OpenOn(MainPage.Settings);
 
-    private void OpenStatus() => _statusWindow.IsOpen = true;
+    private void OpenStatus() => _mainWindow.OpenOn(MainPage.Overview);
 
-    private void OpenBis() => _bisWindow.IsOpen = true;
+    /// <summary>A click on the launcher icon: opens the main window, or closes it while it stands there in full.</summary>
+    private void ToggleMainWindow()
+    {
+        // Folded to its bar the window counts as put away: the click unfolds it.
+        if (_mainWindow is { IsOpen: true, IsCompact: false })
+        {
+            _mainWindow.IsOpen = false;
+            return;
+        }
 
-    private void OpenAdvisor() => _advisorWindow.IsOpen = true;
+        OpenStatus();
+    }
 
-    private void OpenRelics() => _relicWindow.IsOpen = true;
+    private void OpenPage(MainPage page) => _mainWindow.OpenOn(page);
 
-    private void OpenGoals() => _goalsWindow.IsOpen = true;
+    private void OpenBis() => _bisPage.Open();
+
+    private void OpenAdvisor() => _advisorPage.Open();
+
+    private void OpenRelics() => _mainWindow.OpenOn(MainPage.Relics);
+
+    private void OpenGoals() => _mainWindow.OpenOn(MainPage.Goals);
 
     /// <summary>How long after a full sync of the collection the button stays grey and turning it on sends nothing new.</summary>
     private static readonly TimeSpan CollectionFullPause = TimeSpan.FromMinutes(5);
@@ -754,9 +858,33 @@ public sealed class Plugin : IDalamudPlugin
     /// <param name="language">The host's new interface language.</param>
     private void OnHostLanguageChanged(string language) => _localizer.Language = LanguageInUse();
 
-    private void OpenLog() => _logWindow.IsOpen = true;
+    /// <summary>
+    /// The plugin's catalogue changed (the setting, or Dalamud while following it): the interface library
+    /// gets the setting itself, so "auto" keeps following Dalamud there too.
+    /// </summary>
+    private void OnPluginLanguageChanged()
+    {
+        _ui.SetLanguage(_config.Language);
+        if (_launcher is not null)
+        {
+            BuildLauncherMenu();
+        }
+    }
 
-    private void OpenPreview() => _previewWindow.Open();
+    /// <summary>
+    /// The plugin's own entries in the launcher's right-click menu, above ArsenalUI's standard ones (open, lock,
+    /// reset, hide): what a player wants without opening the window. Rebuilt when the language changes.
+    /// </summary>
+    private void BuildLauncherMenu()
+    {
+        _launcher.MenuItems.Clear();
+        _launcher.MenuItems.Add(new LauncherMenuItem(_localizer.Get(LocKeys.PushNow), RequestManualPush) { Icon = FontAwesomeIcon.CloudUploadAlt });
+        _launcher.MenuItems.Add(new LauncherMenuItem(_localizer.Get(LocKeys.NavSettings), OpenConfig) { Icon = FontAwesomeIcon.Cog });
+    }
+
+    private void OpenLog() => _mainWindow.OpenOn(MainPage.Log);
+
+    private void OpenPreview() => _previewPage.Open();
 
     /// <summary>
     /// Which number a gearset carries in the player's list right now, by identity.
@@ -772,7 +900,7 @@ public sealed class Plugin : IDalamudPlugin
     private int? LiveNumberOf(string setUid) =>
         _bisService.LivePositions.TryGetValue(setUid, out var index) ? index + 1 : null;
 
-    private void OpenReview() => _reviewWindow.Open();
+    private void OpenReview() => _reviewPage.Request();
 
     /// <summary>
     /// After a reconciliation decision: the gear did not change, so the unchanged guard would skip the next
@@ -832,31 +960,26 @@ public sealed class Plugin : IDalamudPlugin
         });
     }
 
-    private void OpenWhatsNew() => _whatsNewWindow.Open();
+    private void OpenWhatsNew() => _mainWindow.OpenOn(MainPage.WhatsNew);
 
     /// <summary>Opens the report window, noting which part of the plugin it was opened from.</summary>
     /// <param name="where">A stable label, e.g. <c>Advisor</c>.</param>
     private void OpenReport(string? where) => _reportWindow.Open(where);
 
     /// <summary>
-    /// Puts a "report a problem" button in a window's title bar, labelled with that window.
+    /// The decisions waiting in the reconciliation, or null when it has nothing to show (no questions, no
+    /// open rows, nothing put aside), as the menu entry decided before.
     /// </summary>
-    /// <remarks>
-    /// The label is deliberately a fixed English word rather than the translated window title: it is
-    /// read by whoever triages the report, and reports from German and English players should land in
-    /// the same bucket instead of splitting in two. The tooltip is looked up on every draw so it
-    /// follows the plugin's language setting like everything else.
-    /// </remarks>
-    /// <param name="window">The window to add the button to.</param>
-    /// <param name="where">The label sent with the report.</param>
-    private void AddReportButton(Window window, string where) =>
-        window.TitleBarButtons.Add(new TitleBarButton
+    private int? ReviewWaiting()
+    {
+        if ((_review.Summary() ?? _sync.LastReview) is not { } review ||
+            !(review.NeedsAttention || (review.Orphans?.Ignored ?? 0) > 0))
         {
-            Icon = FontAwesomeIcon.Bug,
-            IconOffset = new Vector2(2f, 1f),
-            Click = _ => OpenReport(where),
-            ShowTooltip = () => ImGui.SetTooltip(_localizer.Get(LocKeys.ReportOpen)),
-        });
+            return null;
+        }
+
+        return review.Held + (review.Orphans?.Open ?? 0);
+    }
 
 #if EORZEA_ARSENAL_DEVTOOLS
     /// <summary>Reads the identity cache again for this character.</summary>
@@ -1005,12 +1128,18 @@ public sealed class Plugin : IDalamudPlugin
 
     private void OpenCalendar()
     {
-        _calendarWindow.Open();
+        _teamsPage.OpenCalendar();
+    }
+
+    private void OpenTeamsWaiting()
+    {
+        _teamsPage.OpenWaiting();
+        _mainWindow.OpenOn(MainPage.Teams);
     }
 
     private void OpenTeams()
     {
-        _teamsWindow.IsOpen = true;
+        _teamsPage.Open();
         if (_config is { Enabled: true, TosAccepted: true, SyncTeams: true } && _store.HasKey)
         {
             _teamsService.RequestPoll();
@@ -1065,6 +1194,8 @@ public sealed class Plugin : IDalamudPlugin
 
     private void OnCommand(string command, string arguments)
     {
+        // A window opened from a command is the player's own, and shows even before a character is in.
+        _ui.MarkOpenedByPlayer();
         switch (arguments.Trim().ToLowerInvariant())
         {
             case "config":
@@ -1501,6 +1632,44 @@ public sealed class Plugin : IDalamudPlugin
         }
     }
 
+    /// <summary>
+    /// Whether the plugin may talk to the server for the account by itself: the main switch, the acknowledged
+    /// notice and a key. Only the job table and the feature list, which need no account, are read without it.
+    /// </summary>
+    private bool AccountOpen() => _config is { Enabled: true, TosAccepted: true } && _store.HasKey;
+
+    /// <summary>What waits in the teams; nothing while the account is not read.</summary>
+    private int TeamsWaiting() => AccountOpen() ? _waiting.Total : 0;
+
+    /// <summary>
+    /// Starts a server call off the framework thread, all of it: the first one of a kind prepares a lot before it
+    /// waits for the first time, and that was time of the game's frame. The services catch their own failures.
+    /// </summary>
+    private void InBackground(Func<CancellationToken, Task> call)
+    {
+        // Taken here: a captured token stays usable after its source is disposed of, the source does not.
+        var token = _shutdown.Token;
+        _ = Task.Run(() => call(token), token);
+    }
+
+    /// <summary>Sends collected drop reports; while the account is closed they wait, kept on this machine.</summary>
+    private void SendDrops(bool force)
+    {
+        if (AccountOpen())
+        {
+            InBackground(ct => _dropUploader.SendIfDueAsync(force, ct));
+        }
+    }
+
+    /// <summary>Sends collected spot reports; while the account is closed they wait, kept on this machine.</summary>
+    private void SendSpots(bool force)
+    {
+        if (AccountOpen())
+        {
+            InBackground(ct => _worldUploader.SendIfDueAsync(force, ct));
+        }
+    }
+
     private bool ReportsOffered() => _features.Has(FeatureNames.DropReports) || _features.Has(FeatureNames.WorldReports);
 
     /// <summary>
@@ -1526,14 +1695,16 @@ public sealed class Plugin : IDalamudPlugin
     {
         // Only in a quiet moment: a window that pops up in a duty or a cutscene is closed unseen, and the
         // question would be spent without the player having read it.
-        if (_config.ReportConsentAsked || _consentWindow.IsOpen || !CanInterrupt() ||
+        // Not over a reconciliation being answered or about to open either; it waits until that is left.
+        if (_config.ReportConsentAsked || _sharingPage.IsShown || _sharingPage.Requested || !CanInterrupt() ||
+            _review.IsOpen || _reviewPage.Requested || _reviewOpenRequested ||
             _config is not { Enabled: true, TosAccepted: true } || !_store.HasKey ||
             !(_features.Has(FeatureNames.DropReports) || _features.Has(FeatureNames.WorldReports)))
         {
             return;
         }
 
-        _consentWindow.Ask();
+        _sharingPage.Request();
     }
 
     /// <summary>The game version as the report contracts take it: at most 32 characters.</summary>
@@ -1572,12 +1743,23 @@ public sealed class Plugin : IDalamudPlugin
     /// <summary>The game reports something learned: a goal's mount, minion, roll or card may be among it.</summary>
     private void OnUnlocked(Lumina.Excel.RowRef rowRef)
     {
+        // At a login after a game start this comes thousands of times in one frame, for quests and recipes as well:
+        // only the collection's kinds are noted, and the framework's next quiet moment acts on all of them at once.
+        if (GameCollectionSource.KindOf(rowRef) is { } kind)
+        {
+            _unlockBurst.Note(kind, Environment.TickCount64);
+        }
+    }
+
+    /// <summary>Acts once on everything the game reported as unlocked in one go.</summary>
+    private void OnUnlocksSettled(string reported)
+    {
         if (CollectionActive())
         {
             // Like the goals mode's change, a send nobody asked for at that moment: only with an automatic switch.
             // Without one, the minute's look sends it all the same; the log says which way it went.
             var automatic = _config.PushOnLogin || _config.AutoPush || _config.PushOnGearsetChange;
-            _log.Info($"Unlock reported by the game: {rowRef.RowType?.Name} {rowRef.RowId}{(automatic ? ", sending the change" : ", the minute's look sends it")}.");
+            _log.Info($"Unlocks reported by the game: {reported}{(automatic ? "; sending the change" : "; the minute's look sends it")}.");
             if (automatic)
             {
                 _collectionSync.Request(CollectionTrigger.Change);
@@ -1902,20 +2084,43 @@ public sealed class Plugin : IDalamudPlugin
         if (_whatsNewPending && _clientState.IsLoggedIn)
         {
             _whatsNewPending = false;
-            _whatsNewWindow.Open();
+
+            // One window, one page: the first start would replace the notes before anybody saw them.
+            _firstStartPending = false;
+            _mainWindow.OpenOn(MainPage.WhatsNew);
+        }
+
+        // The first start (2.0): not connected, the main window comes up by itself once per session, in a
+        // quiet moment, with only what works without a key; connecting is the first thing on it.
+        if (_firstStartPending && _clientState.IsLoggedIn && CanInterrupt())
+        {
+            _firstStartPending = false;
+            if (!_store.HasKey)
+            {
+                _mainWindow.OpenOn(MainPage.Settings);
+            }
         }
 
         // A reconciliation row nobody has seen yet, and a moment where a window may appear.
-        if (_reviewOpenRequested && CanInterrupt())
+        // Not over the one-time question about sharing: it would be gone unread.
+        if (_reviewOpenRequested && CanInterrupt() && !_sharingPage.AsksOnce)
         {
             _reviewOpenRequested = false;
-            _reviewWindow.Open();
+            _reviewPage.Request();
         }
+
+        // Outcomes of team writes, and forgetting the teams' names once their key is gone, whichever page is shown.
+        _teamsPage.Tick();
 
         // Hidden-refresh drivers (no-op while idle): the Raid-Finder (Savage) and Duty-Finder
         // (normal/alliance) background reads.
         _weeklySource.PumpHiddenRefresh();
         _weeklySource.PumpContentsFinderRefresh();
+
+        if (_unlockBurst.Take(now) is { } unlocked)
+        {
+            OnUnlocksSettled(unlocked);
+        }
 
         if (now >= _nextDtrUpdateTicks)
         {
@@ -1928,7 +2133,22 @@ public sealed class Plugin : IDalamudPlugin
         if (now >= _nextFeaturesTicks)
         {
             _nextFeaturesTicks = now + 60_000;
-            _ = _features.RefreshIfStaleAsync(_shutdown.Token);
+            InBackground(ct => _features.RefreshIfStaleAsync(ct));
+        }
+
+        // What waits in the teams, for the count on the Teams entry. The counter reads once a minute, as the site
+        // asks, and sooner after an answer; looking every second lets that answer show at once.
+        if (now >= _nextWaitingTicks)
+        {
+            _nextWaitingTicks = now + 1_000;
+            if (_config.SyncTeams && AccountOpen() && _features.Has(FeatureNames.TeamAvailability))
+            {
+                InBackground(ct => _waiting.RefreshIfDueAsync(ct));
+            }
+            else
+            {
+                _waiting.Clear();
+            }
         }
 
         // The currency sync's look for a change: the purse is read and compared with what the server last
@@ -1942,22 +2162,12 @@ public sealed class Plugin : IDalamudPlugin
             // reports only when one of these is there, at most once every five minutes.
             RequestAchievementSync(AchievementTrigger.Look);
 
-            // What waits in the teams, for the count on the Teams entry: once a minute, as the site asks.
-            if (_config.SyncTeams && _store.HasKey && _features.Has(FeatureNames.TeamAvailability))
-            {
-                _ = _waiting.RefreshIfDueAsync(_shutdown.Token);
-            }
-            else
-            {
-                _waiting.Clear();
-            }
-
             // Drop reports: sent every few minutes while on; turning the setting off drops what was kept.
             if (_config.ShareReports)
             {
                 if (DropsActive() || _dropUploader.PendingCount > 0)
                 {
-                    _ = _dropUploader.SendIfDueAsync(force: false, _shutdown.Token);
+                    SendDrops(force: false);
                 }
             }
             else
@@ -1970,12 +2180,12 @@ public sealed class Plugin : IDalamudPlugin
             {
                 if (WorldReportsAllowed())
                 {
-                    _ = _worldWanted.RefreshIfDueAsync(_shutdown.Token);
+                    InBackground(ct => _worldWanted.RefreshIfDueAsync(ct));
                 }
 
                 if (WorldActive() || _worldUploader.PendingCount > 0)
                 {
-                    _ = _worldUploader.SendIfDueAsync(force: false, _shutdown.Token);
+                    SendSpots(force: false);
                 }
             }
             else if (_worldWanted.Current is not null || _worldWanted.IntakeClosed || _worldUploader.PendingCount > 0)
@@ -2033,7 +2243,7 @@ public sealed class Plugin : IDalamudPlugin
                 && _goalsService.NeedsRead(GoalsLanguage(), goalsCid) && !_goalsService.Loading)
             {
                 var goalsLanguage = GoalsLanguage();
-                _ = _goalsService.RefreshAsync(goalsLanguage, goalsCid, _shutdown.Token);
+                InBackground(ct => _goalsService.RefreshAsync(goalsLanguage, goalsCid, ct));
             }
         }
 
@@ -2070,7 +2280,7 @@ public sealed class Plugin : IDalamudPlugin
 
         // Keep the BiS cache warm (reads are cheap: 120/min) for the hover overlay, the open window,
         // or a pending login auto-load.
-        var wantBis = _config.ShowBisTooltip || _bisWindow.IsOpen || _bisLoadPending;
+        var wantBis = _config.ShowBisTooltip || _bisPage.IsShown || _bisLoadPending;
         if (wantBis && now >= _nextBisRefreshTicks && _bisService.IsStale(TimeSpan.FromMinutes(5)))
         {
             _nextBisRefreshTicks = now + 60_000;
@@ -2495,7 +2705,8 @@ public sealed class Plugin : IDalamudPlugin
         _announcePush = false;
         if (!announce)
         {
-            _log.Info($"Gear push (background): {message}");
+            // The log stays English (R5): the localized message is only for the chat; the details are logged by the sync.
+            _log.Info($"Gear push (background): {report.Outcome}.");
             return;
         }
 
@@ -2537,7 +2748,7 @@ public sealed class Plugin : IDalamudPlugin
         _announceInventory = false;
         if (!announce)
         {
-            _log.Info($"Inventory sync (background): {message}");
+            _log.Info($"Inventory sync (background): {report.Outcome}.");
             return;
         }
 
@@ -2576,7 +2787,7 @@ public sealed class Plugin : IDalamudPlugin
     /// </summary>
     private void AnnounceReviewIfNew()
     {
-        if (_reviewAnnounceRunning || _reviewWindow.IsOpen || string.IsNullOrEmpty(_currentCidHash))
+        if (_reviewAnnounceRunning || _review.IsOpen || _reviewPage.Requested || string.IsNullOrEmpty(_currentCidHash))
         {
             return;
         }
@@ -2668,7 +2879,7 @@ public sealed class Plugin : IDalamudPlugin
         _announceWeekly = false;
         if (!announce)
         {
-            _log.Info($"Weekly sync (background): {message}");
+            _log.Info($"Weekly sync (background): {report.Outcome}.");
             return;
         }
 

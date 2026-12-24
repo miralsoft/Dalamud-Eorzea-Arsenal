@@ -1,6 +1,6 @@
 using System.Numerics;
+using ArsenalUI;
 using Dalamud.Bindings.ImGui;
-using Dalamud.Interface;
 using Dalamud.Plugin.Services;
 using EorzeaArsenal.Abstractions;
 using EorzeaArsenal.Core;
@@ -10,46 +10,51 @@ using EorzeaArsenal.Model;
 using EorzeaArsenal.Plugin.Configuration;
 using EorzeaArsenal.Plugin.Gear;
 using EorzeaArsenal.Plugin.Services;
+using EorzeaArsenal.Plugin.UI.Pages;
 
 namespace EorzeaArsenal.Plugin.UI;
+
+/// <summary>The tone of a line of the BiS and goals blocks, which picks its colour in the overlay and in the game's tooltip.</summary>
+public enum TooltipTone
+{
+    /// <summary>The text's own colour.</summary>
+    Plain,
+
+    /// <summary>Reached, enough, held.</summary>
+    Good,
+
+    /// <summary>The right item with something still off, or a count still short.</summary>
+    Partly,
+
+    /// <summary>The wrong item, an empty slot, something not held.</summary>
+    Bad,
+
+    /// <summary>A hint about the plugin rather than the item.</summary>
+    Hint,
+
+    /// <summary>A heading, or a goal named under a piece.</summary>
+    Accent,
+}
 
 /// <summary>
 /// A safe, additive hover overlay. When the user hovers an equippable item, it looks up the BiS
 /// target for that item's <b>slot</b> in the currently selected gearset and shows: the target
 /// item name, the target materia (what to socket), whether you own the target, and how your
-/// equipped piece compares. It is a styled window docked to the native item tooltip (above it, or
-/// below when there is no room; on the cursor side), and never touches the native tooltip — so it
-/// cannot crash the client and is patch-stable (P2/P6). Registered on the UI draw loop.
+/// equipped piece compares. It is ArsenalUI's companion window (the frame of its tooltips and popovers)
+/// docked to the native item tooltip (above it, or below when there is no room; on the cursor side), as
+/// wide as that tooltip, never taking the pointer, and never touches the native tooltip, so it cannot
+/// crash the client and is patch-stable (P2/P6). Registered on the UI draw loop.
 /// </summary>
 public sealed class BisTooltip
 {
+    /// <summary>The transparent margin of the game's tooltip, in screen pixels: the window lines up with its visible frame.</summary>
     private const float FrameInset = 26f;
     private const float Gap = 1f;
     private const float ScreenPadding = 4f;
-    private const string Indent = "    ";
+    private const float SubIndent = 16f;
 
-    private static readonly Vector4 Accent = new(0.62f, 0.82f, 1f, 1f);
-    private static readonly Vector4 Muted = new(0.78f, 0.80f, 0.85f, 1f);
-    private static readonly Vector4 Green = new(0.45f, 0.82f, 0.45f, 1f);
-    private static readonly Vector4 Red = new(0.92f, 0.45f, 0.45f, 1f);
-    private static readonly Vector4 Orange = new(0.96f, 0.62f, 0.22f, 1f);
-    private static readonly Vector4 Yellow = new(0.95f, 0.82f, 0.35f, 1f);
-    private static readonly Vector4 Background = new(0.08f, 0.09f, 0.12f, 0.96f);
-
-    private const ImGuiWindowFlags Flags =
-        ImGuiWindowFlags.NoTitleBar | ImGuiWindowFlags.NoResize | ImGuiWindowFlags.NoMove |
-        ImGuiWindowFlags.NoScrollbar | ImGuiWindowFlags.NoScrollWithMouse | ImGuiWindowFlags.NoSavedSettings |
-        ImGuiWindowFlags.NoInputs | ImGuiWindowFlags.NoFocusOnAppearing | ImGuiWindowFlags.NoNav |
-        ImGuiWindowFlags.AlwaysAutoResize;
-
-    private readonly PluginConfig _config;
-    private readonly Localizer _localizer;
-    private readonly IGameGui _gameGui;
-    private readonly BisService _bis;
-    private readonly GameGearSource _gearSource;
-    private readonly ObtainService _obtain;
-    private readonly SourcingView _sourcing;
-    private readonly ILog _log;
+    /// <summary>The least width of the window, in unscaled pixels, for a small game tooltip.</summary>
+    private const float MinContentWidth = 260f;
 
     private static readonly CharacterDto LiveCharacter = new()
     {
@@ -58,18 +63,32 @@ public sealed class BisTooltip
         CidHash = new string('0', 64),
     };
 
-    private Vector2 _lastSize = new(260f, 90f);
+    private readonly ArsenalUi? _ui;
+    private readonly PluginConfig _config;
+    private readonly Localizer _localizer;
+    private readonly IGameGui _gameGui;
+    private readonly BisService _bis;
+    private readonly GameGearSource _gearSource;
+    private readonly ObtainService _obtain;
+    private readonly SourcingView _sourcing;
+    private readonly ILog _log;
+    private readonly Func<long, IReadOnlyList<GoalHintLine>> _goalHints;
+    private readonly Func<long, string?> _goalMark;
+
+    // The window's size last frame, to choose above or below the game's tooltip.
+    private Vector2 _lastSize = new(320f, 90f);
     private int _cachedItemId = -1;
     private int _cachedGearIndex = -2;
     private ulong _cachedEquippedSig;
+    private DateTimeOffset _cachedFetchedUtc;
+    private long _cachedTicks;
     private List<OverlayLine> _cachedLines = [];
     private string? _cachedHint;
-    private readonly Func<long, IReadOnlyList<GoalHintLine>> _goalHints;
-    private readonly Func<long, string?> _goalMark;
     private IReadOnlyList<GoalHintLine> _goalLines = [];
     private bool _showBisNow;
 
     /// <summary>Creates the overlay.</summary>
+    /// <param name="ui">The ArsenalUI host the overlay draws its content with.</param>
     /// <param name="config">Live config (holds the on/off toggle).</param>
     /// <param name="localizer">UI string resolver.</param>
     /// <param name="gameGui">Provides the hovered item id and addon bounds.</param>
@@ -81,19 +100,29 @@ public sealed class BisTooltip
     /// <param name="log">Diagnostics sink (so a draw failure is recorded, never thrown into the game).</param>
     /// <param name="goalHints">The goal lines for an item (server 1.5), from the goals last read; empty where goals are not offered.</param>
     /// <param name="goalMark">Whether a BiS target is a goal, and of which teams, as a short line under it.</param>
-    public BisTooltip(PluginConfig config, Localizer localizer, IGameGui gameGui, BisService bis, GameGearSource gearSource, ObtainService obtain, IWorldActions world, HoldingsService holdings, ILog log, Func<long, IReadOnlyList<GoalHintLine>> goalHints, Func<long, string?> goalMark)
+    public BisTooltip(ArsenalUi ui, PluginConfig config, Localizer localizer, IGameGui gameGui, BisService bis, GameGearSource gearSource, ObtainService obtain, IWorldActions world, HoldingsService holdings, ILog log, Func<long, IReadOnlyList<GoalHintLine>> goalHints, Func<long, string?> goalMark)
     {
+        _ui = ui;
         _config = config;
         _localizer = localizer;
         _gameGui = gameGui;
         _bis = bis;
         _gearSource = gearSource;
         _obtain = obtain;
-        _sourcing = new SourcingView(localizer, world, obtain, holdings);
+        _sourcing = new SourcingView(localizer, world, obtain, holdings, id => gearSource.GetItemIconId((int)id));
         _log = log;
         _goalHints = goalHints;
         _goalMark = goalMark;
     }
+
+    /// <summary>The heading of the goals block, the same in the window and in the game's tooltip.</summary>
+    public string GoalsHeader => T(LocKeys.GoalTooltipHeader);
+
+    /// <summary>The heading of the BiS block, the same in the window and in the game's tooltip.</summary>
+    public string Header => T(LocKeys.BisTooltipHeader);
+
+    /// <summary>The tone of the headings, for <see cref="GameTooltipColor"/>.</summary>
+    public static TooltipTone HeaderTone => TooltipTone.Accent;
 
     private string T(string key) => _localizer.Get(key);
 
@@ -110,58 +139,14 @@ public sealed class BisTooltip
         }
     }
 
-    private void DrawInternal()
-    {
-        if (!_config.Enabled || _config.BisPlacement == BisTooltipPlacement.Tooltip)
-        {
-            return;
-        }
-
-        var raw = _gameGui.HoveredItem;
-        if (raw is 0 or > uint.MaxValue)
-        {
-            return;
-        }
-
-        var itemId = ItemIdNormalizer.Normalize((uint)raw);
-
-        // The goals block (server 1.5) shows with or without the BiS block: it has its own reason to be there.
-        _goalLines = _goalHints(itemId);
-        var showBis = _config.ShowBisTooltip;
-        if (showBis)
-        {
-            var gearIndex = _gearSource.GetCurrentGearsetIndex();
-            var equippedSig = _gearSource.GetEquippedSignature();
-
-            // Recompute when the hovered item, the gearset, or the worn gear changes — so the
-            // comparison is always live (e.g. right after swapping a piece), independent of the cache.
-            if (itemId != _cachedItemId || gearIndex != _cachedGearIndex || equippedSig != _cachedEquippedSig)
-            {
-                _cachedItemId = itemId;
-                _cachedGearIndex = gearIndex;
-                _cachedEquippedSig = equippedSig;
-                _cachedLines = BuildLines(itemId, gearIndex);
-                _cachedHint = _cachedLines.Count == 0 ? NoTargetHint(itemId, gearIndex) : null;
-            }
-        }
-
-        _showBisNow = showBis && (_cachedLines.Count > 0 || _cachedHint is not null);
-        if ((!_showBisNow && _goalLines.Count == 0) || !TryGetDockPosition(out var position))
-        {
-            return;
-        }
-
-        DrawWindow(position);
-    }
-
-    /// <summary>The colour of a goal line, the same palette as the BiS lines (so the game's tooltip maps it too).</summary>
+    /// <summary>The tone of a goal line, the same scale as the BiS lines (so the game's tooltip maps it too).</summary>
     /// <param name="tone">The line's tone.</param>
-    /// <returns>The colour.</returns>
-    public static Vector4 ColorOf(GoalHintTone tone) => tone switch
+    /// <returns>The tone.</returns>
+    public static TooltipTone ToneOf(GoalHintTone tone) => tone switch
     {
-        GoalHintTone.Good => Green,
-        GoalHintTone.Missing => Orange,
-        _ => Muted,
+        GoalHintTone.Good => TooltipTone.Good,
+        GoalHintTone.Missing => TooltipTone.Partly,
+        _ => TooltipTone.Plain,
     };
 
     /// <summary>The goal lines for the hovered item, for the game's tooltip. Framework thread.</summary>
@@ -172,18 +157,12 @@ public sealed class BisTooltip
         return raw is 0 or > uint.MaxValue ? [] : _goalHints(ItemIdNormalizer.Normalize((uint)raw));
     }
 
-    /// <summary>The heading of the goals block, the same in the window and in the game's tooltip.</summary>
-    public string GoalsHeader => T(LocKeys.GoalTooltipHeader);
-
-    /// <summary>The heading of the BiS block, the same in the window and in the game's tooltip.</summary>
-    public string Header => T(LocKeys.BisTooltipHeader);
-
     /// <summary>
-    /// The short form for the game's own tooltip: what the window says for the hovered item, as coloured
-    /// lines of text without icons and without the sourcing chain, which needs the window's room.
+    /// The short form for the game's own tooltip: what the window says for the hovered item, as toned lines
+    /// of text without icons and without the sourcing chain, which needs the window's room.
     /// </summary>
     /// <returns>The lines, empty when there is nothing to say for this item. Framework thread.</returns>
-    public IReadOnlyList<(string Text, Vector4 Color)> TooltipLines()
+    public IReadOnlyList<(string Text, TooltipTone Tone)> TooltipLines()
     {
         var raw = _gameGui.HoveredItem;
         if (raw is 0 or > uint.MaxValue)
@@ -194,12 +173,12 @@ public sealed class BisTooltip
         var itemId = ItemIdNormalizer.Normalize((uint)raw);
         var gearIndex = _gearSource.GetCurrentGearsetIndex();
         var lines = BuildLines(itemId, gearIndex);
-        var text = new List<(string, Vector4)>();
+        var text = new List<(string, TooltipTone)>();
         if (lines.Count == 0)
         {
             if (NoTargetHint(itemId, gearIndex) is { } hint)
             {
-                text.Add((hint, Yellow));
+                text.Add((hint, TooltipTone.Hint));
             }
 
             return text;
@@ -223,63 +202,108 @@ public sealed class BisTooltip
     /// edge around every letter and read badly on the light tooltip. The rows, light-theme shade in brackets:
     /// 45 green (#199400), 508 red (#C34646), 32 orange (#A34C00), 25 yellow (#919111), 37 blue (#005791).
     /// </remarks>
-    /// <param name="color">The window's colour of the line.</param>
+    /// <param name="tone">The line's tone.</param>
     /// <returns>The <c>UIColor</c> row for the game's tooltip.</returns>
-    public static uint? GameTooltipColor(Vector4 color) =>
-        color == Green ? 45u
-        : color == Red ? 508u
-        : color == Orange ? 32u
-        : color == Yellow ? 25u
-        : color == Accent ? 37u
-        : null;
-
-    /// <summary>The colour of the heading in the window, for <see cref="GameTooltipColor"/>.</summary>
-    public static Vector4 HeaderColor => Accent;
-
-    /// <summary>The window's <see cref="DrawLine"/> as plain coloured lines, in the same order and colours, without what is worn.</summary>
-    private void AddTextLines(List<(string, Vector4)> text, OverlayLine line)
+    public static uint? GameTooltipColor(TooltipTone tone) => tone switch
     {
-        var clean = line.Missing.Count == 0 && line.Wrong.Count == 0 && !line.HqMissing;
-        var (mark, color) = line.Status switch
+        TooltipTone.Good => 45u,
+        TooltipTone.Bad => 508u,
+        TooltipTone.Partly => 32u,
+        TooltipTone.Hint => 25u,
+        TooltipTone.Accent => 37u,
+        _ => null,
+    };
+
+    private void DrawInternal()
+    {
+        if (_ui is not { } ui || !_config.Enabled || _config.BisPlacement == BisTooltipPlacement.Tooltip)
         {
-            SlotMatch.Match when clean => ("✓", Green),
-            SlotMatch.Match => ("!", Orange),
-            _ => ("×", Red),
+            return;
+        }
+
+        var raw = _gameGui.HoveredItem;
+        if (raw is 0 or > uint.MaxValue)
+        {
+            return;
+        }
+
+        var itemId = ItemIdNormalizer.Normalize((uint)raw);
+
+        // The goals block (server 1.5) shows with or without the BiS block: it has its own reason to be there.
+        _goalLines = _goalHints(itemId);
+        var showBis = _config.ShowBisTooltip;
+        if (showBis)
+        {
+            var gearIndex = _gearSource.GetCurrentGearsetIndex();
+            var equippedSig = _gearSource.GetEquippedSignature();
+
+            // Recompute when the hovered item, the gearset, or the worn gear changes, so the comparison
+            // is always live (e.g. right after swapping a piece), independent of the cache.
+            //
+            // And once a second beside that: a piece picked up changes "not owned" without changing any of these.
+            var now = Environment.TickCount64;
+            if (itemId != _cachedItemId || gearIndex != _cachedGearIndex || equippedSig != _cachedEquippedSig ||
+                _bis.FetchedUtc != _cachedFetchedUtc || now - _cachedTicks >= 1_000)
+            {
+                _cachedTicks = now;
+                _cachedFetchedUtc = _bis.FetchedUtc;
+                _cachedItemId = itemId;
+                _cachedGearIndex = gearIndex;
+                _cachedEquippedSig = equippedSig;
+                _cachedLines = BuildLines(itemId, gearIndex);
+                _cachedHint = _cachedLines.Count == 0 ? NoTargetHint(itemId, gearIndex) : null;
+            }
+        }
+
+        _showBisNow = showBis && (_cachedLines.Count > 0 || _cachedHint is not null);
+        if ((!_showBisNow && _goalLines.Count == 0) || !TryGetGameTooltip(out var tooltip))
+        {
+            return;
+        }
+
+        DrawWindow(ui, tooltip);
+    }
+
+    /// <summary>The window's <see cref="DrawLine"/> as plain toned lines, in the same order and tones, without what is worn.</summary>
+    private void AddTextLines(List<(string, TooltipTone)> text, OverlayLine line)
+    {
+        const string indent = "    ";
+        var (mark, tone) = Mark(line) switch
+        {
+            GearMark.Done => ("✓", TooltipTone.Good),
+            GearMark.Partly => ("!", TooltipTone.Partly),
+            _ => ("×", TooltipTone.Bad),
         };
 
-        var slotName = _localizer.Get(SlotNames.LocKey(line.Slot));
-        var source = SourceLabel(line.Source);
-        var suffix = source is null ? string.Empty : $" · {source}";
-        var hq = line.TargetHq ? $" {T(LocKeys.BisHq)}" : string.Empty;
-        text.Add(($"{mark} {slotName}: {line.TargetName}{hq} · iLvl {line.TargetIlvl}{suffix}", color));
+        text.Add(($"{mark} {MainText(line)}", tone));
 
         // The target is a goal already: say so right under it (the operator, 2026-11-29).
         if (_goalMark(line.TargetItemId) is { } goal)
         {
-            text.Add((Indent + goal, Accent));
+            text.Add((indent + goal, TooltipTone.Accent));
         }
 
         if (line.HqMissing)
         {
-            text.Add((Indent + T(LocKeys.BisHqMissing), Orange));
+            text.Add((indent + T(LocKeys.BisHqMissing), TooltipTone.Partly));
         }
 
         // What is worn is left out here, unlike in the window: in the game's tooltip the player is usually
         // hovering that very piece, so the line would only repeat the tooltip's own heading.
         if (line.Status is SlotMatch.ItemDiffers or SlotMatch.MissingCurrent)
         {
-            text.Add((Indent + (line.Owned ? T(LocKeys.BisOwned) : T(LocKeys.BisNotOwned)), line.Owned ? Green : Red));
+            text.Add((indent + (line.Owned ? T(LocKeys.BisOwned) : T(LocKeys.BisNotOwned)), line.Owned ? TooltipTone.Good : TooltipTone.Bad));
         }
 
         if (line.Wrong.Count > 0)
         {
-            text.Add((Indent + _localizer.Get(LocKeys.BisMateriaWrong, string.Join(", ", line.Wrong)), Red));
+            text.Add((indent + _localizer.Get(LocKeys.BisMateriaWrong, string.Join(", ", line.Wrong)), TooltipTone.Bad));
         }
 
         if (line.Missing.Count > 0)
         {
             var key = line.Status == SlotMatch.Match ? LocKeys.BisMateriaMissing : LocKeys.BisMateriaList;
-            text.Add((Indent + _localizer.Get(key, string.Join(", ", line.Missing)), line.Status == SlotMatch.Match ? Orange : Muted));
+            text.Add((indent + _localizer.Get(key, string.Join(", ", line.Missing)), line.Status == SlotMatch.Match ? TooltipTone.Partly : TooltipTone.Plain));
         }
     }
 
@@ -385,110 +409,141 @@ public sealed class BisTooltip
         return null;
     }
 
-    private void DrawWindow(Vector2 position)
+    /// <summary>
+    /// The window: ArsenalUI's companion frame, placed every frame beside the game's tooltip, its content drawn
+    /// with ArsenalUI inside the host's frame scope. The scope is opened only when there is something to show,
+    /// so a frame without a hover costs nothing. The first block's heading is the window's title; the goals
+    /// under the BiS lines start at a labelled rule.
+    /// </summary>
+    private void DrawWindow(ArsenalUi ui, GameTooltip tooltip)
     {
-        ImGui.SetNextWindowPos(position);
-        ImGui.PushStyleVar(ImGuiStyleVar.WindowRounding, 7f);
-        ImGui.PushStyleVar(ImGuiStyleVar.WindowPadding, new Vector2(11f, 9f));
-        ImGui.PushStyleVar(ImGuiStyleVar.WindowBorderSize, 1.5f);
-        ImGui.PushStyleColor(ImGuiCol.WindowBg, Background);
-        ImGui.PushStyleColor(ImGuiCol.Border, Accent);
+        using var ar = ui.BeginFrame();
+        var width = MathF.Max(MinContentWidth, (tooltip.Size.X - (FrameInset * 2f)) / ar.Scale);
+        var (position, pivot) = Dock(tooltip);
 
-        if (ImGui.Begin("##EorzeaArsenalBisOverlay", Flags))
+        // The whole window as wide as the game's tooltip (outer width); ArsenalUI keeps it on the screen and names
+        // its window after the plugin (1.3).
+        if (!ar.BeginCompanion("bis", position, pivot, width, _showBisNow ? Header : GoalsHeader, outerWidth: true))
+        {
+            return;
+        }
+
+        if (_showBisNow)
+        {
+            if (_cachedLines.Count > 0)
+            {
+                foreach (var line in _cachedLines)
+                {
+                    DrawLine(ar, line);
+                }
+            }
+            else if (_cachedHint is not null)
+            {
+                ar.Paragraph(_cachedHint, ar.Style.Wait.Text);
+            }
+        }
+
+        if (_goalLines.Count > 0)
         {
             if (_showBisNow)
             {
-                IconText(FontAwesomeIcon.Gem, Accent, T(LocKeys.BisTooltipHeader));
-                ImGui.Separator();
-                if (_cachedLines.Count > 0)
-                {
-                    foreach (var line in _cachedLines)
-                    {
-                        DrawLine(line);
-                    }
-                }
-                else if (_cachedHint is not null)
-                {
-                    ImGui.TextColored(Yellow, _cachedHint);
-                }
+                ar.Divider(GoalsHeader);
             }
 
-            if (_goalLines.Count > 0)
+            foreach (var line in _goalLines)
             {
-                if (_showBisNow)
-                {
-                    ImGui.Spacing();
-                }
-
-                IconText(FontAwesomeIcon.Bullseye, Accent, GoalsHeader);
-                ImGui.Separator();
-                foreach (var line in _goalLines)
-                {
-                    ImGui.TextColored(ColorOf(line.Tone), line.Text);
-                }
+                DrawGoalLine(ar, line);
             }
-
-            _lastSize = ImGui.GetWindowSize();
         }
 
-        ImGui.End();
-        ImGui.PopStyleColor(2);
-        ImGui.PopStyleVar(3);
+        _lastSize = ImGui.GetWindowSize();
+        ar.EndCompanion();
     }
 
-    private void DrawLine(OverlayLine line)
+    /// <summary>A goal line in its tone: reached and missing with their state's icon, anything else as plain text.</summary>
+    private static void DrawGoalLine(ArFrame ar, GoalHintLine line)
+    {
+        switch (line.Tone)
+        {
+            case GoalHintTone.Good:
+                GearMarks.Line(ar, GearMark.Done, line.Text);
+                break;
+            case GoalHintTone.Missing:
+                GearMarks.Line(ar, GearMark.Short, line.Text);
+                break;
+            default:
+                ar.Paragraph(line.Text, ar.Style.Text);
+                break;
+        }
+    }
+
+    /// <summary>The state of a line: right and complete, the right item with something off, or the wrong item or none.</summary>
+    private static GearMark Mark(OverlayLine line)
     {
         var clean = line.Missing.Count == 0 && line.Wrong.Count == 0 && !line.HqMissing;
-        var (icon, color) = line.Status switch
-        {
-            SlotMatch.Match when clean => (FontAwesomeIcon.Check, Green),
-            // Item correct, only materia off → orange warning; wrong/empty item → red.
-            SlotMatch.Match => (FontAwesomeIcon.ExclamationTriangle, Orange),
-            SlotMatch.ItemDiffers => (FontAwesomeIcon.Times, Red),
-            _ => (FontAwesomeIcon.Times, Red),
-        };
 
+        // Item correct, only materia off: partly. Wrong or empty item: wrong.
+        return line.Status switch
+        {
+            SlotMatch.Match when clean => GearMark.Done,
+            SlotMatch.Match => GearMark.Partly,
+            _ => GearMark.Wrong,
+        };
+    }
+
+    // "iLvl 780" kept on one line where ArsenalUI wraps (it never breaks at a no-break space); the game's own tooltip
+    // gets a plain space.
+    private const string IlvlGap = "\u00A0";
+
+    private string MainText(OverlayLine line, string gap = " ")
+    {
         var slotName = _localizer.Get(SlotNames.LocKey(line.Slot));
         var source = SourceLabel(line.Source);
         var suffix = source is null ? string.Empty : $" · {source}";
         var hq = line.TargetHq ? $" {T(LocKeys.BisHq)}" : string.Empty;
-        IconText(icon, color, $"{slotName}: {line.TargetName}{hq} · iLvl {line.TargetIlvl}{suffix}");
+        return $"{slotName}: {line.TargetName}{hq} · iLvl{gap}{line.TargetIlvl}{suffix}";
+    }
 
-        // The target is a goal already: say so right under it (the operator, 2026-11-29).
+    private void DrawLine(ArFrame ar, OverlayLine line)
+    {
+        GearMarks.Line(ar, Mark(line), MainText(line, IlvlGap));
+
+        ImGui.Indent(ar.Px(SubIndent));
+
+        // The target is a goal already: say so right under it (the operator, 2026-11-29), as the BiS page does.
         if (_goalMark(line.TargetItemId) is { } goal)
         {
-            ImGui.TextColored(Accent, Indent + goal);
+            ar.Paragraph(goal, ar.Style.AccentText);
         }
 
         // The right piece in NQ where the target asks for HQ: not reached, and the only thing left to do.
         if (line.HqMissing)
         {
-            ImGui.TextColored(Orange, Indent + T(LocKeys.BisHqMissing));
+            GearMarks.Line(ar, GearMark.Partly, T(LocKeys.BisHqMissing));
         }
 
         if (line.Status == SlotMatch.ItemDiffers && line.EquippedName is not null)
         {
-            var equipped = line.EquippedIlvl is { } ilvl ? $"{line.EquippedName} · iLvl {ilvl}" : line.EquippedName;
-            ImGui.TextColored(Muted, Indent + _localizer.Get(LocKeys.BisYouHave, equipped));
+            var equipped = line.EquippedIlvl is { } ilvl ? $"{line.EquippedName} · iLvl{IlvlGap}{ilvl}" : line.EquippedName;
+            ar.Caption(_localizer.Get(LocKeys.BisYouHave, equipped));
         }
 
         if (line.Status is SlotMatch.ItemDiffers or SlotMatch.MissingCurrent)
         {
-            ImGui.TextColored(line.Owned ? Green : Red, Indent + (line.Owned ? T(LocKeys.BisOwned) : T(LocKeys.BisNotOwned)));
+            // Owned and not worn is a state of its own (a box), not "done": it still has to be put on.
+            GearMarks.Line(ar, line.Owned ? GearMark.Owned : GearMark.Wrong, line.Owned ? T(LocKeys.BisOwned) : T(LocKeys.BisNotOwned));
 
-            // Not the right one and you do not own it yet → show how to get it, right on the hover.
+            // Not the right one and you do not own it yet: show how to get it, right on the hover.
             if (!line.Owned && _config.BisShowSourcing && _obtain.TryGet(line.TargetItemId, out var info) && info?.Routes is { Count: > 0 } routes)
             {
-                ImGui.Indent();
-                _sourcing.DrawInline(info.Source, routes, line.EquippedItemId);
-                ImGui.Unindent();
+                _sourcing.Draw(ar, info.Source, routes, line.EquippedItemId, heading: false, full: false);
             }
         }
 
-        // Wrong materia (equipped but not BiS) in red — these need replacing.
+        // Wrong materia (equipped but not BiS): these need replacing.
         if (line.Wrong.Count > 0)
         {
-            ImGui.TextColored(Red, Indent + _localizer.Get(LocKeys.BisMateriaWrong, string.Join(", ", line.Wrong)));
+            GearMarks.Line(ar, GearMark.Wrong, _localizer.Get(LocKeys.BisMateriaWrong, string.Join(", ", line.Wrong)));
         }
 
         // Missing materia: for a matching item these are what to socket ("Missing:"); for a
@@ -496,14 +551,23 @@ public sealed class BisTooltip
         if (line.Missing.Count > 0)
         {
             var key = line.Status == SlotMatch.Match ? LocKeys.BisMateriaMissing : LocKeys.BisMateriaList;
-            var lineColor = line.Status == SlotMatch.Match ? Orange : Muted;
-            ImGui.TextColored(lineColor, Indent + _localizer.Get(key, string.Join(", ", line.Missing)));
+            var text = _localizer.Get(key, string.Join(", ", line.Missing));
+            if (line.Status == SlotMatch.Match)
+            {
+                GearMarks.Line(ar, GearMark.Partly, text);
+            }
+            else
+            {
+                ar.Caption(text);
+            }
         }
+
+        ImGui.Unindent(ar.Px(SubIndent));
     }
 
     /// <summary>
     /// When the current gearset has no BiS target at all, returns a hint (so hovering gear isn't a
-    /// confusing silent no-op) — but only once a fetch has actually completed, and only for
+    /// confusing silent no-op), but only once a fetch has actually completed, and only for
     /// equippable items. Returns <see langword="null"/> otherwise.
     /// </summary>
     private string? NoTargetHint(int itemId, int gearIndex)
@@ -534,49 +598,59 @@ public sealed class BisTooltip
         return key is not null ? _localizer.Get(key) : char.ToUpperInvariant(source[0]) + source[1..];
     }
 
-    private static void IconText(FontAwesomeIcon icon, Vector4 color, string text)
-    {
-        ImGui.PushFont(UiBuilder.IconFont);
-        ImGui.TextColored(color, icon.ToIconString());
-        ImGui.PopFont();
-        ImGui.SameLine();
-        ImGui.TextColored(color, text);
-    }
-
     /// <summary>
-    /// Docks the overlay to the native <c>ItemDetail</c> addon: above it when there is room (else
-    /// below), aligned to the edge nearest the cursor (right edge when the tooltip is left of the
-    /// cursor, otherwise left edge), clamped on-screen. Returns <see langword="false"/> when no
+    /// Where the native <c>ItemDetail</c> addon stands on the screen. Returns <see langword="false"/> when no
     /// native tooltip is visible.
     /// </summary>
-    private bool TryGetDockPosition(out Vector2 position)
+    private bool TryGetGameTooltip(out GameTooltip tooltip)
     {
-        position = default;
-
+        tooltip = default;
         var addon = _gameGui.GetAddonByName("ItemDetail", 1);
         if (addon.IsNull || !addon.IsVisible)
         {
             return false;
         }
 
-        var anchor = addon.Position;
-        var display = ImGui.GetIO().DisplaySize;
-
-        var mouse = ImGui.GetMousePos();
-        var tooltipLeftOfCursor = anchor.X + (addon.ScaledWidth * 0.5f) < mouse.X;
-        var x = tooltipLeftOfCursor
-            ? anchor.X + addon.ScaledWidth - _lastSize.X - FrameInset
-            : anchor.X + FrameInset;
-
-        var aboveY = anchor.Y - _lastSize.Y - Gap;
-        var y = aboveY >= ScreenPadding ? aboveY : anchor.Y + addon.ScaledHeight + Gap;
-
-        x = Math.Clamp(x, ScreenPadding, Math.Max(ScreenPadding, display.X - _lastSize.X - ScreenPadding));
-        y = Math.Clamp(y, ScreenPadding, Math.Max(ScreenPadding, display.Y - _lastSize.Y - ScreenPadding));
-
-        position = new Vector2(x, y);
+        tooltip = new GameTooltip(addon.Position, new Vector2(addon.ScaledWidth, addon.ScaledHeight));
         return true;
     }
+
+    /// <summary>
+    /// Docks the window to the game's tooltip: above it when there is room (else below), aligned to the edge
+    /// nearest the cursor (right edge when the tooltip is left of the cursor, otherwise left edge), as a point
+    /// and the window's pivot on it, so it grows away from the tooltip whatever its height. ArsenalUI keeps the
+    /// whole window on the screen.
+    /// </summary>
+    private (Vector2 Position, Vector2 Pivot) Dock(GameTooltip tooltip)
+    {
+        var anchor = tooltip.Position;
+
+        var tooltipLeftOfCursor = anchor.X + (tooltip.Size.X * 0.5f) < ImGui.GetMousePos().X;
+        float x;
+        float pivotX;
+        if (tooltipLeftOfCursor)
+        {
+            x = anchor.X + tooltip.Size.X - FrameInset;
+            pivotX = 1f;
+        }
+        else
+        {
+            x = anchor.X + FrameInset;
+            pivotX = 0f;
+        }
+
+        if (anchor.Y - Gap - _lastSize.Y >= ScreenPadding)
+        {
+            return (new Vector2(x, anchor.Y - Gap), new Vector2(pivotX, 1f));
+        }
+
+        return (new Vector2(x, anchor.Y + tooltip.Size.Y + Gap), new Vector2(pivotX, 0f));
+    }
+
+    /// <summary>The game's item tooltip on the screen.</summary>
+    /// <param name="Position">Its top left corner, in screen pixels.</param>
+    /// <param name="Size">Its size, in screen pixels.</param>
+    private readonly record struct GameTooltip(Vector2 Position, Vector2 Size);
 
     private readonly record struct OverlayLine(
         string Slot,

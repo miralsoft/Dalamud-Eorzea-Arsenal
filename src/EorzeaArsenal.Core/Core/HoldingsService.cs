@@ -9,8 +9,8 @@ namespace EorzeaArsenal.Core;
 /// a live game read cannot match, because it includes retainers (as of their last visit) from the last
 /// inventory sync. Reads are batched (60 ids/call) and de-duplicated; the cache is cleared on
 /// <see cref="Invalidate"/> (call it after an inventory sync) so counts refresh. No game dependencies,
-/// so it lives in Core and is unit-tested; never throws — a failed fetch leaves ids uncached for retry
-/// (R8/P2). Callers should fall back to the live count until a holdings count is present.
+/// so it lives in Core and is unit-tested; never throws, and a failed fetch leaves ids uncached for a retry
+/// after a pause (R8/P2, R23). Callers should fall back to the live count until a holdings count is present.
 /// </summary>
 public sealed class HoldingsService
 {
@@ -24,6 +24,7 @@ public sealed class HoldingsService
     private readonly ConcurrentDictionary<long, IReadOnlyList<HoldingStack>> _breakdown = new();
     private readonly ConcurrentDictionary<long, byte> _inFlight = new();
     private readonly Func<long?>? _characterId;
+    private readonly ReadPause _pause;
 
     /// <summary>Creates the holdings service.</summary>
     /// <param name="api">HTTP client.</param>
@@ -34,8 +35,10 @@ public sealed class HoldingsService
     /// than whichever one the account last made active. Must be cheap and thread-safe (a cached value,
     /// not a game read); <see langword="null"/> leaves the choice to the server.
     /// </param>
-    public HoldingsService(IApiClient api, ITokenStore tokens, ILog log, Func<long?>? characterId = null)
+    /// <param name="clock">The clock for the pause after a failed read; null for the real one.</param>
+    public HoldingsService(IApiClient api, ITokenStore tokens, ILog log, Func<long?>? characterId = null, IClock? clock = null)
     {
+        _pause = new ReadPause(clock);
         _api = api;
         _tokens = tokens;
         _log = log;
@@ -64,7 +67,10 @@ public sealed class HoldingsService
         _cache.Clear();
         _breakdown.Clear();
         _inFlight.Clear();
+        _pause.Clear();
     }
+
+    private static string PauseKey(long id) => id.ToString(System.Globalization.CultureInfo.InvariantCulture);
 
     /// <summary>
     /// Ensures the given ids are counted, fetching only those neither cached nor in flight, in chunks
@@ -83,7 +89,7 @@ public sealed class HoldingsService
         var todo = new List<long>();
         foreach (var id in itemIds)
         {
-            if (id > 0 && !_cache.ContainsKey(id) && _inFlight.TryAdd(id, 0))
+            if (id > 0 && !_cache.ContainsKey(id) && !_pause.Holds(PauseKey(id)) && _inFlight.TryAdd(id, 0))
             {
                 todo.Add(id);
             }
@@ -96,7 +102,7 @@ public sealed class HoldingsService
 
         try
         {
-            for (var start = 0; start < todo.Count; start += MaxIdsPerCall)
+            for (var start = 0; start < todo.Count && !_pause.HoldsAll; start += MaxIdsPerCall)
             {
                 ct.ThrowIfCancellationRequested();
                 var chunk = todo.GetRange(start, Math.Min(MaxIdsPerCall, todo.Count - start));
@@ -124,6 +130,11 @@ public sealed class HoldingsService
         if (!result.IsSuccess)
         {
             _log.Info($"Holdings fetch failed for {chunk.Count} id(s): {result.Error?.Kind}.");
+            foreach (var id in chunk)
+            {
+                _pause.Failed(PauseKey(id), result.Error);
+            }
+
             return;
         }
 

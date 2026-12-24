@@ -18,6 +18,15 @@ public interface ILog
     /// <summary>Logs an error.</summary>
     /// <param name="message">The message (no secrets/PII).</param>
     void Error(string message);
+
+    /// <summary>
+    /// Logs detail for finding faults, not meant for a player (shown only at the verbose level and under the
+    /// log page's debug filter). Discarded by default, so existing sinks need not implement it.
+    /// </summary>
+    /// <param name="message">The message (no secrets/PII).</param>
+    void Debug(string message)
+    {
+    }
 }
 
 /// <summary>An <see cref="ILog"/> that discards everything. Useful as a default and in tests.</summary>

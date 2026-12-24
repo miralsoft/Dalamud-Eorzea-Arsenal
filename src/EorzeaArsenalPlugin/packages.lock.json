@@ -2,6 +2,12 @@
   "version": 1,
   "dependencies": {
     "net10.0-windows7.0": {
+      "ArsenalUI": {
+        "type": "Direct",
+        "requested": "[1.3.0, 1.3.0]",
+        "resolved": "1.3.0",
+        "contentHash": "eik/hrJAo4UAdEi8yzSgflDTUgJwEoSCPIXIO6qS8dFLEiS2FYD58n9iKt8n6isZlluIV1Vpd8hqEAEg4Jj07w=="
+      },
       "DalamudPackager": {
         "type": "Direct",
         "requested": "[15.0.0, )",

@@ -1,39 +1,43 @@
 using System.Globalization;
-using System.Numerics;
+using ArsenalUI;
 using Dalamud.Bindings.ImGui;
+using Dalamud.Interface;
 using Dalamud.Interface.Utility.Raii;
 using EorzeaArsenal.Abstractions;
 using EorzeaArsenal.Core;
 using EorzeaArsenal.Localization;
 using EorzeaArsenal.Model;
 
-namespace EorzeaArsenal.Plugin.UI;
+namespace EorzeaArsenal.Plugin.UI.Pages;
 
 /// <summary>
-/// The "Zeiten" tab of the Teams window (server 1.5): open polls answered with three buttons and from the
+/// The "Zeiten" tab of the Teams page (server 1.5): open polls answered with a choice of three and from the
 /// player's own times, "not tonight", the player's times read-only (the plan of this week and the next,
 /// the absences) and the team's next evening in numbers. Painting plans, the rhythm and settling polls stay
 /// on the website, which a link opens.
 /// </summary>
 /// <remarks>
+/// <para>
 /// Reads follow the contract's limits: the polls when the tab opens and after an answer, never on a short
 /// timer, and never twice within ten seconds; the team's pulse every ten seconds while the tab is drawn,
 /// and the rest only read again when its mark changed.
+/// </para>
+/// <para>
+/// The player's times are shown as text, as in 1.x: which plan holds this week and the next. Painting stays on
+/// the website, which a link opens.
+/// </para>
 /// </remarks>
-public sealed class TimesView
+public sealed class TeamsTimesTab
 {
-    private static readonly Vector4 Green = new(0.4f, 0.8f, 0.4f, 1f);
-    private static readonly Vector4 Yellow = new(0.9f, 0.8f, 0.3f, 1f);
-    private static readonly Vector4 Red = new(0.9f, 0.4f, 0.4f, 1f);
-    private static readonly Vector4 Dim = new(0.65f, 0.65f, 0.65f, 1f);
-    private static readonly Vector4 Selected = new(0.25f, 0.45f, 0.7f, 1f);
-
     private const long PollsMinGapMs = 10_000;
     private const long PulseGapMs = 10_000;
+    private const string NotTonightConfirm = "##notTonight";
+    private const string DeleteConfirm = "##deleteMyAbsence";
 
     private readonly Localizer _localizer;
     private readonly TeamsService _teams;
     private readonly WaitingCounter _waiting;
+    private readonly Action<string, bool> _notify;
     private readonly Func<string, bool> _hasFeature;
     private readonly Action<string> _openApp;
     private readonly ILog _log;
@@ -60,25 +64,33 @@ public sealed class TimesView
     private long _pulseTicks;
     private volatile bool _pulseRunning;
 
+    // Counts the times everything was let go, so a read under way does not bring an old account's names back.
+    private volatile int _epoch;
+
     private volatile bool _busy;
     private volatile string? _message;
-    private long? _confirmNotTonight; // 0 = every team, else the team
-    private bool _confirmOpen;
+    private long _confirmNotTonight; // 0 = every team, else the team
 
-    /// <summary>Creates the view.</summary>
+    // The own absence whose deletion waits for its confirmation, and its dates for the question.
+    private long _confirmDelete;
+    private string _confirmDeleteText = string.Empty;
+
+    /// <summary>Creates the tab.</summary>
     /// <param name="localizer">UI string resolver.</param>
     /// <param name="teams">The teams service (holds the key).</param>
     /// <param name="waiting">The waiting counts, expired after an answer.</param>
     /// <param name="hasFeature">Whether the server lists a feature.</param>
     /// <param name="openApp">Opens a path of the website (starting with <c>/</c>).</param>
+    /// <param name="notify">Shows a write's outcome as a toast (from any thread).</param>
     /// <param name="log">Diagnostics sink.</param>
-    public TimesView(Localizer localizer, TeamsService teams, WaitingCounter waiting, Func<string, bool> hasFeature, Action<string> openApp, ILog log)
+    public TeamsTimesTab(Localizer localizer, TeamsService teams, WaitingCounter waiting, Func<string, bool> hasFeature, Action<string> openApp, Action<string, bool> notify, ILog log)
     {
         _localizer = localizer;
         _teams = teams;
         _waiting = waiting;
         _hasFeature = hasFeature;
         _openApp = openApp;
+        _notify = notify;
         _log = log;
     }
 
@@ -113,38 +125,62 @@ public sealed class TimesView
         _weekDue = true;
     }
 
+    /// <summary>Told after an absence was written here, so the absence tab reads again.</summary>
+    internal Action? AbsencesChanged { get; init; }
+
+    /// <summary>An absence was written on the absence tab: the own times and the team's week count with it.</summary>
+    public void AbsencesWritten()
+    {
+        _timesDue = true;
+        _weekDue = true;
+    }
+
+    /// <summary>Lets go of everything read, names included, after the key went away.</summary>
+    public void Forget()
+    {
+        _epoch++;
+        _polls = null;
+        _pollsError = null;
+        _pollsReadTicks = 0;
+        _times = null;
+        _timesError = null;
+        _week = null;
+        _nextWeek = null;
+        _weekTeamId = 0;
+        _pulseTeamId = 0;
+        _pulseMark = null;
+        _message = null;
+        Invalidate();
+    }
+
     /// <summary>Draws the tab for one team.</summary>
-    /// <param name="teamId">The team chosen in the window.</param>
-    public void Draw(long teamId)
+    /// <param name="ar">The frame scope.</param>
+    /// <param name="teamId">The team chosen on the page.</param>
+    public void Draw(ArFrame ar, long teamId)
     {
         Pulse(teamId);
         LoadDue(teamId);
 
         if (_message is { } message)
         {
-            Wrapped(Yellow, message);
-            ImGui.Spacing();
+            // Only what went wrong; a write that went through says so as a toast, as on the events tab.
+            ar.Callout(T(LocKeys.TeamsTabTimes), message, CalloutKind.Warning);
         }
 
-        using var child = ImRaii.Child("##timesView", Vector2.Zero, false);
-
+        // The main window's content scrolls; the tab draws no scroll region of its own.
         if (PollsOffered)
         {
-            DrawPolls(teamId);
-            ImGui.Spacing();
-            ImGui.Separator();
-            ImGui.Spacing();
+            DrawPolls(ar, teamId);
+            ar.Divider();
         }
 
         if (TimesOffered)
         {
-            DrawNotTonight(teamId);
-            ImGui.Spacing();
-            DrawMyTimes(teamId);
-            ImGui.Spacing();
-            ImGui.Separator();
-            ImGui.Spacing();
-            DrawEvening(teamId);
+            DrawNotTonight(ar, teamId);
+            ar.Gap();
+            DrawMyTimes(ar, teamId);
+            ar.Divider();
+            DrawEvening(ar, teamId);
         }
     }
 
@@ -202,11 +238,17 @@ public sealed class TimesView
             _pollsDue = false;
             _pollsReadTicks = now;
             _pollsLoading = true;
+            var epoch = _epoch;
             _ = Task.Run(async () =>
             {
                 try
                 {
                     var result = await _teams.GetMyPollsAsync(CancellationToken.None).ConfigureAwait(false);
+                    if (epoch != _epoch)
+                    {
+                        return;
+                    }
+
                     if (result.IsSuccess)
                     {
                         _polls = result.Value?.All ?? [];
@@ -233,8 +275,16 @@ public sealed class TimesView
         if (TimesOffered && (_weekDue || _weekTeamId != teamId) && !_weekLoading)
         {
             _weekDue = false;
+            if (_weekTeamId != teamId)
+            {
+                // The last team's evening does not stand under this one's name while it loads.
+                _week = null;
+                _nextWeek = null;
+            }
+
             _weekTeamId = teamId;
             _weekLoading = true;
+            var epoch = _epoch;
             _ = Task.Run(async () =>
             {
                 try
@@ -252,7 +302,7 @@ public sealed class TimesView
                         next = following.IsSuccess ? following.Value?.Data : null;
                     }
 
-                    if (teamId == _weekTeamId)
+                    if (teamId == _weekTeamId && epoch == _epoch)
                     {
                         _week = week;
                         _nextWeek = next;
@@ -280,11 +330,17 @@ public sealed class TimesView
 
         _timesDue = false;
         _timesLoading = true;
+        var epoch = _epoch;
         _ = Task.Run(async () =>
         {
             try
             {
                 var result = await _teams.GetMyAvailabilityAsync(CancellationToken.None).ConfigureAwait(false);
+                if (epoch != _epoch)
+                {
+                    return;
+                }
+
                 if (result.IsSuccess)
                 {
                     _times = result.Value?.Data;
@@ -308,40 +364,44 @@ public sealed class TimesView
 
     // --- Polls --------------------------------------------------------------------------------------
 
-    private void DrawPolls(long teamId)
+    private void DrawPolls(ArFrame ar, long teamId)
     {
-        ImGui.TextColored(Yellow, T(LocKeys.TimesPolls));
-        ImGui.Spacing();
+        ar.Heading(T(LocKeys.TimesPolls));
 
         if (_pollsError is { } error)
         {
-            Wrapped(Red, error);
+            ar.Callout(T(LocKeys.TimesPolls), error, CalloutKind.Error);
             return;
         }
 
         var polls = _polls;
         if (polls is null)
         {
-            ImGui.TextDisabled(T(LocKeys.TeamsLoading));
+            ar.Caption(T(LocKeys.TeamsLoading));
             return;
         }
 
         var shown = polls.Where(AvailabilityRules.Shows).OrderBy(p => p.TeamId == teamId ? 0 : 1).ToList();
         if (shown.Count == 0)
         {
-            ImGui.TextDisabled(T(LocKeys.TimesNoPolls));
+            ar.Caption(T(LocKeys.TimesNoPolls));
             return;
         }
 
         foreach (var poll in shown)
         {
-            using var id = ImRaii.PushId($"poll_{poll.Id}");
-            DrawPoll(poll, teamId);
-            ImGui.Spacing();
+            ImGui.PushID($"poll_{poll.Id}");
+            using (ar.Card())
+            {
+                DrawPoll(ar, poll, teamId);
+            }
+
+            ImGui.PopID();
+            ar.Gap();
         }
     }
 
-    private void DrawPoll(Poll poll, long teamId)
+    private void DrawPoll(ArFrame ar, Poll poll, long teamId)
     {
         var title = poll.Title ?? $"#{poll.Id}";
         if (poll.TeamId != teamId && !string.IsNullOrEmpty(poll.TeamName))
@@ -350,117 +410,140 @@ public sealed class TimesView
         }
 
         ImGui.TextUnformatted(title);
-        ImGui.TextColored(Dim, $"{_localizer.Get(LocKeys.TimesClosesAt, DateTimeText(poll.ClosesAt))}   ·   {_localizer.Get(LocKeys.TimesAnswered, poll.Answered, poll.Of)}");
+        ar.Caption($"{_localizer.Get(LocKeys.TimesClosesAt, DateTimeText(poll.ClosesAt))}   ·   {_localizer.Get(LocKeys.TimesAnswered, poll.Answered, poll.Of)}");
         if (!string.IsNullOrWhiteSpace(poll.Note))
         {
-            Wrapped(Dim, poll.Note!);
+            ar.Paragraph(poll.Note!, ar.Style.TextMuted);
         }
 
         // An open week is asked first: the times cannot speak for a week whose plan is not chosen yet.
         var openWeeks = poll.MyOpenWeeks ?? [];
         foreach (var week in openWeeks)
         {
-            DrawOpenWeek(week);
+            DrawOpenWeek(ar, week);
         }
 
         foreach (var option in AvailabilityRules.VisibleOptions(poll))
         {
-            using var oid = ImRaii.PushId($"opt_{option.Id}");
-            DrawOption(poll, option);
+            ImGui.PushID($"opt_{option.Id}");
+            DrawOption(ar, poll, option);
+            ImGui.PopID();
         }
 
+        // A greyed button says why (on hover and in a line below): the player could not tell what it waits for.
         var fromTimes = AvailabilityRules.AnswersFromTimes(poll);
-        using (ImRaii.Disabled(_busy || fromTimes.Count == 0 || openWeeks.Count > 0))
+        string? blocked = null;
+        if (openWeeks.Count > 0)
         {
-            if (ImGui.SmallButton(T(LocKeys.TimesAnswerFromTimes)))
-            {
-                AnswerMany(poll.TeamId, poll.Id, [.. fromTimes.Select(a => (a.OptionId, (string?)a.Answer))]);
-            }
+            blocked = T(LocKeys.TimesFromTimesWeekFirst);
+        }
+        else if (fromTimes.Count == 0)
+        {
+            blocked = poll.Options.Any(o => o.Mine is null && AvailabilityRules.TakesAnswers(o))
+                ? T(LocKeys.TimesFromTimesNoTimes)
+                : T(LocKeys.TimesFromTimesNoneOpen);
         }
 
-        ImGui.SameLine();
-        if (ImGui.SmallButton(T(LocKeys.TimesWebsite)))
+        if (_busy)
+        {
+            ar.Button(T(LocKeys.TimesAnswerFromTimes), ButtonKind.Tonal, enabled: false);
+        }
+        else if (ar.Button(T(LocKeys.TimesAnswerFromTimes), blocked, ButtonKind.Tonal))
+        {
+            AnswerMany(poll.TeamId, poll.Id, [.. fromTimes.Select(a => (a.OptionId, (string?)a.Answer))]);
+        }
+
+        ar.GroupGap();
+        if (ar.Link($"{T(LocKeys.TeamsOpenWeb)}##pollweb", LinkKind.External))
         {
             _openApp($"/teams/{poll.TeamId}/zeiten?poll={poll.Id}");
         }
+
+        // The reason under both buttons, so the website link stays beside the button it belongs to.
+        if (!_busy && blocked is not null)
+        {
+            ar.Caption(blocked);
+        }
     }
 
-    private void DrawOpenWeek(OpenWeek week)
+    private void DrawOpenWeek(ArFrame ar, OpenWeek week)
     {
-        Wrapped(Yellow, _localizer.Get(LocKeys.TimesOpenWeek, DateText(week.Week)));
+        ar.Badge(_localizer.Get(LocKeys.TimesOpenWeek, DateText(week.Week)), BadgeState.Wait);
         foreach (var plan in week.Plans)
         {
             ImGui.SameLine();
-            using (ImRaii.Disabled(_busy))
+            if (ar.Button($"{plan.Name ?? $"#{plan.Id}"}##ow_{week.Week}_{plan.Id}", ButtonKind.Tonal, enabled: !_busy))
             {
-                if (ImGui.SmallButton($"{plan.Name ?? $"#{plan.Id}"}##ow_{week.Week}_{plan.Id}"))
-                {
-                    SetWeek(week.Week!, plan.Id, week.TeamId);
-                }
+                SetWeek(week.Week!, plan.Id, week.TeamId);
             }
         }
     }
 
-    private void DrawOption(Poll poll, PollOption option)
+    private void DrawOption(ArFrame ar, Poll poll, PollOption option)
     {
         ImGui.Bullet();
         ImGui.SameLine();
         ImGui.TextUnformatted(OptionText(option));
 
+        // The counts that are not zero, written as on the events tab.
         var counts = option.Counts ?? new PollCounts();
-        ImGui.SameLine();
-        ImGui.TextColored(Dim, _localizer.Get(LocKeys.TimesCounts, counts.Yes, counts.Maybe, counts.No));
+        if (CountsText.Answers(counts.Yes, counts.Maybe, counts.No, 0, _localizer) is { } line)
+        {
+            ImGui.SameLine();
+            ar.Caption(line);
+        }
+
         if (option.Best)
         {
             ImGui.SameLine();
-            ImGui.TextColored(Green, T(LocKeys.TimesBest));
+            ar.Badge(T(LocKeys.TimesBest), BadgeState.Ok, compact: true);
         }
 
         if (option.BelowMin)
         {
             ImGui.SameLine();
-            ImGui.TextColored(Dim, T(LocKeys.TimesBelowMin));
+            ar.Badge(T(LocKeys.TimesBelowMin), BadgeState.Neutral, compact: true);
         }
 
         ImGui.Indent();
         if (option.Chosen)
         {
-            ImGui.TextColored(Green, T(LocKeys.TimesChosen));
+            ar.Badge(T(LocKeys.TimesChosen), BadgeState.Ok, compact: true);
             ImGui.Unindent();
             return;
         }
 
-        var suggested = AvailabilityRules.SuggestedAnswer(option.MyFit);
-        AnswerButton(poll, option, AvailabilityRules.Yes, LocKeys.TimesYes, suggested);
-        ImGui.SameLine();
-        AnswerButton(poll, option, AvailabilityRules.Maybe, LocKeys.TimesMaybe, suggested);
-        ImGui.SameLine();
-        AnswerButton(poll, option, AvailabilityRules.No, LocKeys.TimesNo, suggested);
+        DrawAnswer(ar, poll, option);
 
         if (FitText(option.MyFit) is { } fit)
         {
             ImGui.SameLine();
-            ImGui.TextColored(Dim, fit);
+            ar.RowText(fit, ar.Style.TextMuted);
         }
 
         ImGui.Unindent();
     }
 
     /// <summary>
-    /// One of the three answers. The player's own answer is filled; the answer the times suggest has
-    /// yellow text while it is not chosen. A click on the chosen answer takes it back.
+    /// The player's answer to a poll's date as one choice of three, the same control as a date's answer on the
+    /// events tab (2.0 review, round 2: every yes / maybe / no is that control), none chosen while unanswered.
+    /// A click on the chosen answer takes it back: the poll takes an empty answer.
     /// </summary>
-    private void AnswerButton(Poll poll, PollOption option, string answer, string labelKey, string? suggested)
+    private void DrawAnswer(ArFrame ar, Poll poll, PollOption option)
     {
-        var mine = string.Equals(option.Mine, answer, StringComparison.Ordinal);
-        using (ImRaii.PushColor(ImGuiCol.Button, Selected, mine))
-        using (ImRaii.PushColor(ImGuiCol.Text, Yellow, !mine && suggested == answer))
+        string[] answers = [AvailabilityRules.Yes, AvailabilityRules.Maybe, AvailabilityRules.No];
+        string[] labels = [T(LocKeys.TimesYes), T(LocKeys.TimesMaybe), T(LocKeys.TimesNo)];
+        var index = Array.FindIndex(answers, a => string.Equals(a, option.Mine, StringComparison.Ordinal));
+        int? chosen = index < 0 ? null : index;
+        bool picked;
         using (ImRaii.Disabled(_busy))
         {
-            if (ImGui.SmallButton($"{T(labelKey)}##{answer}"))
-            {
-                AnswerMany(poll.TeamId, poll.Id, [(option.Id, mine ? null : answer)]);
-            }
+            picked = ar.SegmentedControl("##answer", ref chosen, labels);
+        }
+
+        if (picked && !_busy)
+        {
+            AnswerMany(poll.TeamId, poll.Id, [(option.Id, chosen is { } c ? answers[c] : null)]);
         }
     }
 
@@ -505,15 +588,20 @@ public sealed class TimesView
         {
             try
             {
+                ApiError? error = null;
+                var success = true;
                 foreach (var (optionId, answer) in answers)
                 {
                     var result = await _teams.AnswerPollAsync(teamId, pollId, optionId, answer, CancellationToken.None).ConfigureAwait(false);
                     if (!result.IsSuccess)
                     {
-                        _message = ErrorText(result.Error);
+                        success = false;
+                        error = result.Error;
                         break;
                     }
                 }
+
+                Report(success, error);
             }
             catch (Exception ex)
             {
@@ -540,7 +628,7 @@ public sealed class TimesView
             try
             {
                 var result = await _teams.SetWeekPlanAsync(new AvailabilityWeekRequest { Week = week, PlanId = planId, TeamId = teamId }, CancellationToken.None).ConfigureAwait(false);
-                _message = result.IsSuccess ? T(LocKeys.TeamsSaved) : ErrorText(result.Error);
+                Report(result.IsSuccess, result.Error);
             }
             catch (Exception ex)
             {
@@ -559,44 +647,44 @@ public sealed class TimesView
 
     // --- Not tonight ---------------------------------------------------------------------------------
 
-    private void DrawNotTonight(long teamId)
+    private void DrawNotTonight(ArFrame ar, long teamId)
     {
+        // Under a heading of their own, with what a press does behind the question mark: between the polls and
+        // the own times the two buttons stood without saying what they belong to (2.0 review).
+        ar.Heading(T(LocKeys.TimesTonight));
+        ImGui.SameLine();
+        ar.HelpMarker(T(LocKeys.TimesTonightHint));
+
         // A press tells the schedule managers, and the team's channel too, so it asks once before it goes.
-        if (_confirmOpen && _confirmNotTonight is { } scope)
+        if (ar.Button(T(LocKeys.TimesNotTonight), ButtonKind.Tonal, enabled: !_busy))
         {
-            Wrapped(Yellow, T(LocKeys.TimesNotTonightConfirm));
-            using (ImRaii.Disabled(_busy))
-            {
-                if (ImGui.Button(T(LocKeys.TimesConfirm)))
-                {
-                    _confirmOpen = false;
-                    NotTonight(scope == 0 ? null : scope);
-                }
-            }
-
-            ImGui.SameLine();
-            if (ImGui.Button(T(LocKeys.TeamsAbsenceCancel)))
-            {
-                _confirmOpen = false;
-            }
-
-            return;
+            _confirmNotTonight = 0;
+            ar.OpenConfirm(NotTonightConfirm);
         }
 
-        using (ImRaii.Disabled(_busy))
+        ImGui.SameLine();
+        if (ar.Button(T(LocKeys.TimesNotTonightTeam), ButtonKind.Tonal, enabled: !_busy))
         {
-            if (ImGui.Button(T(LocKeys.TimesNotTonight)))
-            {
-                _confirmNotTonight = 0;
-                _confirmOpen = true;
-            }
+            _confirmNotTonight = teamId;
+            ar.OpenConfirm(NotTonightConfirm);
+        }
 
-            ImGui.SameLine();
-            if (ImGui.Button(T(LocKeys.TimesNotTonightTeam)))
-            {
-                _confirmNotTonight = teamId;
-                _confirmOpen = true;
-            }
+        if (ar.ConfirmDialog(NotTonightConfirm, T(LocKeys.TimesNotTonight), T(LocKeys.TimesNotTonightConfirm), T(LocKeys.TimesConfirm)) == ConfirmResult.Confirmed && !_busy)
+        {
+            NotTonight(_confirmNotTonight == 0 ? null : _confirmNotTonight);
+        }
+    }
+
+    /// <summary>How a write ended: a toast when it went through, a callout on the tab when it did not. Any thread.</summary>
+    private void Report(bool success, ApiError? error)
+    {
+        if (success)
+        {
+            _notify(T(LocKeys.TeamsSaved), true);
+        }
+        else
+        {
+            _message = ErrorText(error);
         }
     }
 
@@ -609,7 +697,7 @@ public sealed class TimesView
             try
             {
                 var result = await _teams.NotTonightAsync(teamId, CancellationToken.None).ConfigureAwait(false);
-                _message = result.IsSuccess ? T(LocKeys.TeamsSaved) : ErrorText(result.Error);
+                Report(result.IsSuccess, result.Error);
             }
             catch (Exception ex)
             {
@@ -620,6 +708,9 @@ public sealed class TimesView
             {
                 _timesDue = true;
                 _weekDue = true;
+                AbsencesChanged?.Invoke();
+                _teams.RequestPoll(force: true);
+                _waiting.Expire();
                 _busy = false;
             }
         });
@@ -627,21 +718,20 @@ public sealed class TimesView
 
     // --- My times -----------------------------------------------------------------------------------
 
-    private void DrawMyTimes(long teamId)
+    private void DrawMyTimes(ArFrame ar, long teamId)
     {
-        ImGui.TextColored(Yellow, T(LocKeys.TimesMine));
-        ImGui.Spacing();
+        ar.Heading(T(LocKeys.TimesMine));
 
         if (_timesError is { } error)
         {
-            Wrapped(Red, error);
+            ar.Callout(T(LocKeys.TimesMine), error, CalloutKind.Error);
             return;
         }
 
         var times = _times;
         if (times is null)
         {
-            ImGui.TextDisabled(T(LocKeys.TeamsLoading));
+            ar.Caption(T(LocKeys.TeamsLoading));
             return;
         }
 
@@ -649,33 +739,30 @@ public sealed class TimesView
         if (scope is null || scope.Plans.Count == 0 ||
             !DateOnly.TryParseExact(times.ThisWeek, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var thisWeek))
         {
-            ImGui.TextDisabled(T(LocKeys.TimesNoTimes));
+            ar.Caption(T(LocKeys.TimesNoTimes));
         }
         else
         {
-            ImGui.TextUnformatted(_localizer.Get(LocKeys.TimesThisWeek, WeekText(AvailabilityRules.PlanForWeek(scope, thisWeek))));
+            ar.Paragraph(_localizer.Get(LocKeys.TimesThisWeek, WeekText(AvailabilityRules.PlanForWeek(scope, thisWeek))), ar.Style.Text);
             var next = thisWeek.AddDays(7);
-            ImGui.TextUnformatted(_localizer.Get(LocKeys.TimesNextWeek, WeekText(AvailabilityRules.PlanForWeek(scope, next))));
+            ar.Paragraph(_localizer.Get(LocKeys.TimesNextWeek, WeekText(AvailabilityRules.PlanForWeek(scope, next))), ar.Style.Text);
 
             // Setting the plan of the coming week is the one edit the plugin offers; painting stays on the site.
             if (scope.Plans.Count > 1)
             {
-                ImGui.TextColored(Dim, T(LocKeys.TimesSetWeek));
+                ar.RowText(T(LocKeys.TimesSetWeek), ar.Style.TextMuted);
                 foreach (var plan in scope.Plans)
                 {
                     ImGui.SameLine();
-                    using (ImRaii.Disabled(_busy))
+                    if (ar.Button($"{plan.Name ?? $"#{plan.Id}"}##nw_{plan.Id}", ButtonKind.Tonal, enabled: !_busy))
                     {
-                        if (ImGui.SmallButton($"{plan.Name ?? $"#{plan.Id}"}##nw_{plan.Id}"))
-                        {
-                            SetWeek(next.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), plan.Id, scope.TeamId);
-                        }
+                        SetWeek(next.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), plan.Id, scope.TeamId);
                     }
                 }
             }
         }
 
-        if (ImGui.SmallButton(T(LocKeys.TimesEditOnSite)))
+        if (ar.Link($"{T(LocKeys.TimesEditOnSite)}##editsite", LinkKind.External))
         {
             _openApp("/konto");
         }
@@ -685,23 +772,36 @@ public sealed class TimesView
             return;
         }
 
-        ImGui.Spacing();
-        ImGui.TextColored(Dim, T(LocKeys.TimesMyAbsences));
+        ar.Gap();
+        ar.Caption(T(LocKeys.TimesMyAbsences));
         foreach (var absence in times.Absences.OrderBy(a => a.FromDate, StringComparer.Ordinal))
         {
-            using var id = ImRaii.PushId($"myabs_{absence.Id}");
-            ImGui.AlignTextToFramePadding();
-            ImGui.TextUnformatted(AbsenceText(absence, times));
+            ImGui.PushID($"myabs_{absence.Id}");
+            ar.RowText(AbsenceText(absence, times));
             ImGui.SameLine();
-            using (ImRaii.Disabled(_busy))
+
+            // A button, and it asks first: a deleted absence is gone, and the events it covered read again.
+            var clicked = ar.Button(T(LocKeys.TeamsAbsenceDelete), FontAwesomeIcon.Trash, ButtonKind.Tonal, enabled: !_busy);
+            ImGui.PopID();
+            if (clicked)
             {
-                if (ImGui.SmallButton(T(LocKeys.TeamsAbsenceDelete)))
-                {
-                    DeleteAbsence(absence.Id);
-                }
+                _confirmDelete = absence.Id;
+                _confirmDeleteText = DateRange(absence);
+                ar.OpenConfirm(DeleteConfirm);
             }
         }
+
+        if (ar.ConfirmDialog(DeleteConfirm, T(LocKeys.TeamsAbsenceDelete), _localizer.Get(LocKeys.TeamsAbsenceDeleteAsk, _confirmDeleteText), T(LocKeys.TeamsAbsenceDelete), destructive: true) == ConfirmResult.Confirmed
+            && !_busy && _confirmDelete != 0)
+        {
+            DeleteAbsence(_confirmDelete);
+            _confirmDelete = 0;
+        }
     }
+
+    /// <summary>An absence's dates, "30.12. - 02.01." or the one day.</summary>
+    private string DateRange(Absence absence) =>
+        absence.FromDate == absence.ToDate ? DateText(absence.FromDate) : $"{DateText(absence.FromDate)} - {DateText(absence.ToDate)}";
 
     private string WeekText(WeekPlan week) => week.Source switch
     {
@@ -713,8 +813,7 @@ public sealed class TimesView
 
     private string AbsenceText(Absence absence, MyAvailability times)
     {
-        var dates = absence.FromDate == absence.ToDate ? DateText(absence.FromDate) : $"{DateText(absence.FromDate)} - {DateText(absence.ToDate)}";
-        var parts = new List<string> { dates };
+        var parts = new List<string> { DateRange(absence) };
         if (!string.IsNullOrEmpty(absence.FromTime) && !string.IsNullOrEmpty(absence.ToTime))
         {
             parts.Add(AbsenceRules.RunsPastMidnight(absence.FromTime, absence.ToTime)
@@ -728,15 +827,15 @@ public sealed class TimesView
         }
 
         parts.Add(absence.TeamId is null or 0
-            ? $"[{T(LocKeys.TeamsAbsenceAllTeams)}]"
-            : $"[{times.Teams.FirstOrDefault(t => t.Id == absence.TeamId)?.Name ?? $"#{absence.TeamId}"}]");
+            ? T(LocKeys.TeamsAbsenceAllTeams)
+            : times.Teams.FirstOrDefault(t => t.Id == absence.TeamId)?.Name ?? $"#{absence.TeamId}");
 
         if (!string.IsNullOrWhiteSpace(absence.Note))
         {
-            parts.Add($"({absence.Note})");
+            parts.Add(absence.Note);
         }
 
-        return string.Join("  ", parts);
+        return string.Join(" · ", parts);
     }
 
     private void DeleteAbsence(long absenceId)
@@ -748,7 +847,7 @@ public sealed class TimesView
             try
             {
                 var result = await _teams.DeleteMyAbsenceAsync(absenceId, CancellationToken.None).ConfigureAwait(false);
-                _message = result.IsSuccess ? T(LocKeys.TeamsSaved) : ErrorText(result.Error);
+                Report(result.IsSuccess, result.Error);
             }
             catch (Exception ex)
             {
@@ -759,6 +858,9 @@ public sealed class TimesView
             {
                 _timesDue = true;
                 _weekDue = true;
+                AbsencesChanged?.Invoke();
+                _teams.RequestPoll(force: true);
+                _waiting.Expire();
                 _busy = false;
             }
         });
@@ -766,15 +868,14 @@ public sealed class TimesView
 
     // --- The team's evening --------------------------------------------------------------------------
 
-    private void DrawEvening(long teamId)
+    private void DrawEvening(ArFrame ar, long teamId)
     {
-        ImGui.TextColored(Yellow, T(LocKeys.TimesEvening));
-        ImGui.Spacing();
+        ar.Heading(T(LocKeys.TimesEvening));
 
         var week = _week;
         if (week is null || _weekTeamId != teamId)
         {
-            ImGui.TextDisabled(T(LocKeys.TeamsLoading));
+            ar.Caption(T(LocKeys.TeamsLoading));
             return;
         }
 
@@ -786,24 +887,30 @@ public sealed class TimesView
 
         if (ev is null)
         {
-            ImGui.TextDisabled(T(LocKeys.TimesEveningNone));
+            ar.Caption(T(LocKeys.TimesEveningNone));
         }
         else
         {
-            ImGui.TextUnformatted($"{ev.Title ?? $"#{ev.EventId}"}   ·   {DayAndDate(ev.Date)} {Hours(ev.Time, ev.EndTime)}");
-            if (AvailabilityRules.AtStart(shownWeek, ev) is { } counts)
+            ar.Paragraph($"{ev.Title ?? $"#{ev.EventId}"}   ·   {DayAndDate(ev.Date)} {Hours(ev.Time, ev.EndTime)}", ar.Style.Text);
+            // The parts that are not zero; the core's size is their sum, so it is not said again beside them.
+            if (AvailabilityRules.AtStart(shownWeek, ev) is { } counts && CountsText.AtStart(counts, _localizer) is { } parts)
             {
-                Wrapped(Dim, _localizer.Get(LocKeys.TimesEveningCounts, counts.Can, counts.Maybe, counts.Unclear, counts.Cannot, counts.Size));
+                ar.Paragraph(_localizer.Get(LocKeys.TimesEveningCore, parts), ar.Style.TextMuted);
             }
         }
 
+        // Counted over every member, not the core, and it says so: "of 4 in the core" beside "5 of 5" read as
+        // two numbers for the same group.
         if (shownWeek.Missing is { Count: > 0 } missing)
         {
-            var line = _localizer.Get(LocKeys.TimesMissing, missing.Count, missing.Of);
-            Wrapped(Dim, missing.Names is { Count: > 0 } names ? $"{line}: {string.Join(", ", names)}" : line);
+            var names = missing.Names is { Count: > 0 } list ? string.Join(", ", list) : null;
+            var line = missing.Count < missing.Of
+                ? _localizer.Get(LocKeys.TimesMissing, missing.Count, missing.Of) + (names is null ? string.Empty : $": {names}")
+                : names is null ? T(LocKeys.TimesMissingAll) : _localizer.Get(LocKeys.TimesMissingNames, names);
+            ar.Paragraph(line, ar.Style.TextMuted);
         }
 
-        if (ImGui.SmallButton($"{T(LocKeys.TimesWebsite)}##evening"))
+        if (ar.Link($"{T(LocKeys.TeamsOpenWeb)}##evening", LinkKind.External))
         {
             _openApp($"/teams/{teamId}/zeiten");
         }
@@ -848,11 +955,4 @@ public sealed class TimesView
         ApiErrorKind.BadRequest when error.Readable(_localizer.Language) is { } said => $"{T(LocKeys.TeamsErrorGeneric)} ({said})",
         _ => error?.StatusCode is { } status ? $"{T(LocKeys.TeamsErrorGeneric)} (HTTP {status})" : T(LocKeys.TeamsErrorGeneric),
     };
-
-    private static void Wrapped(Vector4 color, string text)
-    {
-        ImGui.PushStyleColor(ImGuiCol.Text, color);
-        ImGui.TextWrapped(text);
-        ImGui.PopStyleColor();
-    }
 }

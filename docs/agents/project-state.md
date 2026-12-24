@@ -3,9 +3,56 @@
 > The complete in-repo memory so an AI/contributor on another machine can continue without losing
 > context (R3). Keep this current **in the same commit** as the change it describes.
 
-_Last updated: 2026-11-29._
+_Last updated: 2026-12-24._
 
-## Status: 1.3.0 ready in `release/v1.3.0`, dated 2026-11-29; server 1.5.0 is live. 1.2.0 is the release players have until the tag.
+## Status: 2.0.0, dated 2026-12-24, released from `release/v2.0.0` (tag `v2.0.0` right after the merge); the whole interface on ArsenalUI 1.3.0. The website (1.5.2) with the 2.0 help is live.
+
+2.0 is a redesign only; the concept, the operator's decisions of 2026-12-19 and the state of every page are in
+`docs/agents/ui-2-0-redesign.md`. Done: ArsenalUI 1.1.0 with its host and licences; one main window with a
+navigation rail, a toolbar (state, push now, main switch), a command palette and the first start inside it;
+every page drawn with ArsenalUI (no 1.x window is left in it); the quantity question, problem report, image
+view and developer window as small `ArsenalWindow`s; the BiS overlay in the theme; a launcher icon and the
+server info bar entry on the library's; version 2.0.0 with its release notes (date set when it ships); a test
+that every text key is used, after removing fifty-two unused ones. The ArsenalUI gaps are collected in the
+concept and handed over in `docs/agents/prompts/arsenalui-gaps-2-0.md`.
+**In-game review of 2026-12-19:** the operator went through every page; findings, evaluation, decisions and
+the order of work are in `docs/agents/ui-2-0-review.md`. 2.0 ships only when the whole interface is finished
+and right (no interim version, no new features). The plugin builds no workaround for what ArsenalUI gets
+wrong. Done: step A, the real bugs; step B, ArsenalUI 1.2.0 (prompt `docs/agents/prompts/arsenalui-1-2-0.md`,
+released 2026-12-20, pinned); step C, every page on ArsenalUI 1.2.0 (shell, gear, review/goals/relics, teams;
+see the "Done in" sections of the review file); step D, ArsenalUI 1.3 tested before its release: rounds 2 to 4
+in game, every gap handed over (`docs/agents/prompts/arsenalui-1-3-0.md` items 4 to 34,
+`arsenalui-1-3-0-preview-fixes.md` items 35 to 68), all answered in ArsenalUI's report (round 4 closed by the
+operator 2026-12-20). Since 2026-12-24 the plugin pins `[1.3.0]` from nuget.org (the same source as preview 19,
+checked), and the 2.0.0 note carries that date. All help pictures are done and the website prompt
+(`docs/agents/prompts/website-help-2-0.md`) is carried out: the website went live first (operator,
+2026-12-24), then this release. ArsenalUI 1.3.1 (in progress there) concerns nothing 2.0.0 uses; it comes with a later update.
+**State of 2026-12-24:** every function is tested in game on preview 16, the help texts are written (DE/EN). Items 69 to 81
+came back with preview 17. The developer tools test and the frame cost are done.
+The code sweep is done: the CHANGELOG entry says what differs from 1.3.0 instead of keeping a diary, ADR 0007, README,
+and the findings of four reviews (S1 to S15 in `docs/agents/ui-2-0-review.md`) are fixed, not yet seen in game.
+The collection is read in slices of a millisecond per frame; the first read logs its cost ("Collection: read ..."), still to be
+seen in game. Dalamud's hitch warnings of about 60 ms at the load and one minute later are not that read (it does not run in
+`OnFrameworkUpdate`); the first goals request, started in the framework update, was the suspect,
+and every request now goes on in the background before HTTP does anything (`ApiClient.LeaveCallerAsync`). To see in game.
+Preview 17 showed ImGui's "Debug" window with the BiS window, and lines in plain tables lost their centre
+line: items 82 to 84 of `docs/agents/prompts/arsenalui-1-3-0-preview-fixes.md`, answered by preview 18; seen in game (2026-12-24), both are gone.
+Preview 19 answers items 85 and 86 (a match of the settings search beside its heading, a style left after a page error); seen in game (2026-12-24), both are gone.
+The 2.0.0 note opens with the new design as an addition, and has no "Improved" part (operator, 2026-12-24).
+The csproj names the ArsenalUI version once; its licences come from `$(PkgArsenalUI)`.
+The operator wants to release on this day.
+**The pass before it (operator, 2026-12-20):** one pass in game for the English help screenshots and every function
+together, against the dev server (the operator switched the plugin to dev), from
+`docs/agents/test-and-screenshots-2-0.md` (first start without a connection, every page, errors on purpose). The
+lead's code sweep (stale workaround comments, CHANGELOG and release notes against what ships, the diff against
+1.3.0) and the dev probe come after, when the operator asks.
+**Testing an ArsenalUI preview:** the plugin may pin a local prerelease from `../local-feed` through an untracked
+`nuget.config`; before a push it goes back to the version on nuget.org and that `nuget.config` is deleted (CI
+cannot see the local feed). Done for 2.0 on 2026-12-24.
+Later: the minimap anchor for the launcher (optional `ArsenalUI.GameUi`). The foundation alignment to 6.2.0
+runs on its own branch and joins `release/v2.0.0` later.
+
+## Previous: 1.3.0, the release of 2026-11-29, for server 1.5.
 
 1.3.0 brings what server 1.5 hands over in `BIS-Searcher/docs/plugin/prompt-1-5-overview.md`, one
 contract per piece: the armoire in the inventory sync, relics, the currency sync, times and polls, drop

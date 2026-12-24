@@ -114,6 +114,9 @@ public sealed class GearSyncServiceTests
         var report = await PushAndWait(svc, PushTrigger.Auto); // immediately after
 
         Assert.Equal(PushOutcome.SkippedThrottled, report.Outcome);
+
+        // The overview keeps showing what the last push did, not why nothing happened since.
+        Assert.Equal(PushOutcome.Sent, svc.LastReport!.Value.Outcome);
         Assert.Equal(1, api.PushCalls);
     }
 

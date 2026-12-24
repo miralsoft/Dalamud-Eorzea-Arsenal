@@ -1,10 +1,14 @@
 using System.Globalization;
 using System.Numerics;
+using ArsenalUI;
 using Dalamud.Bindings.ImGui;
+using Dalamud.Interface;
 using EorzeaArsenal.Core;
 using EorzeaArsenal.Localization;
 using EorzeaArsenal.Model;
 using EorzeaArsenal.Plugin.Services;
+using EorzeaArsenal.Plugin.UI.Pages;
+using ArStep = ArsenalUI.SourceStep;
 
 namespace EorzeaArsenal.Plugin.UI;
 
@@ -16,34 +20,31 @@ namespace EorzeaArsenal.Plugin.UI;
 /// assuming the base is already in hand. Purely presentational (R11); ownership + the map come through
 /// <see cref="IWorldActions"/>. The primary route follows the web's <c>FarmPlanner::primaryRoute</c>.
 /// </summary>
+/// <remarks>
+/// Drawn with ArsenalUI throughout: every way as the library's sourcing steps (<see cref="Draw"/>), the farm's
+/// compact summary in the theme's colours (<see cref="DrawCompact"/>), the map entry as a library menu item.
+/// </remarks>
 internal sealed class SourcingView
 {
-    private const float TooltipFontScale = 1.15f;
-
-    private static readonly Vector4 Green = new(0.45f, 0.82f, 0.45f, 1f);
-    private static readonly Vector4 Red = new(0.92f, 0.45f, 0.45f, 1f);
-    private static readonly Vector4 Yellow = new(0.95f, 0.83f, 0.35f, 1f);
-    private static readonly Vector4 Blue = new(0.55f, 0.78f, 1f, 1f);
-    private static readonly Vector4 Orange = new(0.96f, 0.62f, 0.22f, 1f);
-    private static readonly Vector4 Dim = new(0.62f, 0.62f, 0.62f, 1f);
-    private static readonly Vector4 Text = new(0.88f, 0.88f, 0.88f, 1f);
-
     private readonly Localizer _localizer;
     private readonly IWorldActions _world;
     private readonly ObtainService _obtain;
     private readonly HoldingsService _holdings;
+    private readonly Func<long, uint>? _iconOf;
 
     /// <summary>Creates the renderer.</summary>
     /// <param name="localizer">UI string resolver.</param>
     /// <param name="world">Game actions: how many of an item is owned (live), and pin a vendor on the map.</param>
     /// <param name="obtain">Sourcing lookup — used to recognise an equipped item as a tome base.</param>
     /// <param name="holdings">Server-side owned counts (retainers included); preferred over the live count.</param>
-    public SourcingView(Localizer localizer, IWorldActions world, ObtainService obtain, HoldingsService holdings)
+    /// <param name="iconOf">The game's icon of an item, for the steps drawn with ArsenalUI; no icons without it.</param>
+    public SourcingView(Localizer localizer, IWorldActions world, ObtainService obtain, HoldingsService holdings, Func<long, uint>? iconOf = null)
     {
         _localizer = localizer;
         _world = world;
         _obtain = obtain;
         _holdings = holdings;
+        _iconOf = iconOf;
     }
 
     private enum StepKind
@@ -148,13 +149,13 @@ internal sealed class SourcingView
     /// <summary>Localizes a gear-slot key in both languages, the same names Gear vs BiS uses (<see cref="SlotNames"/>).</summary>
     public string SlotName(string key) => _localizer.Get(SlotNames.LocKey(key));
 
-    /// <summary>A short coloured badge for an acquisition source.</summary>
-    public (string Label, Vector4 Color) SourceBadge(string? source) => source switch
+    /// <summary>The short name of an acquisition source, shown as small text beside a piece.</summary>
+    public string SourceLabel(string? source) => source switch
     {
-        "savage" => ("Savage", Red),
-        "tomeplus" => ("Tome+", Blue),
-        "tome" => ("Tome", Green),
-        _ => (T(LocKeys.TeamsFarmUnknownSource), Dim),
+        "savage" => "Savage",
+        "tomeplus" => "Tome+",
+        "tome" => "Tome",
+        _ => T(LocKeys.TeamsFarmUnknownSource),
     };
 
     /// <summary>Sort rank by how hard a piece is to get: savage first, then tome+, tome, unknown.</summary>
@@ -169,133 +170,275 @@ internal sealed class SourcingView
     // --- Public rendering -------------------------------------------------------------------------
 
     /// <summary>
-    /// A compact one-line summary for a table cell: the primary way's steps joined by "→", each coloured
-    /// by whether you already have what it needs, plus an "or …" hint when other ways exist (the hover
-    /// lists them all). Empty renders a dim dash.
+    /// A compact summary for the farm: the primary way's steps joined by an arrow, each in the colour of whether it
+    /// can be done now, a fight in the link colour like every other content name, plus an "or ..." hint when other
+    /// ways exist (the hover lists them all). Without any way, a muted dash.
     /// </summary>
-    public void DrawCompact(string? source, List<FarmRoute>? routes, long equippedItemId = 0, bool ownershipKnown = true)
+    /// <remarks>
+    /// Wrapped within the room left on the line, never past the right edge of the window or card it stands in
+    /// (2.0 review, round 4): a part that does not fit after the one before starts a new line at the summary's
+    /// left edge, an arrow staying with the step after it; a part wider than the whole room wraps inside it. Call
+    /// it inside a group, so a new line starts at the summary's left edge and the hover covers every line.
+    /// </remarks>
+    public void DrawCompact(ArFrame ar, string? source, List<FarmRoute>? routes, long equippedItemId = 0, bool ownershipKnown = true)
     {
         _ownershipKnown = ownershipKnown;
         EnsureHoldings(routes);
         var methods = BuildMethods(source, routes, equippedItemId);
+        var muted = ImGui.ColorConvertU32ToFloat4(ar.Style.TextMuted);
         if (methods.Count == 0)
         {
-            ImGui.TextDisabled("-");
+            ImGui.TextColored(muted, "-");
             return;
         }
 
+        var gap = ar.Px(ar.Style.SpaceUnit);
+        var line = new CompactLine(ImGui.GetCursorScreenPos().X, ImGui.GetContentRegionAvail().X);
+
+        // A wrap position of 0 wraps text at the content region's right edge, the edge the line measures against.
+        ImGui.PushTextWrapPos(0f);
         var steps = methods[0];
         for (var i = 0; i < steps.Count; i++)
         {
-            if (i > 0)
+            var (ready, _) = StepStatus(steps[i]);
+            var color = ImGui.ColorConvertU32ToFloat4(StepColor(ar, steps[i], ready));
+            var text = CompactStep(steps[i]);
+            if (i == 0)
             {
-                ImGui.SameLine(0f, 4f);
-                ImGui.TextDisabled("→");
-                ImGui.SameLine(0f, 4f);
-            }
-            else
-            {
-                // Let the first chunk begin the wrap region at the cell's start.
-                ImGui.PushTextWrapPos(0f);
-                ImGui.PopTextWrapPos();
+                line.Place(ImGui.CalcTextSize(text).X, gap);
+                line.Text(color, text);
+                continue;
             }
 
-            var (ready, _) = StepStatus(steps[i]);
-            ImGui.TextColored(StepColor(steps[i], ready), CompactStep(steps[i]));
+            // The arrow goes with the step after it, so no line ends in one.
+            line.Place(ImGui.CalcTextSize("→").X + gap + ImGui.CalcTextSize(text).X, gap);
+            line.Text(muted, "→");
+            ImGui.SameLine(0f, gap);
+            line.Text(color, text);
         }
 
-        // Say plainly when the way on screen is one the player can take right now — that is the whole
-        // reason it was moved to the front.
+        // Say plainly when the way on screen is one the player can take right now: that is the whole
+        // reason it was moved to the front. On a line of its own it needs no separator.
         if (_ownershipKnown && IsDoableNow(steps))
         {
-            ImGui.SameLine(0f, 6f);
-            ImGui.TextColored(Green, $"· {T(LocKeys.SourceDoableNow)}");
+            var doable = T(LocKeys.SourceDoableNow);
+            var beside = line.Place(ImGui.CalcTextSize($"· {doable}").X, gap * 1.5f);
+            line.Text(ImGui.ColorConvertU32ToFloat4(ar.Style.Ok.Text), beside ? $"· {doable}" : doable);
         }
 
-        // There is another way in (e.g. a savage piece can also be traded for books) — name it briefly
+        // There is another way in (e.g. a savage piece can also be traded for books): name it briefly
         // so the row does not read as if the drop were the only option.
         if (methods.Count > 1 && methods[1].Count > 0)
         {
-            ImGui.SameLine(0f, 6f);
-            ImGui.TextDisabled($"{T(LocKeys.SourceOr)} {StepVerb(methods[1][^1])}");
+            var other = $"{T(LocKeys.SourceOr)} {StepVerb(methods[1][^1])}";
+            line.Place(ImGui.CalcTextSize(other).X, gap * 1.5f);
+            line.Text(muted, other);
         }
-    }
 
-    /// <summary>A standalone tooltip with the full, numbered step-by-step path (larger, spaced).</summary>
-    public void DrawTooltip(string? source, List<FarmRoute>? routes, long equippedItemId = 0, bool ownershipKnown = true)
-    {
-        ImGui.BeginTooltip();
-        DrawBody(source, routes, equippedItemId, ownershipKnown);
-        ImGui.EndTooltip();
+        ImGui.PopTextWrapPos();
     }
 
     /// <summary>
-    /// The full step-by-step detail — a numbered checklist with a heading, costs, "have / need" and the
-    /// vendor + coordinates for each step. No forced wrap, so each line stays on one line and the
-    /// tooltip auto-sizes instead of breaking a number across lines. Drawn slightly larger, as the
-    /// detail view. Used inside the BiS tile tooltip and the farm hover.
+    /// The flow of <see cref="DrawCompact"/>: where the next part goes, beside the last one or at the start of a new
+    /// line, measured against the right edge of the room the summary started in. A struct, so a frame allocates
+    /// nothing for it.
     /// </summary>
-    public void DrawBody(string? source, List<FarmRoute>? routes, long equippedItemId = 0, bool ownershipKnown = true)
+    private struct CompactLine(float left, float room)
+    {
+        private readonly float _right = left + MathF.Max(room, 1f);
+        private float _end = float.NaN;
+
+        /// <summary>
+        /// Readies the next part: beside the one before (true) when it fits there, otherwise on a new line.
+        /// </summary>
+        /// <param name="width">The part's width, its leading arrow included.</param>
+        /// <param name="spacing">The space between it and the part before on the same line.</param>
+        public readonly bool Place(float width, float spacing)
+        {
+            if (float.IsNaN(_end))
+            {
+                return true;
+            }
+
+            if (_end + spacing + width <= _right)
+            {
+                ImGui.SameLine(0f, spacing);
+                return true;
+            }
+
+            return false;
+        }
+
+        /// <summary>Draws one piece of text where the cursor is and notes where it ended.</summary>
+        public void Text(Vector4 color, string text)
+        {
+            ImGui.TextColored(color, text);
+
+            // A piece the wrap broke onto more lines ends below: the next part starts a line of its own.
+            var min = ImGui.GetItemRectMin();
+            var max = ImGui.GetItemRectMax();
+            _end = max.Y - min.Y > ImGui.GetTextLineHeight() * 1.5f ? _right : max.X;
+        }
+    }
+
+    /// <summary>
+    /// The fights a piece drops in, in the player's language, for the farm's view by boss: the fights of its
+    /// primary way when that way is a drop (the coffer where no fight is linked), none otherwise.
+    /// </summary>
+    /// <param name="source">The piece's source, which picks the primary way.</param>
+    /// <param name="routes">The server's routes.</param>
+    /// <returns>The fights, possibly none.</returns>
+    public IReadOnlyList<string> DropPlaces(string? source, List<FarmRoute>? routes)
+    {
+        var primary = PrimaryRoute(source, routes);
+        if (primary is null || !string.Equals(primary.Kind, "drop", StringComparison.Ordinal))
+        {
+            return [];
+        }
+
+        var duties = LocalizeDuties(primary.Duties, primary.DutyContentIds);
+        if (duties.Count > 0)
+        {
+            return duties;
+        }
+
+        return primary.Via is { } via ? [$"{T(LocKeys.TeamsFarmCoffer)}: {ItemName(via.Id, via.Name)}"] : [];
+    }
+
+    // --- ArsenalUI rendering (2.0) ----------------------------------------------------------------
+
+    /// <summary>
+    /// Every way to get a piece, drawn with ArsenalUI: each way as the library's sourcing steps (a number that
+    /// becomes a tick once the step is covered, the item's icon, what to do and "have / need"), the ways kept
+    /// apart by an "or" divider. Used in the Gear page's hovers, the advisor and the hover overlay.
+    /// </summary>
+    /// <param name="ar">The frame scope.</param>
+    /// <param name="source">The piece's source, which picks the primary way.</param>
+    /// <param name="routes">The server's routes.</param>
+    /// <param name="equippedItemId">The piece worn in the slot, to recognise a tome base.</param>
+    /// <param name="ownershipKnown">Whether the counts may be read as the player's own.</param>
+    /// <param name="heading">Whether "Ways to get it" heads the steps.</param>
+    /// <param name="full">
+    /// Every cost and the coffer of a fight on each step; otherwise the headline cost and where only, for tight
+    /// places like the hover overlay, where the full block is too tall but the "where" still matters.
+    /// </param>
+    public void Draw(ArFrame ar, string? source, List<FarmRoute>? routes, long equippedItemId = 0, bool ownershipKnown = true, bool heading = true, bool full = true)
     {
         _ownershipKnown = ownershipKnown;
-        ImGui.SetWindowFontScale(TooltipFontScale);
-        try
-        {
-            DrawStepList(source, routes, heading: true, inline: false, equippedItemId);
-        }
-        finally
-        {
-            ImGui.SetWindowFontScale(1f);
-        }
-    }
-
-    /// <summary>
-    /// A compact one-line-per-step rendering — verb, cost with "have / need", then the vendor and
-    /// coordinates — for tight places like the in-game hover overlay, where the full block is too tall
-    /// but the "where" still matters.
-    /// </summary>
-    public void DrawInline(string? source, List<FarmRoute>? routes, long equippedItemId = 0) => DrawStepList(source, routes, heading: false, inline: true, equippedItemId);
-
-    private void DrawStepList(string? source, List<FarmRoute>? routes, bool heading, bool inline, long equippedItemId)
-    {
         EnsureHoldings(routes);
         var methods = BuildMethods(source, routes, equippedItemId);
-
         if (heading)
         {
-            ImGui.TextColored(Yellow, T(LocKeys.TeamsFarmWaysHeading));
+            ar.Heading(T(LocKeys.TeamsFarmWaysHeading));
         }
 
         if (methods.Count == 0)
         {
-            ImGui.TextDisabled(T(LocKeys.SourceNoInfo));
+            ar.Caption(T(LocKeys.SourceNoInfo));
             return;
         }
 
-        // Each method is an alternative ("drop OR trade"); the steps inside one are sequential and only
-        // then numbered. A separator (block) or an "or" label (inline) keeps the alternatives apart.
+        // Each method is an alternative ("drop OR trade"); the steps inside one are sequential and numbered.
         for (var m = 0; m < methods.Count; m++)
         {
-            var steps = methods[m];
-            if (!inline)
+            if (m > 0)
             {
-                ImGui.Spacing();
-                if (m > 0)
-                {
-                    ImGui.Separator();
-                }
-            }
-            else if (m > 0)
-            {
-                ImGui.TextColored(Dim, T(LocKeys.SourceOr));
+                ar.Divider(T(LocKeys.SourceOr));
             }
 
-            for (var i = 0; i < steps.Count; i++)
-            {
-                DrawStepRow(steps.Count > 1 ? i + 1 : 0, steps[i], inline);
-            }
+            ar.SourcingSteps([.. methods[m].Select(step => ToLibraryStep(step, full))]);
         }
     }
+
+    /// <summary>
+    /// A "show NPC on map" entry when a mappable vendor exists. Call inside an open
+    /// <see cref="ArFrame.BeginContextMenu"/>. Returns <see langword="true"/> when the entry was drawn.
+    /// </summary>
+    public bool DrawMapMenuItem(ArFrame ar, List<FarmRoute>? routes)
+    {
+        if (MappableVendor(routes) is not { } hit)
+        {
+            return false;
+        }
+
+        if (ar.MenuItem($"{T(LocKeys.TeamsFarmShowOnMap)}: {NpcName(hit.Npc)}", FontAwesomeIcon.MapMarkerAlt))
+        {
+            _world.OpenMap(hit.Pin);
+        }
+
+        return true;
+    }
+
+    /// <summary>
+    /// One step as the library's: what to do and where in its text, and every counted cost as a count of its own
+    /// with the item's icon (the first beside the step's icon, the others after it), which the library writes as
+    /// "2 of 4" and ticks once every cost is covered. A step held already (the coffer, the base) is done without a
+    /// count, a way that is gone is struck through.
+    /// </summary>
+    private ArStep ToLibraryStep(SourceStep step, bool full)
+    {
+        var parts = new List<string> { StepVerb(step) };
+        if (step.HandInSlot is { } handIn)
+        {
+            parts.Add($"{T(LocKeys.TeamsFarmHandIn)}: {SlotName(handIn)}");
+        }
+
+        var costs = full ? step.Costs : [.. step.Costs.Take(1)];
+        var counts = new List<SourceCount>();
+        foreach (var cost in costs)
+        {
+            // A cost the player's stock answers is counted beside the text and named only; any other says what
+            // the set needs in the one count form of the gear pages (GearCounts): "495 nötig".
+            if (_ownershipKnown && cost.Id is { } id && id > 0)
+            {
+                counts.Add(new SourceCount(Owned(id), (int)cost.Count, Icon(id)));
+                parts.Add(ItemName(cost.Id, cost.Name));
+                continue;
+            }
+
+            parts.Add($"{ItemName(cost.Id, cost.Name)} · {GearCounts.Needed(_localizer, (int)cost.Count)}");
+        }
+
+        var where = StepWhere(step);
+        if (!string.IsNullOrEmpty(where))
+        {
+            parts.Add(where);
+        }
+
+        // The coffer as its own part only when the "where" is the fight; otherwise the where already is the coffer.
+        if (full && step.Coffer is { Length: > 0 } coffer && step.Duties is { Count: > 0 })
+        {
+            parts.Add($"{T(LocKeys.TeamsFarmCoffer)}: {coffer}");
+        }
+
+        var headline = costs.FirstOrDefault();
+        var result = new ArStep(string.Join(" · ", parts), headline?.Id is { } itemId && itemId > 0 ? Icon(itemId) : null)
+        {
+            // Holding the coffer or the base is the step done: a tick, and no "1/1" beside it.
+            Done = step.Kind is StepKind.BaseOwned or StepKind.CofferOwned,
+
+            // A way that is gone (a retired vendor): a cross and the text struck through.
+            Unavailable = step.Kind == StepKind.Retired,
+        };
+
+        if (counts.Count == 0)
+        {
+            return result;
+        }
+
+        // One count, the headline's: beside the step's icon, which is the headline's item, and the library ticks
+        // the step once it is covered.
+        if (counts.Count == 1 && _ownershipKnown && headline?.Id is > 0)
+        {
+            return result with { Have = counts[0].Have, Need = counts[0].Need };
+        }
+
+        // Several: each with its own icon; the library ticks the step once every one of them is covered.
+        return result with { Counts = counts };
+    }
+
+    /// <summary>The game's icon of an item, or <see langword="null"/> where it has none or no resolver was given.</summary>
+    private uint? Icon(long itemId) => _iconOf?.Invoke(itemId) is { } found && found > 0 ? found : null;
 
     // --- Step model -------------------------------------------------------------------------------
 
@@ -438,6 +581,17 @@ internal sealed class SourcingView
 
     private static string? AcqToSource(string? acq) => acq;
 
+    /// <summary>Whether the steps call this handed-in piece "Base owned", for adding up what is still to pay.</summary>
+    /// <param name="piece">The piece the way hands in.</param>
+    /// <param name="equippedItemId">The piece worn in the slot.</param>
+    /// <param name="ownershipKnown">Whether it is the player's own character, whose bags the plugin sees.</param>
+    /// <returns>Whether its base is there.</returns>
+    public bool HasBase(FarmCostPart piece, long equippedItemId, bool ownershipKnown)
+    {
+        _ownershipKnown = ownershipKnown;
+        return IsBaseOwned(piece, equippedItemId);
+    }
+
     /// <summary>
     /// Whether the handed-in base is already owned, so the "buy the base" step collapses to "base owned":
     /// either it is owned <b>anywhere</b> (any of the server's base ids for the slot held per holdings,
@@ -502,66 +656,7 @@ internal sealed class SourcingView
     private static bool IsRing(string? slot) =>
         string.Equals(slot, "RingLeft", StringComparison.Ordinal) || string.Equals(slot, "RingRight", StringComparison.Ordinal);
 
-    // --- Step rendering ---------------------------------------------------------------------------
-
-    private void DrawStepRow(int number, SourceStep step, bool inline)
-    {
-        var (ready, _) = StepStatus(step);
-
-        // Line 1: a step number when the method has several, else a plain bullet, then the verb.
-        ImGui.TextColored(Dim, number > 0 ? $"{number}." : "●");
-        ImGui.SameLine(0f, 6f);
-        ImGui.TextColored(StepColor(step, ready), StepVerb(step));
-        if (step.HandInSlot is { } handIn)
-        {
-            ImGui.SameLine(0f, 6f);
-            ImGui.TextColored(Dim, $"· {T(LocKeys.TeamsFarmHandIn)}: {SlotName(handIn)}");
-        }
-
-        // Inline: keep the headline cost + where on this same line (overlay). Block: one line each.
-        if (inline)
-        {
-            var headline = step.Costs.FirstOrDefault();
-            if (headline is not null)
-            {
-                ImGui.SameLine(0f, 8f);
-                DrawCost(headline);
-            }
-
-            var oneWhere = StepWhere(step);
-            if (!string.IsNullOrEmpty(oneWhere))
-            {
-                ImGui.SameLine(0f, 8f);
-                ImGui.TextColored(Dim, $"· {oneWhere}");
-            }
-
-            return;
-        }
-
-        foreach (var cost in step.Costs)
-        {
-            ImGui.Indent(16f);
-            DrawCost(cost);
-            ImGui.Unindent(16f);
-        }
-
-        var where = StepWhere(step);
-        if (!string.IsNullOrEmpty(where))
-        {
-            ImGui.Indent(16f);
-            ImGui.TextColored(Dim, where);
-            ImGui.Unindent(16f);
-        }
-
-        // The coffer as its own line only when the "where" above is the fight — otherwise the where line
-        // already is the coffer (the fallback when no fight was linked), so this would repeat it.
-        if (step.Coffer is { Length: > 0 } coffer && step.Duties is { Count: > 0 })
-        {
-            ImGui.Indent(16f);
-            ImGui.TextColored(Dim, $"{T(LocKeys.TeamsFarmCoffer)}: {coffer}");
-            ImGui.Unindent(16f);
-        }
-    }
+    // --- Step text --------------------------------------------------------------------------------
 
     /// <summary>
     /// An item's name in the player's language. The server names everything in English, but the game
@@ -579,26 +674,6 @@ internal sealed class SourcingView
         }
 
         return serverName ?? (itemId is { } raw && raw > 0 ? $"#{raw}" : T(LocKeys.TeamsFarmCoffer));
-    }
-
-    private void DrawCost(FarmCostPart cost)
-    {
-        var name = ItemName(cost.Id, cost.Name);
-        if (cost.Id is { } itemId && itemId > 0 && _ownershipKnown)
-        {
-            var have = Owned(itemId);
-            var enough = have >= cost.Count;
-            ImGui.TextColored(Text, $"{cost.Count}× {name}");
-            ImGui.SameLine(0f, 6f);
-
-            // Orange, not red: being short of a material is the normal state of farming, not an error.
-            // Red is kept for something you can no longer get at all.
-            ImGui.TextColored(enough ? Green : Orange, $"{have}/{cost.Count}");
-        }
-        else
-        {
-            ImGui.TextColored(Text, $"{cost.Count}× {name}");
-        }
     }
 
     /// <summary>Whether a step is satisfied by what the player owns, plus the total items still short.</summary>
@@ -637,31 +712,33 @@ internal sealed class SourcingView
     /// The colour of a step, which says one thing only: <b>can this be done right now</b>.
     /// </summary>
     /// <remarks>
-    /// Green means "yes, you have what it takes" everywhere in the plugin — on BiS pieces, in the
-    /// advisor grid, here. It must therefore never appear on a teammate's row, where the plugin cannot
+    /// The theme's "ok" colour means "yes, you have what it takes" everywhere in the plugin: on BiS pieces, in
+    /// the advisor grid, here. It must therefore never appear on a teammate's row, where the plugin cannot
     /// see their stock: colouring a purchase green there would claim they can afford it. The kind of
     /// step is carried by its verb ("Fight", "Buy", "Upgrade"), not by the colour, so the two never
     /// compete for the same signal.
     /// </remarks>
-    private Vector4 StepColor(SourceStep step, bool ready) => step.Kind switch
+    private uint StepColor(ArFrame ar, SourceStep step, bool ready) => step.Kind switch
     {
-        // An activity: there is nothing to hold for it, so readiness does not apply to anyone.
-        StepKind.Fight => Blue,
+        // An activity: there is nothing to hold for it, so readiness does not apply to anyone. A fight is a
+        // content name, in the link colour like every other one (2.0 review: it was a blue of its own).
+        StepKind.Fight => ar.Style.AccentText,
 
-        // You are holding the chest — as "now" as it gets.
-        StepKind.CofferOwned => Green,
+        // You are holding the chest: as "now" as it gets.
+        StepKind.CofferOwned => ar.Style.Ok.Text,
 
         // A fact about the world, not about a person.
-        StepKind.Retired => Red,
+        StepKind.Retired => ar.Style.Miss.Text,
 
-        // The one ownership statement that holds for a teammate too — it comes from what they wear,
+        // The one ownership statement that holds for a teammate too: it comes from what they wear,
         // which the team shares, not from the player's own bags.
-        StepKind.BaseOwned => Green,
+        StepKind.BaseOwned => ar.Style.Ok.Text,
 
         // Someone else's row: not ours to judge, so it stays neutral rather than guessing.
-        _ when !_ownershipKnown => Dim,
+        _ when !_ownershipKnown => ar.Style.TextSecondary,
 
-        _ => ready ? Green : Orange,
+        // Short of something is the normal state of farming, not an error: the waiting colour, not the cross.
+        _ => ready ? ar.Style.Ok.Text : ar.Style.Wait.Text,
     };
 
     private string StepVerb(SourceStep step) => step.Kind switch
@@ -697,7 +774,7 @@ internal sealed class SourcingView
                     return verb;
                 }
 
-                return $"{verb} {headline.Count}× {ItemName(headline.Id, headline.Name)}";
+                return $"{verb} {ItemName(headline.Id, headline.Name)} · {GearCounts.Needed(_localizer, (int)headline.Count)}";
         }
     }
 
@@ -803,23 +880,4 @@ internal sealed class SourcingView
 
     /// <summary>Whether any route has a vendor that can be pinned on the map.</summary>
     public bool HasMapTarget(List<FarmRoute>? routes) => MappableVendor(routes) is not null;
-
-    /// <summary>
-    /// Draws a "show NPC on map" context-menu entry when a mappable vendor exists. Call inside an open
-    /// <c>BeginPopupContextItem</c>. Returns <see langword="true"/> when the entry was rendered.
-    /// </summary>
-    public bool DrawMapMenuItem(List<FarmRoute>? routes)
-    {
-        if (MappableVendor(routes) is not { } hit)
-        {
-            return false;
-        }
-
-        if (ImGui.MenuItem($"{T(LocKeys.TeamsFarmShowOnMap)}: {NpcName(hit.Npc)}"))
-        {
-            _world.OpenMap(hit.Pin);
-        }
-
-        return true;
-    }
 }

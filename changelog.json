@@ -1,6 +1,111 @@
 {
   "entries": [
     {
+      "id": "one-window-new-design",
+      "version": "2.0.0",
+      "date": "2026-12-24",
+      "kind": "feature",
+      "source": "plugin",
+      "de": {
+        "title": "Komplett neues Design",
+        "body": "<p>Das ganze Plugin sieht neu aus, und alles liegt jetzt übersichtlich in einem Hauptfenster.</p>"
+      },
+      "en": {
+        "title": "Completely new design",
+        "body": "<p>The whole plugin has a new look, and everything is now neatly in one main window.</p>"
+      }
+    },
+    {
+      "id": "launcher-icon",
+      "version": "2.0.0",
+      "date": "2026-12-24",
+      "kind": "feature",
+      "source": "plugin",
+      "de": {
+        "title": "Starter-Symbol",
+        "body": "<p>Ein kleines Symbol auf dem Bildschirm öffnet und schließt das Plugin, ziehen verschiebt es.</p>"
+      },
+      "en": {
+        "title": "Launcher icon",
+        "body": "<p>A small icon on the screen opens and closes the plugin, drag it to move it.</p>"
+      }
+    },
+    {
+      "id": "command-palette",
+      "version": "2.0.0",
+      "date": "2026-12-24",
+      "kind": "feature",
+      "source": "plugin",
+      "de": {
+        "title": "Schnellsuche",
+        "body": "<p>Die Lupe oben im Hauptfenster findet jede Seite und jede Aktion, und auch die Einstellungen kannst du durchsuchen.</p>"
+      },
+      "en": {
+        "title": "Quick search",
+        "body": "<p>The magnifier at the top of the main window finds every page and every action, and you can search the settings too.</p>"
+      }
+    },
+    {
+      "id": "farm-by-boss",
+      "version": "2.0.0",
+      "date": "2026-12-24",
+      "kind": "feature",
+      "source": "plugin",
+      "de": {
+        "title": "Farm nach Boss",
+        "body": "<p>Im Team siehst du jetzt für jeden Boss, wer dort noch ein Teil braucht.</p>"
+      },
+      "en": {
+        "title": "Farm by boss",
+        "body": "<p>In the team you now see for every boss who still needs a piece there.</p>"
+      }
+    },
+    {
+      "id": "mit-sheet-left-to-right",
+      "version": "2.0.0",
+      "date": "2026-12-24",
+      "kind": "feature",
+      "source": "plugin",
+      "de": {
+        "title": "Mit-Plan von links nach rechts",
+        "body": "<p>In den Einstellungen unter Teams kannst du die Zeit jetzt auch nach rechts laufen lassen.</p>"
+      },
+      "en": {
+        "title": "Mit sheet from left to right",
+        "body": "<p>In the settings under Teams you can now also let the time run to the right.</p>"
+      }
+    },
+    {
+      "id": "absence-stays-in-its-team",
+      "version": "2.0.0",
+      "date": "2026-12-24",
+      "kind": "fix",
+      "source": "plugin",
+      "de": {
+        "title": "Abwesenheit ändern",
+        "body": "<p>Sie bleibt im richtigen Team, auch wenn du zwischendurch das Team wechselst.</p>"
+      },
+      "en": {
+        "title": "Changing an absence",
+        "body": "<p>It stays in the right team, even if you switch the team in between.</p>"
+      }
+    },
+    {
+      "id": "advisor-after-reordering",
+      "version": "2.0.0",
+      "date": "2026-12-24",
+      "kind": "fix",
+      "source": "plugin",
+      "de": {
+        "title": "Kaufberater nach dem Umsortieren",
+        "body": "<p>Er zeigt das richtige Set, auch wenn du deine Gearsets im Spiel verschoben hast.</p>"
+      },
+      "en": {
+        "title": "Purchase advisor after reordering",
+        "body": "<p>It shows the right set, even if you moved your gearsets in the game.</p>"
+      }
+    },
+    {
       "id": "relics-in-game",
       "version": "1.3.0",
       "date": "2026-11-29",

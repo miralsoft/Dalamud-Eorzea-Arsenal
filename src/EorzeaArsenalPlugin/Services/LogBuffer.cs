@@ -13,6 +13,9 @@ public enum LogLevel
 
     /// <summary>Error.</summary>
     Error,
+
+    /// <summary>Detail for finding faults; filtered under "Debug" on the log page.</summary>
+    Debug,
 }
 
 /// <summary>A single captured log entry.</summary>
@@ -33,6 +36,10 @@ public sealed class LogBuffer : ILog
 
     private readonly Lock _gate = new();
     private readonly Queue<LogEntry> _entries = new();
+    private long _version;
+
+    /// <summary>Grows with every change, so a view can tell it has to read the entries again.</summary>
+    public long Version => Interlocked.Read(ref _version);
 
     /// <inheritdoc />
     public void Info(string message) => Add(LogLevel.Info, message);
@@ -42,6 +49,9 @@ public sealed class LogBuffer : ILog
 
     /// <inheritdoc />
     public void Error(string message) => Add(LogLevel.Error, message);
+
+    /// <inheritdoc />
+    public void Debug(string message) => Add(LogLevel.Debug, message);
 
     /// <summary>Returns a snapshot of the current entries, oldest first.</summary>
     /// <returns>The captured entries.</returns>
@@ -59,6 +69,7 @@ public sealed class LogBuffer : ILog
         lock (_gate)
         {
             _entries.Clear();
+            Interlocked.Increment(ref _version);
         }
     }
 
@@ -76,6 +87,7 @@ public sealed class LogBuffer : ILog
     {
         LogLevel.Error => "ERR ",
         LogLevel.Warning => "WARN",
+        LogLevel.Debug => "DBG ",
         _ => "INFO",
     };
 
@@ -84,6 +96,7 @@ public sealed class LogBuffer : ILog
         lock (_gate)
         {
             _entries.Enqueue(new LogEntry(DateTime.Now, level, message));
+            Interlocked.Increment(ref _version);
             while (_entries.Count > Capacity)
             {
                 _entries.Dequeue();

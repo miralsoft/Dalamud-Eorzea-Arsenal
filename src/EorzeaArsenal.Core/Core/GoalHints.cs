@@ -79,7 +79,7 @@ public static class GoalHints
 
             foreach (var cost in goal.Progress?.Cost ?? [])
             {
-                lines.Add(CostLine($"{N(cost.Have)} / {N(cost.Need)} {cost.Name}", cost.Missing, localizer, N));
+                lines.Add(CostLine($"{localizer.Get(LocKeys.BisCountOf, N(cost.Have), N(cost.Need))} {cost.Name}", cost.Missing, localizer, N));
             }
 
             // The item is a goal of a team too: the server shows it once, on the own goal.
@@ -101,7 +101,7 @@ public static class GoalHints
             {
                 foreach (var cost in participant.Progress?.Cost ?? [])
                 {
-                    lines.Add(CostLine($"{N(cost.Have)} / {N(cost.Need)} {cost.Name}", cost.Missing, localizer, N));
+                    lines.Add(CostLine($"{localizer.Get(LocKeys.BisCountOf, N(cost.Have), N(cost.Need))} {cost.Name}", cost.Missing, localizer, N));
                 }
             }
         }
@@ -153,7 +153,7 @@ public static class GoalHints
         {
             var goals = row.Goals.Count > 0 ? string.Join(", ", row.Goals) : string.Empty;
             lines.Add(new GoalHintLine(localizer.Get(LocKeys.GoalTooltipNeededFor, goals), GoalHintTone.Plain));
-            lines.Add(CostLine($"{n(row.Have)} / {n(row.Need)}", row.Missing, localizer, n));
+            lines.Add(CostLine(localizer.Get(LocKeys.BisCountOf, n(row.Have), n(row.Need)), row.Missing, localizer, n));
         }
 
         return lines;
@@ -161,7 +161,7 @@ public static class GoalHints
 
     private static GoalHintLine CostLine(string counts, long missing, Localizer localizer, Func<long, string> n) =>
         missing > 0
-            ? new GoalHintLine($"{counts}, {localizer.Get(LocKeys.GoalMissing, n(missing))}", GoalHintTone.Missing)
+            ? new GoalHintLine($"{counts}, {localizer.Get(missing == 1 ? LocKeys.GoalMissingOne : LocKeys.GoalMissing, n(missing))}", GoalHintTone.Missing)
             : new GoalHintLine($"{counts}, {localizer.Get(LocKeys.GoalEnough)}", GoalHintTone.Good);
 }
 
@@ -184,6 +184,39 @@ public static class GoalSourceRules
         goal.Way is { Cost.Count: > 0 } || goal.Where?.Duty is { Id: > 0 } ? null : Usable(goal.Source);
 
     private static GoalSource? Usable(GoalSource? source) => string.IsNullOrWhiteSpace(source?.Text) ? null : source;
+}
+
+/// <summary>Which item a goal named in the plan ("Was noch fehlt") is about.</summary>
+public static class GoalPlanNames
+{
+    /// <summary>
+    /// The item of the goal the plan names: an own goal by its item, a goal of a team as "item (team, team)", the
+    /// way the server writes it. The plan carries names only.
+    /// </summary>
+    /// <param name="mine">The goals last read.</param>
+    /// <param name="name">The name as the plan gives it.</param>
+    /// <param name="itemName">The name shown for an item, from the server's name and the item id.</param>
+    /// <returns>The item id, or 0 when no goal fits.</returns>
+    public static long ItemId(MyGoals mine, string name, Func<string?, long, string> itemName)
+    {
+        var own = mine.Goals.Find(g => string.Equals(itemName(g.Item?.Name, g.Item?.Id ?? 0), name, StringComparison.Ordinal));
+        if (own?.Item is { } item)
+        {
+            return item.Id;
+        }
+
+        return mine.TeamGoals.Find(NamesTeamGoal)?.Item?.Id ?? 0;
+
+        bool NamesTeamGoal(TeamGoal goal)
+        {
+            // An item several teams want is named once, with all of them: "item (team, team)".
+            var start = $"{itemName(goal.Item?.Name, goal.Item?.Id ?? 0)} (";
+            return goal.Team?.Name is { Length: > 0 } team
+                && name.StartsWith(start, StringComparison.Ordinal)
+                && name.EndsWith(')')
+                && name[start.Length..^1].Contains(team, StringComparison.Ordinal);
+        }
+    }
 }
 
 /// <summary>"Tauschbar gegen: …" for a goal on an exchange item (area <c>exchange</c>), from the server's <c>buys</c>.</summary>

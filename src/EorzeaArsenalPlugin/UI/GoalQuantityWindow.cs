@@ -1,7 +1,7 @@
 using System.Globalization;
 using System.Numerics;
+using ArsenalUI;
 using Dalamud.Bindings.ImGui;
-using Dalamud.Interface.Windowing;
 using EorzeaArsenal.Localization;
 using EorzeaArsenal.Model;
 
@@ -9,21 +9,22 @@ namespace EorzeaArsenal.Plugin.UI;
 
 /// <summary>
 /// "How many do you want?" for a goal on something collected in numbers (totems, dyes, materials), opened from
-/// the game's context menu. One unit would be reached at once by what is held, so the player says how many.
-/// For a goal of a team it asks how many each character is to have instead, without the bags.
+/// the game's context menu or a page. One unit would be reached at once by what is held, so the player says how
+/// many. For a goal of a team it asks how many each character is to have instead, without the bags.
 /// </summary>
-public sealed class GoalQuantityWindow : Window
+/// <remarks>
+/// A small window of its own in the theme (2.0) rather than a dialog inside the main window: it is opened from
+/// the game's context menu, where the main window is usually closed.
+/// </remarks>
+public sealed class GoalQuantityWindow : ArsenalWindow
 {
     private const int MaxQuantity = 999_999;
-    private static readonly Vector4 Yellow = new(0.9f, 0.8f, 0.3f, 1f);
-    private static readonly Vector4 Dim = new(0.65f, 0.65f, 0.65f, 1f);
 
     private readonly Localizer _localizer;
     private string _name = string.Empty;
     private int _inBags;
     private int _quantity = 1;
     private Action<long>? _confirm;
-    private bool _focus;
 
     // Set while the question is for a goal of a team: the team's name. The bags are then no hint, since the
     // quantity is what every character of the team is to have, and the server holds it to 9999.
@@ -32,15 +33,21 @@ public sealed class GoalQuantityWindow : Window
     // Set while the question changes the quantity of a goal the team has already.
     private bool _change;
 
-    private int Max => _team is null ? MaxQuantity : TeamGoalLimits.MaxQty;
-
     /// <summary>Creates the dialog.</summary>
+    /// <param name="ui">The interface library's host.</param>
     /// <param name="localizer">UI string resolver.</param>
-    public GoalQuantityWindow(Localizer localizer)
-        : base("Eorzea Arsenal###EorzeaArsenalGoalQuantity", ImGuiWindowFlags.AlwaysAutoResize | ImGuiWindowFlags.NoCollapse)
+    public GoalQuantityWindow(ArsenalUi ui, Localizer localizer)
+        : base(ui, "Eorzea Arsenal", "goalquantity")
     {
+        // A one-question dialog: no window menu (2.0 review).
+        ShowWindowMenu = false;
         _localizer = localizer;
+        AllowCompact = false;
+        // Opens as large as its content needs, never cut and without a scrollbar (2.0 review, ArsenalUI 1.3).
+        FitToContent = new ContentFit { Width = 380f, MinHeight = 180f, MaxScreenShare = 0.6f };
     }
+
+    private int Max => _team is null ? MaxQuantity : TeamGoalLimits.MaxQty;
 
     private string T(string key) => _localizer.Get(key);
 
@@ -56,8 +63,7 @@ public sealed class GoalQuantityWindow : Window
         _inBags = Math.Max(0, inBags);
         _quantity = Math.Clamp(_inBags + 1, 1, MaxQuantity);
         _confirm = confirm;
-        _focus = true;
-        IsOpen = true;
+        Show();
     }
 
     /// <summary>Asks how many each character of a team is to have, for a goal of the team.</summary>
@@ -90,66 +96,68 @@ public sealed class GoalQuantityWindow : Window
         _inBags = 0;
         _quantity = quantity;
         _confirm = confirm;
-        _focus = true;
+        Show();
+    }
+
+    private bool _focus;
+
+    private void Show()
+    {
+        Title = _team is null ? T(LocKeys.GoalMenuAdd) : T(_change ? LocKeys.TeamGoalQtyChange : LocKeys.GoalMenuTeam);
         IsOpen = true;
+        _focus = true;
     }
 
     /// <inheritdoc />
-    public override void PreDraw()
+    protected override void DrawContent(ArFrame ar)
     {
-        var title = _team is null ? T(LocKeys.GoalMenuAdd) : T(_change ? LocKeys.TeamGoalQtyChange : LocKeys.GoalMenuTeam);
-        WindowName = $"Eorzea Arsenal · {title}###EorzeaArsenalGoalQuantity";
-    }
+        using (ar.Font(FontRole.Heading))
+        {
+            ImGui.TextUnformatted(_name);
+        }
 
-    /// <inheritdoc />
-    public override void Draw()
-    {
-        ImGui.TextUnformatted(_name);
         if (_team is { } team)
         {
-            ImGui.TextColored(Dim, _localizer.Get(LocKeys.TeamGoalQtyFor, team));
+            ar.Caption(_localizer.Get(LocKeys.TeamGoalQtyFor, team));
         }
 
-        ImGui.Spacing();
-        ImGui.TextUnformatted(T(_team is null ? LocKeys.GoalQtyQuestion : LocKeys.TeamGoalQtyQuestion));
-        ImGui.SetNextItemWidth(160f * ImGui.GetIO().FontGlobalScale);
+        ar.Gap();
         if (_focus)
         {
-            ImGui.SetKeyboardFocusHere();
+            // The number can be typed at once.
             _focus = false;
+            ImGui.SetKeyboardFocusHere();
         }
 
-        if (ImGui.InputInt("##goalQty", ref _quantity))
+        if (ar.NumberField(T(_team is null ? LocKeys.GoalQtyQuestion : LocKeys.TeamGoalQtyQuestion), ref _quantity, 1, Max))
         {
             _quantity = Math.Clamp(_quantity, 1, Max);
         }
 
         if (_team is null)
         {
-            ImGui.TextColored(Dim, _localizer.Get(LocKeys.GoalQtyInBags, _inBags.ToString("N0", Culture())));
+            ar.Caption(_localizer.Get(LocKeys.GoalQtyInBags, _inBags.ToString("N0", Culture())));
             if (_quantity <= _inBags)
             {
-                ImGui.PushTextWrapPos(ImGui.GetFontSize() * 22f);
-                ImGui.TextColored(Yellow, T(LocKeys.GoalQtyHeldAlready));
-                ImGui.PopTextWrapPos();
+                ar.Callout(T(LocKeys.GoalMenuAdd), T(LocKeys.GoalQtyHeldAlready), CalloutKind.Warning);
             }
         }
 
-        ImGui.Spacing();
+        ar.Gap();
         var confirmLabel = _team is null ? LocKeys.GoalQtyAdd : _change ? LocKeys.TeamGoalQtyApply : LocKeys.TeamGoalQtySet;
-        if (ImGui.Button(T(confirmLabel)))
+        // The dialog's two answers as ArsenalUI's pair: the primary filled, cancel as a quiet button beside it.
+        switch (ar.DialogButtons(T(confirmLabel), T(LocKeys.GoalQtyCancel)))
         {
-            var confirm = _confirm;
-            _confirm = null;
-            IsOpen = false;
-            confirm?.Invoke(_quantity);
-        }
-
-        ImGui.SameLine();
-        if (ImGui.Button(T(LocKeys.GoalQtyCancel)))
-        {
-            _confirm = null;
-            IsOpen = false;
+            case DialogChoice.Primary:
+                var confirm = _confirm;
+                _confirm = null;
+                IsOpen = false;
+                confirm?.Invoke(_quantity);
+                break;
+            case DialogChoice.Secondary:
+                _confirm = null;
+                IsOpen = false;
+                break;
         }
     }
 

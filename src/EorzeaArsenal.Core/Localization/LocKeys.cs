@@ -7,12 +7,6 @@ namespace EorzeaArsenal.Localization;
 /// </summary>
 public static class LocKeys
 {
-    /// <summary>Plugin display name.</summary>
-    public const string PluginName = "plugin.name";
-
-    /// <summary>Config window title.</summary>
-    public const string ConfigWindowTitle = "window.config.title";
-
     /// <summary>Help text for the /xivarsenal command.</summary>
     public const string CommandHelp = "command.help";
 
@@ -21,12 +15,6 @@ public static class LocKeys
 
     /// <summary>The first language entry: follow the host, naming what that currently is (arg: its name).</summary>
     public const string LanguageFollowHost = "language.followhost";
-
-    /// <summary>"Save" button.</summary>
-    public const string Save = "common.save";
-
-    /// <summary>"Close" button.</summary>
-    public const string Close = "common.close";
 
     /// <summary>ToS notice header (R36).</summary>
     public const string TosHeader = "tos.header";
@@ -58,20 +46,11 @@ public static class LocKeys
     /// <summary>Connection-test failure message (arg: reason).</summary>
     public const string TestFailed = "config.test.failed";
 
+    /// <summary>Connection-test failure: the address answers, but there is no API of ours there.</summary>
+    public const string TestNotFound = "config.test.notfound";
+
     /// <summary>"Connect" section header.</summary>
     public const string ConnectHeader = "connect.header";
-
-    /// <summary>Device-flow connect button.</summary>
-    public const string ConnectDeviceFlow = "connect.deviceflow.button";
-
-    /// <summary>Prompt to open the verification page.</summary>
-    public const string ConnectOpenBrowser = "connect.openbrowser";
-
-    /// <summary>User-code display (arg: code).</summary>
-    public const string ConnectUserCode = "connect.usercode";
-
-    /// <summary>"Waiting for approval" status.</summary>
-    public const string ConnectWaiting = "connect.waiting";
 
     /// <summary>Connect success message.</summary>
     public const string ConnectSuccess = "connect.success";
@@ -79,11 +58,8 @@ public static class LocKeys
     /// <summary>Connect failure message (arg: reason).</summary>
     public const string ConnectFailed = "connect.failed";
 
-    /// <summary>"Cancel" connect button.</summary>
-    public const string ConnectCancel = "connect.cancel";
-
-    /// <summary>"Open browser again" button.</summary>
-    public const string ConnectOpenBrowserAgain = "connect.openbrowseragain";
+    /// <summary>Connect: the code has been asked for and is not there yet.</summary>
+    public const string ConnectStarting = "connect.starting";
 
     /// <summary>Pasted-key field label.</summary>
     public const string PasteKeyLabel = "connect.pastekey.label";
@@ -93,9 +69,6 @@ public static class LocKeys
 
     /// <summary>"Use pasted key" button.</summary>
     public const string PasteKeyButton = "connect.pastekey.button";
-
-    /// <summary>"Disconnect" button (R42).</summary>
-    public const string Disconnect = "connect.disconnect";
 
     /// <summary>Auto-push toggle.</summary>
     public const string AutoPush = "config.autopush";
@@ -114,6 +87,9 @@ public static class LocKeys
 
     /// <summary>Master opt-in hint.</summary>
     public const string EnablePushMasterHint = "config.enable.master.hint";
+
+    /// <summary>Shown by a page that lives from the account while the main switch is off.</summary>
+    public const string MainSwitchOffHint = "config.enable.master.off";
 
     /// <summary>"Pushing…" status.</summary>
     public const string PushStarted = "push.started";
@@ -141,9 +117,6 @@ public static class LocKeys
 
     /// <summary>"Not logged in" push message.</summary>
     public const string PushNotLoggedIn = "push.notloggedin";
-
-    /// <summary>"Already in progress" push message.</summary>
-    public const string PushInProgress = "push.inprogress";
 
     /// <summary>"Failed local validation" push message.</summary>
     public const string PushInvalid = "push.invalid";
@@ -176,14 +149,14 @@ public static class LocKeys
     public const string ErrorUnexpected = "error.unexpected";
 
     // Status window
-    /// <summary>Status window title.</summary>
-    public const string StatusWindowTitle = "window.status.title";
-
     /// <summary>"Last push" label.</summary>
     public const string StatusLastPush = "status.lastpush";
 
     /// <summary>"Never" value.</summary>
     public const string StatusNever = "status.never";
+
+    /// <summary>Overview: a sync that never went through, on its own after the sync's button.</summary>
+    public const string StatusNeverAlone = "status.never.alone";
 
     /// <summary>Last result label.</summary>
     public const string StatusLastResult = "status.lastresult";
@@ -245,9 +218,6 @@ public static class LocKeys
     /// <summary>"Open settings" button.</summary>
     public const string OpenSettings = "status.opensettings";
 
-    /// <summary>"Open status" button.</summary>
-    public const string OpenStatus = "config.openstatus";
-
     /// <summary>"Open web app" button.</summary>
     public const string OpenWebApp = "common.openwebapp";
 
@@ -260,6 +230,12 @@ public static class LocKeys
 
     /// <summary>The singular of <see cref="PreviewHeader"/>.</summary>
     public const string PreviewHeaderOne = "preview.header.one";
+
+    /// <summary>One item in a previewed gearset.</summary>
+    public const string PreviewItemsOne = "preview.items.one";
+
+    /// <summary>{0} items in a previewed gearset.</summary>
+    public const string PreviewItemsMany = "preview.items.many";
 
     /// <summary>Preview empty/none message.</summary>
     public const string PreviewEmpty = "preview.empty";
@@ -302,15 +278,6 @@ public static class LocKeys
     /// <summary>What it does, under the button.</summary>
     public const string SettingsRestoreHint = "config.restore.hint";
 
-    /// <summary>The question before it.</summary>
-    public const string SettingsRestoreAsk = "config.restore.ask";
-
-    /// <summary>The button that resets after the question.</summary>
-    public const string SettingsRestoreYes = "config.restore.yes";
-
-    /// <summary>The button that keeps everything.</summary>
-    public const string SettingsRestoreNo = "config.restore.no";
-
     /// <summary>Shown after the reset.</summary>
     public const string SettingsRestored = "config.restore.done";
 
@@ -328,9 +295,6 @@ public static class LocKeys
     public const string CharacterDisabled = "push.characterdisabled";
 
     // BiS comparison (Feature A)
-    /// <summary>BiS window title.</summary>
-    public const string BisWindowTitle = "window.bis.title";
-
     /// <summary>"Compare with BiS" / refresh button.</summary>
     public const string BisRefresh = "bis.refresh";
 
@@ -351,15 +315,6 @@ public static class LocKeys
 
     /// <summary>Per-gearset match summary (args: matched, total).</summary>
     public const string BisSummary = "bis.summary";
-
-    /// <summary>Slot line: have X, BiS Y (args: current id, target id).</summary>
-    public const string BisHave = "bis.have";
-
-    /// <summary>Slot line: empty, BiS Y (arg: target id).</summary>
-    public const string BisMissing = "bis.missing";
-
-    /// <summary>Materia-differs note.</summary>
-    public const string BisMateriaDiff = "bis.materiadiff";
 
     /// <summary>BiS hover-overlay header.</summary>
     public const string BisTooltipHeader = "bis.tooltip.header";
@@ -448,12 +403,6 @@ public static class LocKeys
     /// <summary>An overmeld slot in the meld plan (arg: its number).</summary>
     public const string BisMeldOver = "bis.meld.over";
 
-    /// <summary>A meld slot that is filled.</summary>
-    public const string BisMeldRight = "bis.meld.right";
-
-    /// <summary>A meld slot that is not filled.</summary>
-    public const string BisMeldDifferent = "bis.meld.different";
-
     /// <summary>What sits in an unfilled slot when nothing does.</summary>
     public const string BisMeldEmpty = "bis.meld.empty";
 
@@ -477,6 +426,12 @@ public static class LocKeys
 
     /// <summary>BiS window: filter label.</summary>
     public const string BisFilterLabel = "bis.filter";
+
+    /// <summary>BiS page: label of the filter bar's block with the set switch and the refresh.</summary>
+    public const string BisScopeLabel = "bis.scope.label";
+
+    /// <summary>BiS page: label of the filter bar's block with the view switch.</summary>
+    public const string BisViewLabel = "bis.view.label";
 
     /// <summary>BiS window filter: all slots.</summary>
     public const string BisFilterAll = "bis.filter.all";
@@ -533,31 +488,14 @@ public static class LocKeys
     public const string ReviewCharacterChanged = "review.characterchanged";
 
     /// <summary>
-    /// Header count of open questions, where there is exactly one. Split from the plural because a count
-    /// followed by "(n)" is the seam that makes an interface read as machine output.
-    /// </summary>
-    public const string ReviewQuestionsOne = "review.questions.one";
-
-    /// <summary>Header count of open questions, none or several (arg: count).</summary>
-    public const string ReviewQuestionsMany = "review.questions.many";
-
-    /// <summary>Header count of rows no live gearset occupies, where there is exactly one.</summary>
-    public const string ReviewOrphansOpenOne = "review.orphans.open.one";
-
-    /// <summary>Header count of rows no live gearset occupies, none or several (arg: count).</summary>
-    public const string ReviewOrphansOpenMany = "review.orphans.open.many";
-
-    /// <summary>
-    /// Questions and inventory rows together, for the one line in the status panel. That row has no room
-    /// to name both kinds, and the sum is what it is actually saying: this much is waiting.
+    /// Questions and inventory rows together, for the one line in the status panel and the review page's
+    /// header. That row has no room to name both kinds, and the sum is what it is actually saying: this
+    /// much is waiting.
     /// </summary>
     public const string ReviewDecisionsOne = "review.decisions.one";
 
     /// <summary>The same for none or several (arg: count).</summary>
     public const string ReviewDecisionsMany = "review.decisions.many";
-
-    /// <summary>Header count of rows put aside (arg: count).</summary>
-    public const string ReviewOrphansAside = "review.orphans.aside";
 
     /// <summary>Answer: it is a new set, not any of these.</summary>
     public const string ReviewItIsNew = "review.itisnew";
@@ -595,9 +533,6 @@ public static class LocKeys
 
     /// <summary>The same where several do (args: the teams, the set).</summary>
     public const string ReviewKeepsShareMany = "review.keepsshare.many";
-
-    /// <summary>Why a higher-scoring candidate is not the proposed one.</summary>
-    public const string ReviewBlocked = "review.blocked";
 
     /// <summary>Heading over the written-out mapping.</summary>
     public const string ReviewBulkHeader = "review.bulk.header";
@@ -647,6 +582,12 @@ public static class LocKeys
 
     /// <summary>The same warning for two or more (arg: count).</summary>
     public const string ReviewAcceptAdoptionsMany = "review.acceptadoptions.many";
+
+    /// <summary>The last line of the confirmation's list when one pairing no longer fits on it.</summary>
+    public const string ReviewBulkMoreOne = "review.bulk.more.one";
+
+    /// <summary>The same for two or more (arg: count).</summary>
+    public const string ReviewBulkMoreMany = "review.bulk.more.many";
 
     /// <summary>The state moved while the window was open.</summary>
     public const string ReviewStale = "review.stale";
@@ -775,34 +716,20 @@ public static class LocKeys
     /// <summary>What putting a candidate aside does, on the button that does it.</summary>
     public const string ReviewStopAskingMeans = "review.stopasking.means";
 
-    /// <summary>The comparison in one line (args: name, percent, same, other materia, different).</summary>
+    /// <summary>The comparison in one line (args: name, percent, the non-zero counts already joined).</summary>
     public const string ReviewSimilarTo = "review.similar.to";
 
-    /// <summary>The same line while the grid shows the other set (args: name, percent, same, other materia, different).</summary>
-    public const string ReviewSimilarToFlipped = "review.similar.to.flipped";
+    /// <summary>One part of the comparison counts: slots that agree (arg: count). Only drawn when not zero.</summary>
+    public const string ReviewCountSame = "review.count.same";
 
-    /// <summary>The comparison without the name, where a picker above already carries it (args: same, other materia, different).</summary>
-    public const string ReviewCounts = "review.counts";
+    /// <summary>One part of the comparison counts: same piece, other materia (arg: count). Only drawn when not zero.</summary>
+    public const string ReviewCountMateria = "review.count.materia";
 
-    /// <summary>The same counts while the grid shows the other set (args: same, other materia, different).</summary>
-    public const string ReviewCountsFlipped = "review.counts.flipped";
+    /// <summary>One part of the comparison counts: another piece (arg: count). Only drawn when not zero.</summary>
+    public const string ReviewCountOther = "review.count.other";
 
     /// <summary>The server own count for the pair, on hover (args: matched, total, percent).</summary>
     public const string ReviewSimilarServerCount = "review.similar.servercount";
-
-    /// <summary>
-    /// What the comparison on an inventory card is for. The question card carries the same shape over a
-    /// candidate, where it is an offer; here it is evidence for keeping or deleting, and without a line
-    /// saying so the two read alike.
-    /// </summary>
-    public const string ReviewSimilarPurpose = "review.similar.purpose";
-
-    /// <summary>No set the player still has resembles this row, which is itself an answer.</summary>
-    public const string ReviewSimilarNone = "review.similar.none";
-
-
-    /// <summary>The comparison in words, so the colours are not carrying it alone (args: three counts).</summary>
-    public const string ReviewSimilarCounts = "review.similar.counts";
 
     /// <summary>A weaker resemblance, named in one line rather than drawn (args: name, percent).</summary>
     public const string ReviewSimilarMore = "review.similar.more";
@@ -811,12 +738,6 @@ public static class LocKeys
     /// The position the server last recorded for a set the live list cannot place (arg: the number).
     /// </summary>
     public const string ReviewSimilarLastAt = "review.similar.lastat";
-
-    /// <summary>Turn the comparison round, to see the other set instead (arg: its name).</summary>
-    public const string ReviewShowOther = "review.showother";
-
-    /// <summary>Turn it back to the row being decided about.</summary>
-    public const string ReviewShowThisRow = "review.showthisrow";
 
     /// <summary>Label on the box that picks which stored row the comparison shows.</summary>
     public const string ReviewPickLabel = "review.pick.label";
@@ -827,9 +748,6 @@ public static class LocKeys
     /// <summary>The entry the server proposes, marked as such (args: name, percent).</summary>
     public const string ReviewPickOptionProposed = "review.pick.option.proposed";
 
-    /// <summary>Turn the comparison back to the set that just came out of the game.</summary>
-    public const string ReviewShowInGame = "review.showingame";
-
     /// <summary>Open the gear grid under an inventory comparison.</summary>
     public const string ReviewShowGear = "review.showgear";
 
@@ -838,12 +756,6 @@ public static class LocKeys
 
     /// <summary>What the grid is, for the reader deciding whether to open it.</summary>
     public const string ReviewShowGearMeans = "review.showgear.means";
-
-    /// <summary>
-    /// On the swap button itself. Names the action rather than the destination, so the label keeps its
-    /// width when pressed and nothing beside it moves, and so one string serves every card.
-    /// </summary>
-    public const string ReviewSwapSides = "review.swapsides";
 
     /// <summary>Where a released row came from (arg: when it was handed over).</summary>
     public const string ReviewReleasedOn = "review.releasedon";
@@ -905,11 +817,8 @@ public static class LocKeys
     /// </summary>
     public const string ReviewAdviceUnshareFirst = "review.advice.unsharefirst";
 
-    /// <summary>What the other side has in a slot where the two disagree (arg: its item, or nothing).</summary>
-    public const string ReviewCompareOther = "review.compare.other";
-
-    /// <summary>An empty slot, named rather than left blank.</summary>
-    public const string ReviewCompareNothing = "review.compare.nothing";
+    /// <summary>Which set stands on which side of the comparison (args: left set, right set, each as a sentence names it).</summary>
+    public const string ReviewCompareSides = "review.compare.sides";
 
     /// <summary>Slot state: same item, same materia.</summary>
     public const string ReviewSlotSame = "review.slot.same";
@@ -959,17 +868,29 @@ public static class LocKeys
     /// <summary>Put a struck question back into the mapping.</summary>
     public const string ReviewPutBack = "review.putback";
 
-    /// <summary>Second click on an irreversible action: what it will do, and the way out.</summary>
-    public const string ReviewConfirmTitle = "review.confirm.title";
+    /// <summary>Confirm dialog heading for a delete, the one verb that cannot be undone.</summary>
+    public const string ReviewConfirmDeleteTitle = "review.confirm.delete.title";
 
-    /// <summary>Second click on something that can be taken back, so the heading does not overclaim.</summary>
-    public const string ReviewConfirmCheck = "review.confirm.check";
+    /// <summary>Confirm dialog heading for taking a set out of the plugin.</summary>
+    public const string ReviewConfirmReleaseTitle = "review.confirm.release.title";
 
-    /// <summary>Go through with it.</summary>
-    public const string ReviewConfirmYes = "review.confirm.yes";
+    /// <summary>Confirm dialog heading for linking the set from the game onto a stored one.</summary>
+    public const string ReviewConfirmLinkTitle = "review.confirm.link.title";
 
-    /// <summary>Do not.</summary>
-    public const string ReviewConfirmNo = "review.confirm.no";
+    /// <summary>Confirm dialog heading for the bulk accept.</summary>
+    public const string ReviewConfirmBulkTitle = "review.confirm.bulk.title";
+
+    /// <summary>Confirm dialog: which set it is about, first line of the text (arg: the set, quoted).</summary>
+    public const string ReviewConfirmSet = "review.confirm.set";
+
+    /// <summary>Confirm dialog button for a link.</summary>
+    public const string ReviewConfirmLink = "review.confirm.link";
+
+    /// <summary>Confirm dialog button for the bulk accept.</summary>
+    public const string ReviewConfirmAccept = "review.confirm.accept";
+
+    /// <summary>Question card: why the question exists, behind the "?" beside the set's name.</summary>
+    public const string ReviewQuestionWhy = "review.question.why";
 
     /// <summary>"Copy name" context action.</summary>
     public const string BisCopyName = "bis.copyname";
@@ -986,11 +907,8 @@ public static class LocKeys
     /// <summary>Hint for the server-info-bar toggle.</summary>
     public const string ShowDtrBarHint = "config.dtrbar.hint";
 
-    /// <summary>BiS window: "shopping list" toggle.</summary>
+    /// <summary>Gear vs BiS: the "shopping list" view (segment and empty-state title).</summary>
     public const string BisShoppingList = "bis.shopping";
-
-    /// <summary>Shopping list: "items to get" header.</summary>
-    public const string BisShoppingItems = "bis.shopping.items";
 
     /// <summary>Shopping list: "materia to get" header.</summary>
     public const string BisShoppingMateria = "bis.shopping.materia";
@@ -998,8 +916,44 @@ public static class LocKeys
     /// <summary>Shopping list: nothing left to get.</summary>
     public const string BisShoppingEmpty = "bis.shopping.empty";
 
-    /// <summary>BiS window: "grid" (character-screen layout) toggle.</summary>
+    /// <summary>Gear vs BiS: the "grid" (character-screen layout) view segment.</summary>
     public const string BisGridView = "bis.grid";
+
+    /// <summary>Gear vs BiS: the "slot list" view segment.</summary>
+    public const string BisViewList = "bis.view.list";
+
+    /// <summary>Gear vs BiS: what the three views show, behind the "?" after the view choice.</summary>
+    public const string BisViewHelp = "bis.view.help";
+
+    /// <summary>Gear vs BiS legend: the piece is the BiS piece and complete.</summary>
+    public const string BisLegendOnBis = "bis.legend.onbis";
+
+    /// <summary>Gear vs BiS legend: the right piece, its materia or high quality not yet.</summary>
+    public const string BisLegendPartly = "bis.legend.partly";
+
+    /// <summary>Gear vs BiS legend: another piece or an empty slot.</summary>
+    public const string BisLegendWrong = "bis.legend.wrong";
+
+    /// <summary>Gear vs BiS: what the refresh button does, on hover.</summary>
+    public const string BisRefreshHint = "bis.refresh.hint";
+
+    /// <summary>A have/need count on the Gear pages ("3 of 5"); {0} = have (capped at the need), {1} = need.</summary>
+    public const string BisCountOf = "bis.count.of";
+
+    /// <summary>A have-only count on the Gear pages ("3 owned"); {0} = count.</summary>
+    public const string BisCountOwned = "bis.count.owned";
+
+    /// <summary>A need-only count on the Gear pages ("3 needed"); {0} = count.</summary>
+    public const string BisCountNeeded = "bis.count.needed";
+
+    /// <summary>Gear vs BiS: a live set that cannot be matched with certainty, the short visible line.</summary>
+    public const string BisUnattributedShort = "bis.twin.short";
+
+    /// <summary>Gear vs BiS: a job without BiS lists, why the set is still fine, behind the "?".</summary>
+    public const string BisNoCatalogueHint = "bis.nocatalogue.hint";
+
+    /// <summary>Gear vs BiS needs: why the open slots have no known cost, behind the "?".</summary>
+    public const string BisNeedsUnknownHint = "bis.needs.unknown.hint";
 
     // Owned items / inventory upload (Phase 2)
     /// <summary>Opt-in: also upload owned items (inventory).</summary>
@@ -1026,9 +980,6 @@ public static class LocKeys
     /// <summary>"Sync inventory" button (status window).</summary>
     public const string InventorySyncButton = "inventory.sync.button";
 
-    /// <summary>Hint to visit retainers to refresh their stock.</summary>
-    public const string InventorySyncHint = "inventory.sync.hint";
-
     /// <summary>"Syncing inventory…" status.</summary>
     public const string InventoryStarted = "inventory.started";
 
@@ -1037,9 +988,6 @@ public static class LocKeys
 
     /// <summary>The singular of <see cref="InventorySuccess"/>.</summary>
     public const string InventorySuccessOne = "inventory.success.one";
-
-    /// <summary>"Last inventory sync" label.</summary>
-    public const string StatusLastInventory = "status.lastinventory";
 
     /// <summary>403 error message specific to the inventory:write scope.</summary>
     public const string Error403Inventory = "error.403.inventory";
@@ -1063,24 +1011,12 @@ public static class LocKeys
     /// <summary>The singular of <see cref="WeeklySuccess"/>.</summary>
     public const string WeeklySuccessOne = "weekly.success.one";
 
-    /// <summary>"Last weekly sync" label.</summary>
-    public const string StatusLastWeekly = "status.lastweekly";
-
     /// <summary>403 error message specific to the characters:write scope.</summary>
     public const string Error403Weekly = "error.403.weekly";
 
     // Window layout: hub sections + config tabs
     /// <summary>Hub section header: sync actions.</summary>
     public const string SectionActions = "status.section.actions";
-
-    /// <summary>Hub section header: view/open things.</summary>
-    public const string SectionView = "status.section.view";
-
-    /// <summary>Hub section header: management.</summary>
-    public const string SectionManage = "status.section.manage";
-
-    /// <summary>Hub hint shown when not connected.</summary>
-    public const string StatusConnectHint = "status.connecthint";
 
     /// <summary>
     /// Heading over the switches that decide <b>when</b> something is sent, as opposed to what.
@@ -1123,17 +1059,8 @@ public static class LocKeys
     public const string TabConnection = "config.tab.connection";
 
     // Log / diagnostics window
-    /// <summary>Log window title.</summary>
-    public const string LogWindowTitle = "window.log.title";
-
     /// <summary>"Open log" button.</summary>
     public const string OpenLog = "status.openlog";
-
-    /// <summary>"Copy" button.</summary>
-    public const string LogCopy = "log.copy";
-
-    /// <summary>"Clear" button.</summary>
-    public const string LogClear = "log.clear";
 
     /// <summary>Empty-log placeholder.</summary>
     public const string LogEmpty = "log.empty";
@@ -1153,9 +1080,6 @@ public static class LocKeys
 
     /// <summary>Config: Teams companion hint.</summary>
     public const string SyncTeamsHint = "config.syncteams.hint";
-
-    /// <summary>Tab: calendar.</summary>
-    public const string TeamsTabCalendar = "teams.tab.calendar";
 
     /// <summary>Tab: mit cheat sheet.</summary>
     public const string TeamsTabMit = "teams.tab.mit";
@@ -1213,15 +1137,6 @@ public static class LocKeys
     /// <summary>Team picker entry with what is missing (args: team name, list).</summary>
     public const string TeamsLineupTeamMissing = "teams.lineup.teammissing";
 
-    /// <summary>One missing in a role (args: role, missing, target).</summary>
-    public const string TeamsLineupRoleMissingOne = "teams.lineup.rolemissing.one";
-
-    /// <summary>Several missing in a role (args: role, missing, target).</summary>
-    public const string TeamsLineupRoleMissingMany = "teams.lineup.rolemissing.many";
-
-    /// <summary>A role that has what it needs (arg: role).</summary>
-    public const string TeamsLineupRoleFull = "teams.lineup.rolefull";
-
     /// <summary>The line-up tab.</summary>
     public const string TeamsTabLineup = "teams.tab.lineup";
 
@@ -1239,6 +1154,12 @@ public static class LocKeys
 
     /// <summary>The jobs present in a role (arg: list).</summary>
     public const string TeamsLineupJobs = "teams.lineup.jobs";
+
+    /// <summary>Label in front of a role's job icons.</summary>
+    public const string TeamsLineupJobsLabel = "teams.lineup.jobs.label";
+
+    /// <summary>Label in front of the icons of the jobs no core character plays.</summary>
+    public const string TeamsLineupNotPresentLabel = "teams.lineup.notpresent.label";
 
     /// <summary>One member (arg: 1).</summary>
     public const string TeamsLineupMembersOne = "teams.lineup.members.one";
@@ -1315,8 +1236,11 @@ public static class LocKeys
     /// <summary>No characters in the team yet.</summary>
     public const string TeamsLineupNoCharacters = "teams.lineup.nocharacters";
 
+    /// <summary>Title of the card with the next date that leaves a position open.</summary>
+    public const string TeamsLineupNextOpenTitle = "teams.lineup.nextopen.title";
+
     /// <summary>The next date that leaves a position open (args: title, date, time).</summary>
-    public const string TeamsLineupNextOpen = "teams.lineup.nextopen";
+    public const string TeamsLineupNextOpenWhen = "teams.lineup.nextopen.when";
 
     /// <summary>No date in the next 60 days leaves a position open.</summary>
     public const string TeamsLineupNoOpen = "teams.lineup.noopen";
@@ -1360,6 +1284,9 @@ public static class LocKeys
     /// <summary>Button: create an invitation link. Shown only with the right to manage members.</summary>
     public const string TeamsInviteButton = "teams.invite.button";
 
+    /// <summary>Hover of the invitation button: what the link does and that it is limited.</summary>
+    public const string TeamsInviteButtonHint = "teams.invite.button.hint";
+
     /// <summary>Field: how many times the link may be used.</summary>
     public const string TeamsInviteUses = "teams.invite.uses";
 
@@ -1371,9 +1298,6 @@ public static class LocKeys
 
     /// <summary>Button: close the invitation panel.</summary>
     public const string TeamsInviteClose = "teams.invite.close";
-
-    /// <summary>Button: copy the link.</summary>
-    public const string TeamsInviteCopy = "teams.invite.copy";
 
     /// <summary>Above a new link: shown once and stored nowhere.</summary>
     public const string TeamsInviteCreated = "teams.invite.created";
@@ -1414,11 +1338,20 @@ public static class LocKeys
     /// <summary>No events placeholder.</summary>
     public const string TeamsNoEvents = "teams.noevents";
 
-    /// <summary>Linked-content label.</summary>
-    public const string TeamsContentsLabel = "teams.contentslabel";
-
     /// <summary>Attendance counts format: yes {0}, maybe {1}, no {2}, total {3}.</summary>
     public const string TeamsAttendCounts = "teams.attendcounts";
+
+    /// <summary>Compact answer count: yes (arg: count).</summary>
+    public const string TeamsCountYes = "teams.count.yes";
+
+    /// <summary>Compact answer count: maybe (arg: count).</summary>
+    public const string TeamsCountMaybe = "teams.count.maybe";
+
+    /// <summary>Compact answer count: no (arg: count).</summary>
+    public const string TeamsCountNo = "teams.count.no";
+
+    /// <summary>Compact answer count: not answered yet (arg: count).</summary>
+    public const string TeamsCountOpen = "teams.count.open";
 
     /// <summary>RSVP yes.</summary>
     public const string TeamsRsvpYes = "teams.rsvp.yes";
@@ -1429,6 +1362,15 @@ public static class LocKeys
     /// <summary>RSVP no.</summary>
     public const string TeamsRsvpNo = "teams.rsvp.no";
 
+    /// <summary>A past date: the badge before the player's answer.</summary>
+    public const string TeamsPastBadge = "teams.past.badge";
+
+    /// <summary>A past date: the player's answer ({0}).</summary>
+    public const string TeamsYourAnswer = "teams.youranswer";
+
+    /// <summary>A past date the player did not answer.</summary>
+    public const string TeamsNoAnswer = "teams.noanswer";
+
     /// <summary>Plan picker label.</summary>
     public const string TeamsPlanLabel = "teams.planlabel";
 
@@ -1438,14 +1380,11 @@ public static class LocKeys
     /// <summary>Show all jobs checkbox.</summary>
     public const string TeamsAllJobs = "teams.alljobs";
 
-    /// <summary>No plan placeholder.</summary>
+    /// <summary>The server has nothing for the chosen mit sheet.</summary>
     public const string TeamsNoPlan = "teams.noplan";
 
-    /// <summary>Mechanics header.</summary>
-    public const string TeamsMechanics = "teams.mechanics";
-
-    /// <summary>Cooldowns header.</summary>
-    public const string TeamsCooldowns = "teams.cooldowns";
+    /// <summary>Empty state: the team has no mit sheet at all.</summary>
+    public const string TeamsNoPlanYet = "teams.noplan.yet";
 
     /// <summary>No placements placeholder.</summary>
     public const string TeamsNoPlacements = "teams.noplacements";
@@ -1462,9 +1401,6 @@ public static class LocKeys
     /// <summary>No farm data placeholder.</summary>
     public const string TeamsNoFarm = "teams.nofarm";
 
-    /// <summary>Core (Stamm) tag.</summary>
-    public const string TeamsCore = "teams.core";
-
     /// <summary>Substitute (Ersatz) tag.</summary>
     public const string TeamsSubstitute = "teams.substitute";
 
@@ -1474,8 +1410,47 @@ public static class LocKeys
     /// <summary>All BiS complete.</summary>
     public const string TeamsComplete = "teams.complete";
 
-    /// <summary>Still-missing label.</summary>
-    public const string TeamsMissing = "teams.missing";
+    /// <summary>Farm summary: one piece missing (arg: 1).</summary>
+    public const string TeamsFarmMissingOne = "teams.farm.missing.one";
+
+    /// <summary>Farm summary: several pieces missing (arg: count).</summary>
+    public const string TeamsFarmMissingMany = "teams.farm.missing.many";
+
+    /// <summary>Farm summary: one piece only to put on (arg: 1).</summary>
+    public const string TeamsFarmEquipOne = "teams.farm.equip.one";
+
+    /// <summary>Farm summary: several pieces only to put on (arg: count).</summary>
+    public const string TeamsFarmEquipMany = "teams.farm.equip.many";
+
+    /// <summary>Farm: the slots already on BiS, folded into one line (arg: slot list).</summary>
+    public const string TeamsFarmOnBis = "teams.farm.onbis";
+
+    /// <summary>Farm: a set's BiS bar, the target pieces worn (args: worn, target pieces).</summary>
+    public const string TeamsFarmOnBisCount = "teams.farm.onbis.count";
+
+    /// <summary>Farm legend: the cross of a piece still to get.</summary>
+    public const string TeamsFarmLegendMissing = "teams.farm.legend.missing";
+
+    /// <summary>Farm legend: the clock of a piece held but not worn.</summary>
+    public const string TeamsFarmLegendEquip = "teams.farm.legend.equip";
+
+    /// <summary>Farm legend: the tick of a piece on BiS.</summary>
+    public const string TeamsFarmLegendOnBis = "teams.farm.legend.onbis";
+
+    /// <summary>Farm view switch: by member.</summary>
+    public const string TeamsFarmByMember = "teams.farm.bymember";
+
+    /// <summary>Farm view switch: by boss.</summary>
+    public const string TeamsFarmByBoss = "teams.farm.byboss";
+
+    /// <summary>Farm by boss: nobody needs a drop.</summary>
+    public const string TeamsFarmNoDrops = "teams.farm.nodrops";
+
+    /// <summary>Farm by boss: the column of the piece.</summary>
+    public const string TeamsFarmColPiece = "teams.farm.col.piece";
+
+    /// <summary>Farm by boss: the column of who needs the piece.</summary>
+    public const string TeamsFarmColNeededBy = "teams.farm.col.neededby";
 
     /// <summary>FFLogs not connected placeholder.</summary>
     public const string TeamsLogsNotConnected = "teams.logs.notconnected";
@@ -1483,8 +1458,17 @@ public static class LocKeys
     /// <summary>No reports placeholder.</summary>
     public const string TeamsNoReports = "teams.noreports";
 
-    /// <summary>Kills/wipes format: {0} kills, {1} wipes.</summary>
-    public const string TeamsKillsWipes = "teams.killswipes";
+    /// <summary>One kill (FFLogs).</summary>
+    public const string TeamsKillsOne = "teams.kills.one";
+
+    /// <summary>{0} kills (FFLogs).</summary>
+    public const string TeamsKillsMany = "teams.kills.many";
+
+    /// <summary>One wipe (FFLogs).</summary>
+    public const string TeamsWipesOne = "teams.wipes.one";
+
+    /// <summary>{0} wipes (FFLogs).</summary>
+    public const string TeamsWipesMany = "teams.wipes.many";
 
     /// <summary>Absence: from date.</summary>
     public const string TeamsAbsenceFrom = "teams.absence.from";
@@ -1522,9 +1506,6 @@ public static class LocKeys
     /// <summary>Calendar hub entry / window.</summary>
     public const string TeamsCalendarOpen = "teams.calendar.open";
 
-    /// <summary>Calendar: open in web.</summary>
-    public const string TeamsCalendarOpenWeb = "teams.calendar.openweb";
-
     /// <summary>Calendar: pick a day hint.</summary>
     public const string TeamsCalendarPickDay = "teams.calendar.pickday";
 
@@ -1546,17 +1527,8 @@ public static class LocKeys
     /// <summary>Tag: other.</summary>
     public const string TeamsTagOther = "teams.tag.other";
 
-    /// <summary>Timeline column: time.</summary>
-    public const string TeamsColTime = "teams.col.time";
-
-    /// <summary>Timeline column: mechanic.</summary>
-    public const string TeamsColMechanic = "teams.col.mechanic";
-
     /// <summary>Cooldown tooltip: recast.</summary>
     public const string TeamsRecast = "teams.recast";
-
-    /// <summary>Cooldown tooltip: duration.</summary>
-    public const string TeamsDuration = "teams.duration";
 
     /// <summary>Resource type: link.</summary>
     public const string TeamsResLink = "teams.res.link";
@@ -1582,6 +1554,18 @@ public static class LocKeys
     /// <summary>FFLogs: open this report.</summary>
     public const string TeamsFflogsReport = "teams.fflogs.report";
 
+    /// <summary>FFLogs report table column: the date.</summary>
+    public const string TeamsLogsColDate = "teams.fflogs.col.date";
+
+    /// <summary>FFLogs report table column: the kills.</summary>
+    public const string TeamsLogsColKills = "teams.fflogs.col.kills";
+
+    /// <summary>FFLogs report table column: the wipes.</summary>
+    public const string TeamsLogsColWipes = "teams.fflogs.col.wipes";
+
+    /// <summary>FFLogs report table column: the fights.</summary>
+    public const string TeamsLogsColFights = "teams.fflogs.col.fights";
+
     /// <summary>Config tab: teams.</summary>
     public const string TabTeams = "config.tab.teams";
 
@@ -1593,12 +1577,6 @@ public static class LocKeys
 
     /// <summary>Display mode: text only.</summary>
     public const string TeamsDispText = "teams.disp.text";
-
-    /// <summary>Config: mit cooldown display.</summary>
-    public const string TeamsMitDisplayLabel = "teams.mitdisplay";
-
-    /// <summary>Config: mit cooldown display hint.</summary>
-    public const string TeamsMitDisplayHint = "teams.mitdisplay.hint";
 
     /// <summary>Config: resource label display.</summary>
     public const string TeamsResourceDisplayLabel = "teams.resdisplay";
@@ -1675,6 +1653,9 @@ public static class LocKeys
     /// <summary>Absence: cancel edit.</summary>
     public const string TeamsAbsenceCancel = "teams.absence.cancel";
 
+    /// <summary>Absence: the new entry was saved, the old one it replaces could not be removed.</summary>
+    public const string TeamsAbsenceOldKept = "teams.absence.oldkept";
+
     /// <summary>Absence: current-list heading.</summary>
     public const string TeamsAbsenceCurrent = "teams.absence.current";
 
@@ -1711,6 +1692,30 @@ public static class LocKeys
     /// <summary>Absence list: an absence that holds for every team.</summary>
     public const string TeamsAbsenceAllTeams = "teams.absence.allteams";
 
+    /// <summary>Absence list: an absence that holds for this team only.</summary>
+    public const string TeamsAbsenceThisTeam = "teams.absence.thisteam";
+
+    /// <summary>Absence form: what a new absence applies to (arg: team name).</summary>
+    public const string TeamsAbsenceThisTeamOnly = "teams.absence.thisteamonly";
+
+    /// <summary>Absence: help on absences for every team, which belong to the own times.</summary>
+    public const string TeamsAbsenceScopeHint = "teams.absence.scopehint";
+
+    /// <summary>Absence: asks before one is deleted (arg: the dates).</summary>
+    public const string TeamsAbsenceDeleteAsk = "teams.absence.deleteask";
+
+    /// <summary>Absence list column: the dates.</summary>
+    public const string TeamsAbsenceColDates = "teams.absence.col.dates";
+
+    /// <summary>Absence list column: the hours.</summary>
+    public const string TeamsAbsenceColHours = "teams.absence.col.hours";
+
+    /// <summary>Absence list column: the level.</summary>
+    public const string TeamsAbsenceColLevel = "teams.absence.col.level";
+
+    /// <summary>Absence list column: which teams it applies to.</summary>
+    public const string TeamsAbsenceColFor = "teams.absence.col.for";
+
     /// <summary>Absence list: the end of the hours lies on the next day.</summary>
     public const string TeamsAbsenceNextDay = "teams.absence.nextday";
 
@@ -1735,20 +1740,17 @@ public static class LocKeys
     /// <summary>Config: default phase hint.</summary>
     public const string TeamsDefaultPhasesHint = "teams.defaultphases.hint";
 
+    /// <summary>Config: the mit sheet from top to bottom.</summary>
+    public const string TeamsMitVertical = "teams.mit.vertical";
+
+    /// <summary>Config: what the mit sheet from top to bottom looks like.</summary>
+    public const string TeamsMitVerticalHint = "teams.mit.vertical.hint";
+
     /// <summary>Config: Termine text size.</summary>
     public const string TeamsEventScale = "teams.eventscale";
 
     /// <summary>Config: Termine text size hint.</summary>
     public const string TeamsEventScaleHint = "teams.eventscale.hint";
-
-    /// <summary>Farm column: slot.</summary>
-    public const string TeamsFarmColSlot = "teams.farm.col.slot";
-
-    /// <summary>Farm column: source.</summary>
-    public const string TeamsFarmColSource = "teams.farm.col.source";
-
-    /// <summary>Farm column: how to get it (primary route).</summary>
-    public const string TeamsFarmColHow = "teams.farm.col.how";
 
     /// <summary>Farm: unknown source placeholder.</summary>
     public const string TeamsFarmUnknownSource = "teams.farm.unknownsource";
@@ -1758,9 +1760,6 @@ public static class LocKeys
 
     /// <summary>Farm route: market board.</summary>
     public const string TeamsFarmMarket = "teams.farm.market";
-
-    /// <summary>Farm route: craft.</summary>
-    public const string TeamsFarmCraft = "teams.farm.craft";
 
     /// <summary>Farm: coffer label (the chest a drop arrives as).</summary>
     public const string TeamsFarmCoffer = "teams.farm.coffer";
@@ -1792,9 +1791,6 @@ public static class LocKeys
     /// <summary>Sourcing: no info available.</summary>
     public const string SourceNoInfo = "source.noinfo";
 
-    /// <summary>Sourcing: you own enough of this cost.</summary>
-    public const string SourceHave = "source.have";
-
     /// <summary>Sourcing: the base piece is already owned (equipped), so only the upgrade remains.</summary>
     public const string SourceBaseOwned = "source.baseowned";
 
@@ -1810,24 +1806,6 @@ public static class LocKeys
     /// <summary>Menu/command: open the what's-new window.</summary>
     public const string WhatsNewOpen = "whatsnew.open";
 
-    /// <summary>What's new: window intro line.</summary>
-    public const string WhatsNewIntro = "whatsnew.intro";
-
-    /// <summary>What's new: badge for the installed version.</summary>
-    public const string WhatsNewInstalled = "whatsnew.installed";
-
-    /// <summary>What's new: "new" badge.</summary>
-    public const string WhatsNewKindAdded = "whatsnew.kind.added";
-
-    /// <summary>What's new: "improved" badge.</summary>
-    public const string WhatsNewKindImproved = "whatsnew.kind.improved";
-
-    /// <summary>What's new: "fixed" badge.</summary>
-    public const string WhatsNewKindFixed = "whatsnew.kind.fixed";
-
-    /// <summary>Badge for a removed capability, the fourth marking the framework profile names.</summary>
-    public const string WhatsNewKindRemoved = "whatsnew.kind.removed";
-
     /// <summary>What's new: link to the full changelog.</summary>
     public const string WhatsNewFullChangelog = "whatsnew.fullchangelog";
 
@@ -1842,17 +1820,11 @@ public static class LocKeys
     /// <summary>Menu/command: open the purchase-advisor window.</summary>
     public const string AdvisorOpen = "advisor.open";
 
-    /// <summary>Advisor: window title.</summary>
-    public const string AdvisorWindowTitle = "advisor.title";
-
     /// <summary>Advisor: what this window is for.</summary>
     public const string AdvisorIntro = "advisor.intro";
 
     /// <summary>Advisor: the gearset picker label.</summary>
     public const string AdvisorSetLabel = "advisor.setlabel";
-
-    /// <summary>Advisor: heading of the saved-plan section.</summary>
-    public const string AdvisorPlanHeading = "advisor.plan.heading";
 
     /// <summary>Advisor: this set carries no web identity, so no plan can be addressed.</summary>
     public const string AdvisorNoTarget = "advisor.plan.notarget";
@@ -1869,14 +1841,8 @@ public static class LocKeys
     /// <summary>Advisor: the planned piece is already worn.</summary>
     public const string AdvisorPlanWorn = "advisor.plan.worn";
 
-    /// <summary>Advisor: the planned piece is owned but not worn.</summary>
-    public const string AdvisorPlanOwned = "advisor.plan.owned";
-
     /// <summary>Advisor: the planned piece is still missing.</summary>
     public const string AdvisorPlanMissing = "advisor.plan.missing";
-
-    /// <summary>Advisor: progress summary of the plan.</summary>
-    public const string AdvisorPlanSummary = "advisor.plan.summary";
 
     /// <summary>Advisor: view toggle — the server's recommendation.</summary>
     public const string AdvisorViewRecommendation = "advisor.view.recommendation";
@@ -1886,6 +1852,9 @@ public static class LocKeys
 
     /// <summary>Advisor: ranking label.</summary>
     public const string AdvisorSortLabel = "advisor.sort.label";
+
+    /// <summary>Advisor: label of the filter bar's block with the view switch and the refresh.</summary>
+    public const string AdvisorViewLabel = "advisor.view.label";
 
     /// <summary>Advisor ranking: biggest gain first.</summary>
     public const string AdvisorSortPower = "advisor.sort.power";
@@ -1898,9 +1867,6 @@ public static class LocKeys
 
     /// <summary>Advisor: recompute the advice.</summary>
     public const string AdvisorRefresh = "advisor.refresh";
-
-    /// <summary>Advisor: the tomestone balance the schedule was computed against.</summary>
-    public const string AdvisorBalance = "advisor.balance";
 
     /// <summary>Advisor step: buy it with tomestones.</summary>
     public const string AdvisorStepBuy = "advisor.step.buy";
@@ -1928,6 +1894,9 @@ public static class LocKeys
 
     /// <summary>Advisor schedule: books still to collect.</summary>
     public const string AdvisorWhenBooks = "advisor.when.books";
+
+    /// <summary>The advice failed to load and is asked for again after a pause.</summary>
+    public const string AdvisorReadFailed = "advisor.readfailed";
 
     /// <summary>The singular of <see cref="AdvisorWhenBooks"/>.</summary>
     public const string AdvisorWhenBooksOne = "advisor.when.books.one";
@@ -1980,6 +1949,27 @@ public static class LocKeys
     /// <summary>Advisor: the layout has unsaved edits.</summary>
     public const string AdvisorUnsaved = "advisor.unsaved";
 
+    /// <summary>Advisor: what the refresh button does, on hover.</summary>
+    public const string AdvisorRefreshHint = "advisor.refresh.hint";
+
+    /// <summary>Advisor summary: the tomestone balance row's key.</summary>
+    public const string AdvisorTomes = "advisor.tomes";
+
+    /// <summary>Advisor summary: the weekly cap row's key.</summary>
+    public const string AdvisorWeeklyCap = "advisor.weeklycap";
+
+    /// <summary>Advisor step: the server says "now", but a material it consumes is still missing.</summary>
+    public const string AdvisorWhenMaterial = "advisor.when.material";
+
+    /// <summary>Advisor: why there is no plan for a set without a web identity, behind the "?".</summary>
+    public const string AdvisorNoTargetHint = "advisor.plan.notarget.hint";
+
+    /// <summary>Advisor layout: how to make an own layout, behind the "?".</summary>
+    public const string AdvisorNoPlanHint = "advisor.plan.noplan.hint";
+
+    /// <summary>Advisor: why the open slots have no step, behind the "?".</summary>
+    public const string AdvisorNoStepsHint = "advisor.nosteps.hint";
+
     /// <summary>Menu/command: open the report window.</summary>
     public const string ReportOpen = "report.open";
 
@@ -1995,6 +1985,15 @@ public static class LocKeys
     /// <summary>Report: the message body label.</summary>
     public const string ReportMessage = "report.message";
 
+    /// <summary>Report form: the text field for a suggestion.</summary>
+    public const string ReportMessageFeature = "report.message.feature";
+
+    /// <summary>Report form: the text field for feedback.</summary>
+    public const string ReportMessageFeedback = "report.message.feedback";
+
+    /// <summary>Report form: the text field for anything else.</summary>
+    public const string ReportMessageOther = "report.message.other";
+
     /// <summary>Report: send it.</summary>
     public const string ReportSend = "report.send";
 
@@ -2004,11 +2003,38 @@ public static class LocKeys
     /// <summary>Report: it arrived.</summary>
     public const string ReportSent = "report.sent";
 
-    /// <summary>Report: what gets sent along with the text.</summary>
-    public const string ReportContext = "report.context";
+    /// <summary>Report form: one more character needed.</summary>
+    public const string ReportCharsLeftOne = "report.charsleft.one";
 
-    /// <summary>Report: the message is still too short to send.</summary>
-    public const string ReportTooShort = "report.tooshort";
+    /// <summary>Report form: {0} more characters needed.</summary>
+    public const string ReportCharsLeftMany = "report.charsleft.many";
+
+    /// <summary>Report window: the subject when a page failed to draw.</summary>
+    public const string ReportPageFailedSubject = "report.pagefailed.subject";
+
+    /// <summary>Report form: the subject is still empty.</summary>
+    public const string ReportNeedSubject = "report.needsubject";
+
+    /// <summary>Report form: what travels along, in short; the "?" lists it.</summary>
+    public const string ReportContextShort = "report.context.short";
+
+    /// <summary>Report form, sent-along list: the character.</summary>
+    public const string ReportCtxCharacter = "report.ctx.character";
+
+    /// <summary>Report form, sent-along list: the world.</summary>
+    public const string ReportCtxWorld = "report.ctx.world";
+
+    /// <summary>Report form, sent-along list: the plugin version.</summary>
+    public const string ReportCtxPlugin = "report.ctx.plugin";
+
+    /// <summary>Report form, sent-along list: the game version.</summary>
+    public const string ReportCtxGame = "report.ctx.game";
+
+    /// <summary>Report form, sent-along list: the Dalamud version.</summary>
+    public const string ReportCtxDalamud = "report.ctx.dalamud";
+
+    /// <summary>Report form, sent-along list: where the report was started.</summary>
+    public const string ReportCtxWhere = "report.ctx.where";
 
     /// <summary>Report: no key at all.</summary>
     public const string ReportNotConnected = "report.notconnected";
@@ -2073,12 +2099,6 @@ public static class LocKeys
     /// <summary>Farm: a member already has the piece — neutral wording, since it is not the player.</summary>
     public const string TeamsFarmAlreadyHas = "teams.farm.alreadyhas";
 
-    /// <summary>Farm: how many pieces are only waiting to be put on.</summary>
-    public const string TeamsFarmJustEquipCount = "teams.farm.justequip.count";
-
-    /// <summary>Farm: what the step colours mean.</summary>
-    public const string TeamsFarmLegend = "teams.farm.legend";
-
     /// <summary>Farm: the set's own requirement, for a member whose stock the plugin cannot see.</summary>
     public const string TeamsNeedsRequires = "teams.farm.requires";
 
@@ -2093,6 +2113,9 @@ public static class LocKeys
 
     /// <summary>BiS: how many tomestones are still short.</summary>
     public const string BisNeedsShort = "bis.needs.short";
+
+    /// <summary>The singular of <see cref="BisNeedsShort"/>.</summary>
+    public const string BisNeedsShortOne = "bis.needs.short.one";
 
     /// <summary>BiS: roughly how many capped weeks that is.</summary>
     public const string BisNeedsWeeks = "bis.needs.weeks";
@@ -2136,11 +2159,14 @@ public static class LocKeys
     /// <summary>Advisor: heading of the ranked step list.</summary>
     public const string AdvisorOrderHeading = "advisor.order";
 
-    /// <summary>Advisor: what the tile colours mean.</summary>
-    public const string AdvisorLegend = "advisor.legend";
+    /// <summary>Advisor legend: the filled square, a piece you own and only have to put on.</summary>
+    public const string AdvisorLegendOwned = "advisor.legend.owned";
 
-    /// <summary>Advisor: this slot is already best possible without luck.</summary>
-    public const string AdvisorSlotCapped = "advisor.slot.capped";
+    /// <summary>Advisor legend: the clock, the next purchase.</summary>
+    public const string AdvisorLegendNext = "advisor.legend.next";
+
+    /// <summary>Advisor legend: the outlined diamond, nothing left that can be planned.</summary>
+    public const string AdvisorLegendBest = "advisor.legend.best";
 
     /// <summary>Holdings: heading of the "where it sits" breakdown.</summary>
     public const string HoldingWhere = "holding.where";
@@ -2227,8 +2253,8 @@ public static class LocKeys
     /// <summary>Relic view: the label before the next stage's name.</summary>
     public const string RelicNext = "relic.next";
 
-    /// <summary>Relic view: the job is done.</summary>
-    public const string RelicDone = "relic.done";
+    /// <summary>Relics: the folded line over the finished jobs of a group; the count shows beside it.</summary>
+    public const string RelicFinished = "relic.finished";
 
     /// <summary>Relic view: tooltip of the next stage's name, which opens the job's row on the website.</summary>
     public const string RelicWebsite = "relic.website";
@@ -2253,9 +2279,6 @@ public static class LocKeys
 
     /// <summary>Relic view: the key may not tick (characters:write missing).</summary>
     public const string RelicScopeHint = "relic.scopehint";
-
-    /// <summary>Relic view: show only jobs not done yet.</summary>
-    public const string RelicOnlyOpen = "relic.onlyopen";
 
     /// <summary>Relic legend: held.</summary>
     public const string RelicLegendHeld = "relic.legend.held";
@@ -2293,9 +2316,6 @@ public static class LocKeys
     /// <summary>Times: answer no.</summary>
     public const string TimesNo = "times.no";
 
-    /// <summary>Times: a candidate's counts ({0} yes, {1} maybe, {2} no).</summary>
-    public const string TimesCounts = "times.counts";
-
     /// <summary>Times: the best candidate.</summary>
     public const string TimesBest = "times.best";
 
@@ -2323,11 +2343,17 @@ public static class LocKeys
     /// <summary>Times: answer the rest from the own times.</summary>
     public const string TimesAnswerFromTimes = "times.answerfromtimes";
 
+    /// <summary>Why "answer from my times" waits: every open date is answered already.</summary>
+    public const string TimesFromTimesNoneOpen = "times.fromtimes.noneopen";
+
+    /// <summary>Why "answer from my times" waits: the times say nothing about the open dates.</summary>
+    public const string TimesFromTimesNoTimes = "times.fromtimes.notimes";
+
+    /// <summary>Why "answer from my times" waits: an open week needs its plan first.</summary>
+    public const string TimesFromTimesWeekFirst = "times.fromtimes.weekfirst";
+
     /// <summary>Times: which plan holds for an open week ({0}).</summary>
     public const string TimesOpenWeek = "times.openweek";
-
-    /// <summary>Times: open on the website.</summary>
-    public const string TimesWebsite = "times.website";
 
     /// <summary>Times: a weekly candidate.</summary>
     public const string TimesWeekly = "times.weekly";
@@ -2368,6 +2394,12 @@ public static class LocKeys
     /// <summary>Times: not tonight, this team only.</summary>
     public const string TimesNotTonightTeam = "times.nottonight.team";
 
+    /// <summary>Times: heading over the "not tonight" buttons.</summary>
+    public const string TimesTonight = "times.tonight";
+
+    /// <summary>Times: help on what "not tonight" does.</summary>
+    public const string TimesTonightHint = "times.tonight.hint";
+
     /// <summary>Times: asks before "not tonight" goes out.</summary>
     public const string TimesNotTonightConfirm = "times.nottonight.confirm";
 
@@ -2380,11 +2412,38 @@ public static class LocKeys
     /// <summary>Times: no event this week or next.</summary>
     public const string TimesEveningNone = "times.evening.none";
 
-    /// <summary>Times: the core at the start ({0} can, {1} if needed, {2} open, {3} cannot, {4} size).</summary>
-    public const string TimesEveningCounts = "times.evening.counts";
+    /// <summary>Times: the core at the start of the next event (arg: the non-zero counts).</summary>
+    public const string TimesEveningCore = "times.evening.core";
 
-    /// <summary>Times: participants without times ({0} of {1}).</summary>
+    /// <summary>Times: one can at the start (arg: 1).</summary>
+    public const string TimesCanOne = "times.can.one";
+
+    /// <summary>Times: several can at the start (arg: count).</summary>
+    public const string TimesCanMany = "times.can.many";
+
+    /// <summary>Times: one or more can if needed (arg: count).</summary>
+    public const string TimesIfNeeded = "times.ifneeded";
+
+    /// <summary>Times: one or more whose week is still open (arg: count).</summary>
+    public const string TimesUnclear = "times.unclear";
+
+    /// <summary>Times: one cannot at the start (arg: 1).</summary>
+    public const string TimesCannotOne = "times.cannot.one";
+
+    /// <summary>Times: several cannot at the start (arg: count).</summary>
+    public const string TimesCannotMany = "times.cannot.many";
+
+    /// <summary>Times: one or more said nothing for the start (arg: count).</summary>
+    public const string TimesNoEntry = "times.noentry";
+
+    /// <summary>Times: members without times ({0} of {1}).</summary>
     public const string TimesMissing = "times.missing";
+
+    /// <summary>Times: no member has entered times yet, with their names (arg: names).</summary>
+    public const string TimesMissingNames = "times.missing.names";
+
+    /// <summary>Times: no member has entered times yet.</summary>
+    public const string TimesMissingAll = "times.missing.all";
 
     /// <summary>Status menu: one item waits in the teams.</summary>
     public const string StatusOpenItemsOne = "status.openitems.one";
@@ -2452,6 +2511,9 @@ public static class LocKeys
     /// <summary>What is still missing of a cost.</summary>
     public const string GoalMissing = "goals.missing";
 
+    /// <summary>The singular of <see cref="GoalMissing"/>.</summary>
+    public const string GoalMissingOne = "goals.missing.one";
+
     /// <summary>A cost that is fully held.</summary>
     public const string GoalEnough = "goals.enough";
 
@@ -2484,6 +2546,15 @@ public static class LocKeys
 
     /// <summary>A goal to collect an item to learn.</summary>
     public const string GoalPurposeCollect = "goals.purpose.collect";
+
+    /// <summary>A goal to learn an item (one of it, done once learned).</summary>
+    public const string GoalPurposeLearn = "goals.purpose.learn";
+
+    /// <summary>The state of an open goal to learn something.</summary>
+    public const string GoalNotLearned = "goals.notlearned";
+
+    /// <summary>The state of an open goal for one item none of which is held.</summary>
+    public const string GoalNotHeld = "goals.notheld";
 
     /// <summary>The goals block's heading in an item's tooltip.</summary>
     public const string GoalTooltipHeader = "goals.tooltip.header";
@@ -2584,6 +2655,12 @@ public static class LocKeys
     /// <summary>Hover text of "have" on a goal to learn.</summary>
     public const string TeamGoalHaveHint = "teams.teamgoals.answer.havehint";
 
+    /// <summary>Team goal table column: the progress of a character.</summary>
+    public const string TeamGoalColProgress = "teams.teamgoals.col.progress";
+
+    /// <summary>Team goal table column: the answers the reader may give.</summary>
+    public const string TeamGoalColActions = "teams.teamgoals.col.actions";
+
     /// <summary>The tab of the goals of the character's teams.</summary>
     public const string GoalsFromTeamsSection = "goals.fromteams";
 
@@ -2623,9 +2700,6 @@ public static class LocKeys
     /// <summary>The button that removes them after the question.</summary>
     public const string GoalsClearDoneYes = "goals.cleardone.yes";
 
-    /// <summary>The button that keeps them.</summary>
-    public const string GoalsClearDoneNo = "goals.cleardone.no";
-
     /// <summary>One done goal went.</summary>
     public const string GoalsClearedOne = "goals.cleared.one";
 
@@ -2652,6 +2726,9 @@ public static class LocKeys
 
     /// <summary>The teams an own goal is shown to.</summary>
     public const string GoalInTeams = "goals.inteams";
+
+    /// <summary>An own goal shown to no team, said on the card where the player has teams to share with.</summary>
+    public const string GoalNotShared = "goals.notshared";
 
     /// <summary>The context menu entry for a goal of a team, with several teams.</summary>
     public const string GoalMenuTeam = "goals.menu.team";
@@ -2728,6 +2805,36 @@ public static class LocKeys
     /// <summary>Consent dialog: save the choice.</summary>
     public const string ConsentApply = "consent.apply";
 
-    /// <summary>Consent dialog: closing leaves everything as it is.</summary>
-    public const string ConsentCloseHint = "consent.closehint";
+    /// <summary>Main window rail (2.0): the overview page.</summary>
+    public const string NavOverview = "nav.overview";
+
+    /// <summary>Main window rail: the gear page (BiS, advisor, preview).</summary>
+    public const string NavGear = "nav.gear";
+
+    /// <summary>Main window rail: the gearset reconciliation page.</summary>
+    public const string NavReview = "nav.review";
+
+    /// <summary>Main window rail: what the plugin may send.</summary>
+    public const string NavSharing = "nav.sharing";
+
+    /// <summary>Main window rail: the settings page.</summary>
+    public const string NavSettings = "nav.settings";
+
+    /// <summary>Main window rail: the group heading over the character's own pages.</summary>
+    public const string NavGroupCharacter = "nav.group.character";
+
+    /// <summary>Main window rail: the group heading over the team pages.</summary>
+    public const string NavGroupTeam = "nav.group.team";
+
+    /// <summary>Main window rail: the group heading over the plugin's own pages.</summary>
+    public const string NavGroupPlugin = "nav.group.plugin";
+
+    /// <summary>Main window, gear page: the tab with the preview of what will be sent.</summary>
+    public const string GearTabPreview = "gear.tab.preview";
+
+    /// <summary>Settings page: the hint in the search field.</summary>
+    public const string SettingsSearchHint = "settings.search.hint";
+
+    /// <summary>Overview page: the card listing what waits for the player.</summary>
+    public const string OverviewToDo = "overview.todo";
 }

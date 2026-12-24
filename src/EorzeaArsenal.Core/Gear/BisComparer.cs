@@ -100,6 +100,30 @@ public sealed class GearsetComparison
 /// </remarks>
 public static class BisComparer
 {
+    /// <summary>
+    /// The target a comparison was made from: by identity where it has one, by the stored position only without.
+    /// Never by the position in the game's list, which is another number once the sets were reordered there.
+    /// </summary>
+    /// <param name="targets">The targets of the last answer.</param>
+    /// <param name="comparison">The comparison.</param>
+    /// <returns>Its target, or <see langword="null"/>.</returns>
+    public static BisGearset? TargetOf(IReadOnlyList<BisGearset> targets, GearsetComparison comparison)
+    {
+        ArgumentNullException.ThrowIfNull(targets);
+        ArgumentNullException.ThrowIfNull(comparison);
+        foreach (var target in targets)
+        {
+            if (comparison.SetUid is { } uid
+                ? string.Equals(target.SetUid, uid, StringComparison.Ordinal)
+                : target.SetUid is null && target.GearIndex == comparison.GearIndex && string.Equals(target.Job, comparison.Job, StringComparison.Ordinal))
+            {
+                return target;
+            }
+        }
+
+        return null;
+    }
+
     private const string RingLeft = "RingLeft";
     private const string RingRight = "RingRight";
 
@@ -374,6 +398,8 @@ public static class BisComparer
             }
         }
 
+        // The passes below take the finished ring first; the rows still come out left, then right.
+        var found = new SlotComparison[targets.Count];
         var resolved = new bool[targets.Count];
 
         // Pass 1: claim the rings whose materia are already done first, so two same-id rings with
@@ -384,7 +410,7 @@ public static class BisComparer
             var idx = pool.FindIndex(p => p.Id == target.Id && judge.Judge(target, p).Done);
             if (idx >= 0)
             {
-                slots.Add(Worn(targets[i].Slot, target, pool[idx], judge));
+                found[i] = Worn(targets[i].Slot, target, pool[idx], judge);
                 pool.RemoveAt(idx);
                 resolved[i] = true;
             }
@@ -401,7 +427,7 @@ public static class BisComparer
             var idx = pool.FindIndex(p => p.Id == targets[i].Item.Id);
             if (idx >= 0)
             {
-                slots.Add(Worn(targets[i].Slot, targets[i].Item, pool[idx], judge));
+                found[i] = Worn(targets[i].Slot, targets[i].Item, pool[idx], judge);
                 pool.RemoveAt(idx);
                 resolved[i] = true;
             }
@@ -418,14 +444,16 @@ public static class BisComparer
             var targetMateria = targets[i].Item.Materia.ToList();
             if (pool.Count > 0)
             {
-                slots.Add(new SlotComparison(targets[i].Slot, pool[0].Id, targets[i].Item.Id, SlotMatch.ItemDiffers, false, targetMateria, []));
+                found[i] = new SlotComparison(targets[i].Slot, pool[0].Id, targets[i].Item.Id, SlotMatch.ItemDiffers, false, targetMateria, []);
                 pool.RemoveAt(0);
             }
             else
             {
-                slots.Add(new SlotComparison(targets[i].Slot, null, targets[i].Item.Id, SlotMatch.MissingCurrent, false, targetMateria, []));
+                found[i] = new SlotComparison(targets[i].Slot, null, targets[i].Item.Id, SlotMatch.MissingCurrent, false, targetMateria, []);
             }
         }
+
+        slots.AddRange(found);
     }
 
     private static SlotComparison CompareOne(string slot, ItemDto target, ItemDto? current, MateriaJudge judge)

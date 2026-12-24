@@ -22,16 +22,19 @@ public sealed class AdvisorService
     private readonly ConcurrentDictionary<string, AdvisorPlan?> _plans = new(StringComparer.Ordinal);
     private readonly ConcurrentDictionary<string, AdvisorOptions> _options = new(StringComparer.Ordinal);
     private readonly ConcurrentDictionary<string, byte> _inFlight = new(StringComparer.Ordinal);
+    private readonly ReadPause _pause;
 
     /// <summary>Creates the advisor service.</summary>
     /// <param name="api">HTTP client.</param>
     /// <param name="tokens">Holds the API key.</param>
     /// <param name="log">Diagnostics sink.</param>
-    public AdvisorService(IApiClient api, ITokenStore tokens, ILog log)
+    /// <param name="clock">The clock for the pause after a failed read; null for the real one.</param>
+    public AdvisorService(IApiClient api, ITokenStore tokens, ILog log, IClock? clock = null)
     {
         _api = api;
         _tokens = tokens;
         _log = log;
+        _pause = new ReadPause(clock);
     }
 
     /// <summary>Whether any read or write is currently running (for a "loading…" hint).</summary>
@@ -101,7 +104,7 @@ public sealed class AdvisorService
         }
 
         var cacheKey = CacheKey(characterId, job, target);
-        if (_plans.ContainsKey(cacheKey) || !_inFlight.TryAdd(cacheKey, 0))
+        if (_plans.ContainsKey(cacheKey) || _pause.Holds(cacheKey) || !_inFlight.TryAdd(cacheKey, 0))
         {
             return;
         }
@@ -118,6 +121,7 @@ public sealed class AdvisorService
             else
             {
                 LastErrorKind = result.Error?.Kind;
+                _pause.Failed(cacheKey, result.Error);
                 _log.Info($"Advisor plan read failed: {result.Error?.Kind}.");
             }
         }
@@ -127,6 +131,7 @@ public sealed class AdvisorService
         }
         catch (Exception ex)
         {
+            _pause.Failed(cacheKey, null);
             _log.Error($"Advisor plan read failed: {ex.GetType().Name}.");
         }
         finally
@@ -165,7 +170,7 @@ public sealed class AdvisorService
         }
 
         var cacheKey = OptionsKey(characterId, job, target, sort);
-        if (_options.ContainsKey(cacheKey) || !_inFlight.TryAdd(cacheKey, 0))
+        if (_options.ContainsKey(cacheKey) || _pause.Holds(cacheKey) || !_inFlight.TryAdd(cacheKey, 0))
         {
             return;
         }
@@ -186,6 +191,7 @@ public sealed class AdvisorService
             else if (!result.IsSuccess)
             {
                 LastErrorKind = result.Error?.Kind;
+                _pause.Failed(cacheKey, result.Error);
                 _log.Info($"Advisor options read failed: {result.Error?.Kind}.");
             }
         }
@@ -195,6 +201,7 @@ public sealed class AdvisorService
         }
         catch (Exception ex)
         {
+            _pause.Failed(cacheKey, null);
             _log.Error($"Advisor options read failed: {ex.GetType().Name}.");
         }
         finally
@@ -208,7 +215,26 @@ public sealed class AdvisorService
     /// inputs — an inventory sync, a gear change, a tomestone push — or on an explicit refresh. Plans
     /// are untouched: they are stored values, not derived ones.
     /// </summary>
-    public void InvalidateOptions() => _options.Clear();
+    public void InvalidateOptions()
+    {
+        _options.Clear();
+        _pause.Clear();
+    }
+
+    /// <summary>Whether a set's plan failed to load and is left alone for a moment.</summary>
+    /// <param name="characterId">The caller's own server character id.</param>
+    /// <param name="job">The job code.</param>
+    /// <param name="target">The target set's apiPath / shortlink.</param>
+    /// <returns><see langword="true"/> while the read waits.</returns>
+    public bool PlanWaits(long characterId, string job, string target) => _pause.Holds(CacheKey(characterId, job, target));
+
+    /// <summary>Whether a set's advice failed to load and is left alone for a moment.</summary>
+    /// <param name="characterId">The caller's own server character id.</param>
+    /// <param name="job">The job code.</param>
+    /// <param name="target">The target set's apiPath / shortlink.</param>
+    /// <param name="sort">The ranking.</param>
+    /// <returns><see langword="true"/> while the read waits.</returns>
+    public bool OptionsWait(long characterId, string job, string target, string sort) => _pause.Holds(OptionsKey(characterId, job, target, sort));
 
     private static string OptionsKey(long characterId, string job, string target, string sort) =>
         $"{characterId}|{job.ToLowerInvariant()}|{target}|{sort}";

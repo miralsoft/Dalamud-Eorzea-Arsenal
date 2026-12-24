@@ -178,7 +178,10 @@ public sealed class GearSyncService : IDisposable
         }
     }
 
-    /// <summary>The most recent push report, or <see langword="null"/> if nothing has run yet.</summary>
+    /// <summary>
+    /// The most recent push that came to a result, or <see langword="null"/> if none has. A skipped attempt is
+    /// not one: it would replace what the last push really did with the reason nothing happened since.
+    /// </summary>
     public PushReport? LastReport { get; private set; }
 
     /// <summary>When the last <i>successful</i> push happened, or <see langword="null"/>.</summary>
@@ -401,7 +404,11 @@ public sealed class GearSyncService : IDisposable
 
     private void RaiseCompleted(PushReport report)
     {
-        LastReport = report;
+        if (report.Outcome is not (PushOutcome.SkippedUnchanged or PushOutcome.SkippedThrottled or PushOutcome.SkippedBackoff or PushOutcome.SkippedReviewOpen))
+        {
+            LastReport = report;
+        }
+
         try
         {
             PushCompleted?.Invoke(report);
