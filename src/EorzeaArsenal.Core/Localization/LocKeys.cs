@@ -397,12 +397,6 @@ public static class LocKeys
     /// <summary>An overmeld slot in the meld plan (arg: its number).</summary>
     public const string BisMeldOver = "bis.meld.over";
 
-    /// <summary>A meld slot that is filled.</summary>
-    public const string BisMeldRight = "bis.meld.right";
-
-    /// <summary>A meld slot that is not filled.</summary>
-    public const string BisMeldDifferent = "bis.meld.different";
-
     /// <summary>What sits in an unfilled slot when nothing does.</summary>
     public const string BisMeldEmpty = "bis.meld.empty";
 

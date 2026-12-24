@@ -1669,3 +1669,4 @@ The page and block height diagnostics are removed (scroll jump confirmed gone).
 - ArsenalUI, collected for item 71 (to discuss): a `FlowBlock` keeps the width its combo had last frame, also when it
   was cut at the right edge. The same window then shows the filter beside the view or on a line of its own,
   depending on what was shown before (`Flow.cs`, `flowBlockWidths`).
+- Crafter and gatherer melds: the mark of the legend before the name instead of a badge behind it (operator agreed).

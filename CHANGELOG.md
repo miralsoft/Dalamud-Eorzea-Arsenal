@@ -255,6 +255,9 @@ Built in `release/v2.0.0`: the whole interface on ArsenalUI, a redesign and noth
 
 - **Gear vs BiS**: the left ring always stands above the right one; the finished ring used to come first.
 
+- **Crafter and gatherer sets**: each materia carries the mark of the legend (check mark or half diamond) before its
+  name instead of a "Matches" or "Differs" marker behind it, so a set takes far less room.
+
 ### Fixed
 - **Mitigation plan**: the vertical timeline no longer adds a second scrollbar to a window large enough for it.
 - **Mitigation plan**: an action's description shows its values again ("Dauer: 10 Sekunden" instead of

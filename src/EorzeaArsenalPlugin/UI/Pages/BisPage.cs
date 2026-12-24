@@ -23,6 +23,9 @@ namespace EorzeaArsenal.Plugin.UI.Pages;
 public sealed class BisPage : IMainPage
 {
     private const float IconSize = 34f;
+
+    /// <summary>The materia icon of a meld row, unscaled: smaller than a piece's, so the rows read as its details.</summary>
+    private const float MeldIconSize = 22f;
     private const float TileSize = 48f;
     private const float TooltipWidth = 360f;
 
@@ -1113,20 +1116,20 @@ public sealed class BisPage : IMainPage
                 ? _localizer.Get(LocKeys.BisMeldSlot, i + 1)
                 : _localizer.Get(LocKeys.BisMeldOver, i - guaranteed + 1);
 
-            ImGui.BeginGroup();
-            ar.ItemLabel(IconOf(want), $"{label}: {_gearSource.GetItemName(want)}");
-            if (worn)
-            {
-                ImGui.SameLine();
-                ar.Badge(T(meld.Filled ? LocKeys.BisMeldRight : LocKeys.BisMeldDifferent), meld.Filled ? BadgeState.Ok : BadgeState.Partly, compact: true);
-            }
-
-            ImGui.EndGroup();
-
+            var text = $"{label}: {_gearSource.GetItemName(want)}";
             if (!worn)
             {
+                ar.ItemLabel(IconOf(want), text);
                 continue;
             }
+
+            // Icon, state, name, as in the piece rows above: a "Matches" marker on every one of some fifty rows
+            // said less than the marks the legend explains (operator, 2026-12-24).
+            ImGui.BeginGroup();
+            DrawIcon(ar, want, MeldIconSize);
+            ImGui.SameLine();
+            GearMarks.Line(ar, meld.Filled ? GearMark.Done : GearMark.Partly, text);
+            ImGui.EndGroup();
 
             var now = meld.Worn == 0 ? T(LocKeys.BisMeldEmpty) : _gearSource.GetItemName(meld.Worn);
             if (!meld.Filled)
