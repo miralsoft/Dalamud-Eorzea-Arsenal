@@ -1673,3 +1673,8 @@ The page and block height diagnostics are removed (scroll jump confirmed gone).
 - Purchase advisor (2026-12-24): the server recommends buying a base piece the player already owns, while the grid
   says "You own it". A server matter (`AdvisorEngine` checks only what is worn); prompt for the website in
   `docs/agents/prompts/advisor-owned-base-is-bought-again.md`. The plugin stays as it is.
+- Purchase advisor, My layout (2026-12-24, proposed, waiting for the go): the head showed "On BiS" while the layout
+  replaces it (`SlotMark` asks what is worn, not what is planned); the hover names a source by the raw "savage"
+  (`SourceNames` lacks `savage` and `tomeplus`); "Delete layout" deletes at once, without asking.
+- ArsenalUI, collected for item 72 (to discuss): a field's label stands farther from its own field than from the
+  field above it (`FieldLabel`: item spacing twice plus a spacer), so in a column of pickers it seems to belong above.
