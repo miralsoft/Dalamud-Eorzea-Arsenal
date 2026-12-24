@@ -1645,3 +1645,5 @@ The page and block height diagnostics are removed (scroll jump confirmed gone).
   of its own.
 - Dev address notice (operator, 2026-12-24): it said "You are connected to ..." while the plugin was not connected.
   Now "This address is {0}, not the live server. Your connection only counts for this address." (DE alike).
+- Connect panel while waiting (2026-12-24): the spinner sits about ten pixels above "Waiting for confirmation". ArsenalUI
+  (`Spinner` takes a line of its own height, the text after it is aligned to the frame padding); for item 69, to discuss.
