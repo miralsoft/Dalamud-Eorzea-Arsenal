@@ -1688,3 +1688,6 @@ The page and block height diagnostics are removed (scroll jump confirmed gone).
   team goal had no icon, because the server names it "name (team)"; it is looked up as well now.
 - "Remove done goals" is only there from two done goals on (by design); step 4.5 asked for it with one.
 - ArsenalUI, collected for item 74 (to discuss): the popover of "Share" shows a scrollbar although its three teams fit.
+- Goals by right-click and tooltip (2026-12-24, proposed, waiting for the go): where the tooltip information appears
+  ("BisPlacement") also decides it for the goals block, but its row is greyed while "Show BiS info in the item tooltip"
+  is off, although the goals still show then. The row should stay usable.
