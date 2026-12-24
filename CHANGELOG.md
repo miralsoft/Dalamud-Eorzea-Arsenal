@@ -270,7 +270,8 @@ Built in `release/v2.0.0`: the whole interface on ArsenalUI, a redesign and noth
 - **Teams after the picture pass**: the number at "Teams" is read again right after an answer (at most every ten
   seconds, a 429 still holds it) instead of up to a minute later; "Saved." on Times is a toast like on the events;
   the names without times read "No times yet: ..."; the events list has the size of every other page (config version 6
-  lifts the old default of 1.15, a size the player picked stays).
+  lifts the old default of 1.15, a size the player picked stays). Answering a poll says "Saved." too.
+- **Purchase advisor**: the text has the size of every other page (config version 7 lifts the old default of 1.2).
 
 ### Fixed
 - **Mitigation plan**: the vertical timeline no longer adds a second scrollbar to a window large enough for it.

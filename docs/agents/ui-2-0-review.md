@@ -1706,3 +1706,5 @@ The page and block height diagnostics are removed (scroll jump confirmed gone).
     against "one font size for all pages" (operator decision 3, 2026-12-19).
   - By design: a past date shows only the "?" without counts (round 4); "5 no entry" counts the core, the names all members.
 - ArsenalUI, item 70 again: the badge "Best time" after a poll's caption stands lower than the text beside it.
+- Purchase advisor (2026-12-24, operator agreed, done): its text was 1.2 by default, now 1.0 (config version 7); its pictures are
+  taken again after the server fix. A poll answer says "Saved." as a toast, as an event does.

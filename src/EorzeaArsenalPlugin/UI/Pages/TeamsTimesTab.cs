@@ -537,15 +537,20 @@ public sealed class TeamsTimesTab
         {
             try
             {
+                ApiError? error = null;
+                var success = true;
                 foreach (var (optionId, answer) in answers)
                 {
                     var result = await _teams.AnswerPollAsync(teamId, pollId, optionId, answer, CancellationToken.None).ConfigureAwait(false);
                     if (!result.IsSuccess)
                     {
-                        _message = ErrorText(result.Error);
+                        success = false;
+                        error = result.Error;
                         break;
                     }
                 }
+
+                Report(success, error);
             }
             catch (Exception ex)
             {

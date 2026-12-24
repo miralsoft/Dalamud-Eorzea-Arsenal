@@ -15,7 +15,7 @@ namespace EorzeaArsenal.Plugin.Configuration;
 public sealed class PluginConfig : IPluginConfiguration
 {
     /// <summary>The current configuration schema version.</summary>
-    public const int CurrentVersion = 6;
+    public const int CurrentVersion = 7;
 
     /// <summary>
     /// The default production API base URL; always user-editable (P9). For local development,
@@ -239,7 +239,7 @@ public sealed class PluginConfig : IPluginConfiguration
     public float TeamsEventTextScale { get; set; } = 1f;
 
     /// <summary>Purchase advisor: text scale (1.0 - 1.6). Long item names need the room.</summary>
-    public float AdvisorTextScale { get; set; } = 1.2f;
+    public float AdvisorTextScale { get; set; } = 1f;
 
     /// <summary>The release-notes version the user has acknowledged; empty on a fresh install.</summary>
     public string LastSeenReleaseNotes { get; set; } = string.Empty;
@@ -469,6 +469,18 @@ public sealed class PluginConfig : IPluginConfiguration
             }
 
             Version = 6;
+            changed = true;
+        }
+
+        // v6 → v7: the same for the purchase advisor and its old default.
+        if (Version < 7)
+        {
+            if (Math.Abs(AdvisorTextScale - 1.2f) < 0.001f)
+            {
+                AdvisorTextScale = 1f;
+            }
+
+            Version = 7;
             changed = true;
         }
 
