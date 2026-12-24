@@ -258,6 +258,9 @@ Built in `release/v2.0.0`: the whole interface on ArsenalUI, a redesign and noth
 - **Crafter and gatherer sets**: each materia carries the mark of the legend (check mark or half diamond) before its
   name instead of a "Matches" or "Differs" marker behind it, so a set takes far less room.
 
+- **Purchase advisor**: in "My layout" the mark follows the piece you plan, not the one you wear; "Delete layout"
+  asks with a second click; the hover names a source "Raid" and "Tome+" as the lists do.
+
 ### Fixed
 - **Mitigation plan**: the vertical timeline no longer adds a second scrollbar to a window large enough for it.
 - **Mitigation plan**: an action's description shows its values again ("Dauer: 10 Sekunden" instead of

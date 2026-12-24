@@ -634,7 +634,7 @@ public sealed class AdvisorPage : IMainPage
         ImGui.TableNextColumn();
         var shown = next > 0 ? next : worn;
         var detail = shown > 0 ? $"i{_gearSource.GetItemLevel(shown)}" : "-";
-        ItemLine(ar, SlotMark(slot, entry, slots, next), $"{_sourcing.SlotName(slot)}  ·  {detail}", shown, $"##grid{slot}", worn);
+        ItemLine(ar, SlotMark(slot, entry, slots, next, planned is not null), $"{_sourcing.SlotName(slot)}  ·  {detail}", shown, $"##grid{slot}", worn);
     }
 
     /// <summary>
@@ -654,9 +654,17 @@ public sealed class AdvisorPage : IMainPage
     /// The slot's state, matching the web advisor: done = already on BiS, owned = you own the piece and
     /// only have to put it on, short = the next purchase, settled = nothing deterministic left (a savage
     /// BiS you can only get lucky on). Each with its own icon as well as its colour.
+    /// In the player's own layout the mark speaks of the piece planned there, not of the one worn.
     /// </summary>
-    private GearMark SlotMark(string slot, AdvisorSlot entry, Dictionary<string, AdvisorSlot> slots, long next)
+    private GearMark SlotMark(string slot, AdvisorSlot entry, Dictionary<string, AdvisorSlot> slots, long next, bool inLayout)
     {
+        // The layout may replace a piece that is on BiS: a check mark beside the replacement was wrong.
+        var worn = entry.Current?.Id ?? 0;
+        if (inLayout && next > 0 && next != worn)
+        {
+            return Owned((int)next) > 0 ? GearMark.Owned : GearMark.Short;
+        }
+
         if (IsOnBis(slot, entry, slots))
         {
             return GearMark.Done;
@@ -667,7 +675,6 @@ public sealed class AdvisorPage : IMainPage
             return GearMark.Settled;
         }
 
-        var worn = entry.Current?.Id ?? 0;
         if (next > 0 && next != worn && Owned((int)next) > 0)
         {
             return GearMark.Owned;
@@ -996,11 +1003,11 @@ public sealed class AdvisorPage : IMainPage
         }
 
         // Only offered when there is something to drop: deleting a layout the player built on the web
-        // is not something to invite by accident.
+        // is not something to invite by accident. It is gone on the website too, so it asks with a second click.
         if (plan is not null)
         {
             ImGui.SameLine();
-            if (ar.Button(T(LocKeys.AdvisorDeletePlan), ButtonKind.Danger, enabled: !_advisor.IsBusy))
+            if (ar.ArmButton(T(LocKeys.AdvisorDeletePlan), !_advisor.IsBusy, 4f, ButtonKind.Danger))
             {
                 Delete(characterId, job, set.Target!);
             }

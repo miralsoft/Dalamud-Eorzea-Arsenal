@@ -17,8 +17,10 @@ public static class SourceNames
     {
         ["crafted"] = "source.crafted",
         ["raid"] = "source.raid",
+        ["savage"] = "source.raid",
         ["tome"] = "source.tome",
         ["augmented_tome"] = "source.augmented_tome",
+        ["tomeplus"] = "source.augmented_tome",
         ["augmented_crafted"] = "source.augmented_crafted",
         ["alliance"] = "source.alliance",
         ["dungeon"] = "source.dungeon",

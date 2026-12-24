@@ -327,6 +327,8 @@ public sealed class AdvisorServiceTests
     [InlineData("AugTome", "source.augmented_tome")]
     [InlineData("augmented_tome", "source.augmented_tome")]
     [InlineData("SavageRaid", "source.raid")]
+    [InlineData("savage", "source.raid")]
+    [InlineData("tomeplus", "source.augmented_tome")]
     [InlineData("ExtremeTrial", "source.extreme")]
     public void BothSourceVocabulariesResolve(string source, string expectedKey) =>
         Assert.Equal(expectedKey, SourceNames.LocKey(source));
