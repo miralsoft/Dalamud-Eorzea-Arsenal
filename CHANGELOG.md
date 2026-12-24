@@ -275,6 +275,7 @@ Built in `release/v2.0.0`: the whole interface on ArsenalUI, a redesign and noth
 
 ### Fixed
 - **Team goals**: the hint at "Have it already" is readable again; it was squeezed to a column of a few letters.
+- **Teams farm**: "The set needs" no longer counts the cost of a base piece the line below calls "Base owned".
 - **Mitigation plan**: the vertical timeline no longer adds a second scrollbar to a window large enough for it.
 - **Mitigation plan**: an action's description shows its values again ("Dauer: 10 Sekunden" instead of
   "Dauer:  Sekunden").

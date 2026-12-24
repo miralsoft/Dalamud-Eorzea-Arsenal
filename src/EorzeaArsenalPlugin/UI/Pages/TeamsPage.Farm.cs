@@ -466,7 +466,7 @@ public sealed partial class TeamsPage
         var needed = new Dictionary<long, (string Name, int Count)>();
         foreach (var piece in missing)
         {
-            CollectNeeds(SourcingView.PrimaryRoute(piece.Source, piece.Routes), needed, depth: 0);
+            CollectNeeds(SourcingView.PrimaryRoute(piece.Source, piece.Routes), needed, piece.Equipped, isSelf, depth: 0);
         }
 
         if (isSelf)
@@ -514,7 +514,11 @@ public sealed partial class TeamsPage
         ar.HelpMarker(T(LocKeys.TeamsStockUnknown));
     }
 
-    private static void CollectNeeds(FarmRoute? route, Dictionary<long, (string Name, int Count)> into, int depth)
+    /// <summary>
+    /// Adds up what a way costs, the ways of the pieces handed in included. A base the steps below call "Base
+    /// owned" costs nothing any more.
+    /// </summary>
+    private void CollectNeeds(FarmRoute? route, Dictionary<long, (string Name, int Count)> into, long equipped, bool isSelf, int depth)
     {
         if (route is null || depth > 2)
         {
@@ -532,9 +536,11 @@ public sealed partial class TeamsPage
                     into[id] = (name, prev + cost.Count);
                 }
             }
-            else if (string.Equals(cost.Role, "piece", StringComparison.Ordinal) && cost.Chain is { Count: > 0 } chain)
+            else if (string.Equals(cost.Role, "piece", StringComparison.Ordinal)
+                && cost.Chain is { Count: > 0 } chain
+                && !_sourcing.HasBase(cost, equipped, isSelf))
             {
-                CollectNeeds(SourcingView.PrimaryRoute(cost.Acq, chain), into, depth + 1);
+                CollectNeeds(SourcingView.PrimaryRoute(cost.Acq, chain), into, 0, isSelf, depth + 1);
             }
         }
     }

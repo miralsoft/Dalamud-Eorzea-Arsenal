@@ -581,6 +581,17 @@ internal sealed class SourcingView
 
     private static string? AcqToSource(string? acq) => acq;
 
+    /// <summary>Whether the steps call this handed-in piece "Base owned", for adding up what is still to pay.</summary>
+    /// <param name="piece">The piece the way hands in.</param>
+    /// <param name="equippedItemId">The piece worn in the slot.</param>
+    /// <param name="ownershipKnown">Whether it is the player's own character, whose bags the plugin sees.</param>
+    /// <returns>Whether its base is there.</returns>
+    public bool HasBase(FarmCostPart piece, long equippedItemId, bool ownershipKnown)
+    {
+        _ownershipKnown = ownershipKnown;
+        return IsBaseOwned(piece, equippedItemId);
+    }
+
     /// <summary>
     /// Whether the handed-in base is already owned, so the "buy the base" step collapses to "base owned":
     /// either it is owned <b>anywhere</b> (any of the server's base ids for the slot held per holdings,

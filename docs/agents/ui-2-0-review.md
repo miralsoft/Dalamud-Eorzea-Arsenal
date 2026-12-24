@@ -1724,8 +1724,8 @@ The page and block height diagnostics are removed (scroll jump confirmed gone).
   `RightEdge`) limits the tooltip as well, although an open card is already left out (`cardFloor`).
 - Teams pictures 5.12, 7.3, 5.13, 5.14, 5.16 and 5.17 (2026-12-24): goals, farm, absence and the narrow window are fine; the hint at
   "Have it already" is confirmed in the game. FFLogs (5.15) waits until the plugin stands on the live server again.
-- Farm, by member (proposed, not built): "The set needs" counts the tomestones of a base piece the line below calls "Base owned"
-  (825 of the 2070 in the picture). `CollectNeeds` follows the chain without asking `SourcingView.IsBaseOwned`.
+- Farm, by member (operator agreed, done, `SourcingView.HasBase`): "The set needs" counts the tomestones of a base piece the line below calls "Base owned"
+  (825 of the 2070 in the picture). `CollectNeeds` followed the chain without asking whether the base is there.
 - ArsenalUI, collected for item 79 (to discuss): in a column with `Fit`, a button with an icon never shows its label again once it was
   cut to the icon: the cell notes the cut width as what it needs. With an empty header that happens in the very first frame,
   so "Edit" and "Delete" in the absences are always icons, however wide the window is. A cut button should note its full width.
