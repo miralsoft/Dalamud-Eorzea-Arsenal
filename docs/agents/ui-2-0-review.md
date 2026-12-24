@@ -1678,3 +1678,8 @@ The page and block height diagnostics are removed (scroll jump confirmed gone).
   (`SourceNames` lacks `savage` and `tomeplus`); "Delete layout" deletes at once, without asking.
 - ArsenalUI, collected for item 72 (to discuss): a field's label stands farther from its own field than from the
   field above it (`FieldLabel`: item spacing twice plus a spacer), so in a column of pickers it seems to belong above.
+- Reconciliation (2026-12-24, proposed, waiting for the go): the line under a released set counts "11 the same" without
+  naming the set; the question before a delete says "Your gearset in game stays as it is" about a set that is no longer
+  in game.
+- ArsenalUI, collected for item 73 (to discuss): `GearCompare` names the slots by its own catalogue ("Main hand",
+  "Earrings", "Ring" twice), the plugin says "Weapon", "Ears", "Ring (left)" everywhere else, and the options take no names.
