@@ -1643,3 +1643,5 @@ The page and block height diagnostics are removed (scroll jump confirmed gone).
 - Connect panel (operator, 2026-12-24): the "?" after the API key field stood past the card's edge (the field takes
   the whole width). Plugin: the "?" now follows the label "API key" (operator decision 2), the field has no caption
   of its own.
+- Dev address notice (operator, 2026-12-24): it said "You are connected to ..." while the plugin was not connected.
+  Now "This address is {0}, not the live server. Your connection only counts for this address." (DE alike).
