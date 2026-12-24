@@ -374,6 +374,8 @@ public static class BisComparer
             }
         }
 
+        // The passes below take the finished ring first; the rows still come out left, then right.
+        var found = new SlotComparison[targets.Count];
         var resolved = new bool[targets.Count];
 
         // Pass 1: claim the rings whose materia are already done first, so two same-id rings with
@@ -384,7 +386,7 @@ public static class BisComparer
             var idx = pool.FindIndex(p => p.Id == target.Id && judge.Judge(target, p).Done);
             if (idx >= 0)
             {
-                slots.Add(Worn(targets[i].Slot, target, pool[idx], judge));
+                found[i] = Worn(targets[i].Slot, target, pool[idx], judge);
                 pool.RemoveAt(idx);
                 resolved[i] = true;
             }
@@ -401,7 +403,7 @@ public static class BisComparer
             var idx = pool.FindIndex(p => p.Id == targets[i].Item.Id);
             if (idx >= 0)
             {
-                slots.Add(Worn(targets[i].Slot, targets[i].Item, pool[idx], judge));
+                found[i] = Worn(targets[i].Slot, targets[i].Item, pool[idx], judge);
                 pool.RemoveAt(idx);
                 resolved[i] = true;
             }
@@ -418,14 +420,16 @@ public static class BisComparer
             var targetMateria = targets[i].Item.Materia.ToList();
             if (pool.Count > 0)
             {
-                slots.Add(new SlotComparison(targets[i].Slot, pool[0].Id, targets[i].Item.Id, SlotMatch.ItemDiffers, false, targetMateria, []));
+                found[i] = new SlotComparison(targets[i].Slot, pool[0].Id, targets[i].Item.Id, SlotMatch.ItemDiffers, false, targetMateria, []);
                 pool.RemoveAt(0);
             }
             else
             {
-                slots.Add(new SlotComparison(targets[i].Slot, null, targets[i].Item.Id, SlotMatch.MissingCurrent, false, targetMateria, []));
+                found[i] = new SlotComparison(targets[i].Slot, null, targets[i].Item.Id, SlotMatch.MissingCurrent, false, targetMateria, []);
             }
         }
+
+        slots.AddRange(found);
     }
 
     private static SlotComparison CompareOne(string slot, ItemDto target, ItemDto? current, MateriaJudge judge)

@@ -253,6 +253,8 @@ Built in `release/v2.0.0`: the whole interface on ArsenalUI, a redesign and noth
 - **Team events**: one-off events stand above the recurring ones, which bring many dates each and used to push them
   to the bottom.
 
+- **Gear vs BiS**: the left ring always stands above the right one; the finished ring used to come first.
+
 ### Fixed
 - **Mitigation plan**: the vertical timeline no longer adds a second scrollbar to a window large enough for it.
 - **Mitigation plan**: an action's description shows its values again ("Dauer: 10 Sekunden" instead of

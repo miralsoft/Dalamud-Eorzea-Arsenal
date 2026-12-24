@@ -166,6 +166,28 @@ public sealed class BisComparerTests
     }
 
     [Fact]
+    public void Rings_come_out_left_then_right_whichever_is_done()
+    {
+        // The right ring is finished and claimed first, the left one is not: the rows keep the hand order.
+        var live = Live(new()
+        {
+            ["RingLeft"] = new() { Id = 5 },
+            ["RingRight"] = new() { Id = 6 },
+        });
+        var target = Target(new()
+        {
+            ["RingRight"] = new() { Id = 6 },
+            ["RingLeft"] = new() { Id = 7 },
+        });
+
+        var comp = BisComparer.Compare(live, [target])[0];
+
+        Assert.Equal(["RingLeft", "RingRight"], comp.Slots.Select(s => s.Slot));
+        Assert.Equal(SlotMatch.ItemDiffers, Slot(comp, "RingLeft").Status);
+        Assert.Equal(SlotMatch.Match, Slot(comp, "RingRight").Status);
+    }
+
+    [Fact]
     public void Target_without_live_gearset_is_all_missing()
     {
         var live = new GearData

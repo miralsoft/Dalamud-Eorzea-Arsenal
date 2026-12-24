@@ -1663,3 +1663,4 @@ The page and block height diagnostics are removed (scroll jump confirmed gone).
   traffic the plugin starts itself now goes through `AccountOpen()` (switch, notice, key). The four account pages
   show `SwitchedOffPage` instead of drawing. "Last result" ignores skipped attempts.
 - Teams, events: one-off events first, then the series, each by their first date (operator, same day).
+- Gear vs BiS: the comparer listed the finished ring first, so left and right swapped between sets; now left, then right.
