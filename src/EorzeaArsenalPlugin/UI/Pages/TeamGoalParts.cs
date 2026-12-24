@@ -176,10 +176,9 @@ internal sealed class TeamGoalParts : IDisposable
             // One answer at a time: while one is on its way, every button waits greyed, the one that asks twice in
             // its own shape, so nothing beside it moves.
             var clicked = asksTwice ? ar.ArmButton(label, !_writing, 4f, kind) : ar.Button(label, kind, !_writing);
-            if (asksTwice && ar.BeginRichTooltip())
+            if (asksTwice)
             {
-                ar.Paragraph(_localizer.Get(LocKeys.TeamGoalHaveHint));
-                ar.EndRichTooltip();
+                ar.Tooltip(_localizer.Get(LocKeys.TeamGoalHaveHint));
             }
 
             if (clicked)

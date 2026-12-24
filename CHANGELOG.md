@@ -274,6 +274,7 @@ Built in `release/v2.0.0`: the whole interface on ArsenalUI, a redesign and noth
 - **Purchase advisor**: the text has the size of every other page (config version 7 lifts the old default of 1.2).
 
 ### Fixed
+- **Team goals**: the hint at "Have it already" is readable again; it was squeezed to a column of a few letters.
 - **Mitigation plan**: the vertical timeline no longer adds a second scrollbar to a window large enough for it.
 - **Mitigation plan**: an action's description shows its values again ("Dauer: 10 Sekunden" instead of
   "Dauer:  Sekunden").

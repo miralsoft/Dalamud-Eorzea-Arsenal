@@ -1717,3 +1717,8 @@ The page and block height diagnostics are removed (scroll jump confirmed gone).
   is centred on its time and needs half its side. Both directions.
 - ArsenalUI, collected for item 77 (to discuss): vertical, the duration bar stands at the lane's right edge, the icon at its left. With
   one job the lane takes the whole width, so the bar stands about 700 px away from its icon.
+- Team goals (2026-12-24, found by the operator, done): the hint at "Have it already" was a column of a few letters. It was a rich
+  tooltip with `ar.Paragraph` in it; a plain hint is `ar.Tooltip`, which wraps at a width of its own.
+- ArsenalUI, collected for item 78 (to discuss): in `BeginRichTooltip` a `Paragraph` wraps at the tooltip's own size of the last frame
+  instead of `maxWidth`, so it shrinks to nothing; and opened from a table cell, the cell's right edge (`tableContentRight` in
+  `RightEdge`) limits the tooltip as well, although an open card is already left out (`cardFloor`).
