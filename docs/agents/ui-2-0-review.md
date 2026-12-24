@@ -1732,3 +1732,9 @@ The page and block height diagnostics are removed (scroll jump confirmed gone).
 - ArsenalUI, item 70 again: in the farm by member the job icon stands about 8 px above the bar and its text.
 - Team goals (2026-12-24, proposed, not built): at a window about 1300 px wide the marker "Has it already" is cut at the right edge of
   the "Status" column, which shares the room by weight. `Fit = true` for that column (`DrawGoalWants` too) keeps it whole.
+- Settings pictures 6.2 to 6.7 (2026-12-24): fine in the plugin, two points for ArsenalUI below.
+- ArsenalUI, collected for item 80 (to discuss): `SettingAction` takes no `enabled`, and inside `ImGui.BeginDisabled` a library button
+  keeps its full colours. "Sync collection again" is locked after a full sync and looks as if it could be clicked. An
+  `enabled` parameter as on `Button`.
+- ArsenalUI, collected for item 81 (to discuss, small): `Slider` writes its number by the system's culture ("1,00") although the plugin is
+  in English; the date field already follows the plugin's language.
