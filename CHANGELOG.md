@@ -4,7 +4,7 @@ All notable changes to this project are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [2.0.0] - unreleased
+## [2.0.0] - 2026-12-24
 
 The whole interface is new, built on the library ArsenalUI (`docs/decisions/0007-interface-on-arsenalui.md`). What the
 plugin reads and sends stays as in 1.3.0.

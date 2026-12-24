@@ -3,7 +3,7 @@
     {
       "id": "one-window-new-design",
       "version": "2.0.0",
-      "date": "2026-12-19",
+      "date": "2026-12-24",
       "kind": "feature",
       "source": "plugin",
       "de": {
@@ -18,7 +18,7 @@
     {
       "id": "launcher-icon",
       "version": "2.0.0",
-      "date": "2026-12-19",
+      "date": "2026-12-24",
       "kind": "feature",
       "source": "plugin",
       "de": {
@@ -33,7 +33,7 @@
     {
       "id": "command-palette",
       "version": "2.0.0",
-      "date": "2026-12-19",
+      "date": "2026-12-24",
       "kind": "feature",
       "source": "plugin",
       "de": {
@@ -48,7 +48,7 @@
     {
       "id": "farm-by-boss",
       "version": "2.0.0",
-      "date": "2026-12-19",
+      "date": "2026-12-24",
       "kind": "feature",
       "source": "plugin",
       "de": {
@@ -63,7 +63,7 @@
     {
       "id": "mit-sheet-left-to-right",
       "version": "2.0.0",
-      "date": "2026-12-19",
+      "date": "2026-12-24",
       "kind": "feature",
       "source": "plugin",
       "de": {
@@ -78,7 +78,7 @@
     {
       "id": "absence-stays-in-its-team",
       "version": "2.0.0",
-      "date": "2026-12-19",
+      "date": "2026-12-24",
       "kind": "fix",
       "source": "plugin",
       "de": {
@@ -93,7 +93,7 @@
     {
       "id": "advisor-after-reordering",
       "version": "2.0.0",
-      "date": "2026-12-19",
+      "date": "2026-12-24",
       "kind": "fix",
       "source": "plugin",
       "de": {

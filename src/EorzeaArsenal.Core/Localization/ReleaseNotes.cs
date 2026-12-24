@@ -53,7 +53,7 @@ public static class ReleaseNotes
     /// <summary>Every release worth telling the user about, newest first.</summary>
     public static IReadOnlyList<ReleaseNote> All { get; } =
     [
-        new ReleaseNote("2.0.0", "2026-12-19",
+        new ReleaseNote("2.0.0", "2026-12-24",
         [
             new ReleaseNoteItem(
                 ReleaseNoteKind.Added,
