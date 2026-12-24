@@ -19,7 +19,7 @@
 
     Verify it worked, from the repository root:
       dotnet build -c Release
-      grep -c DiagnosticsPanel src/EorzeaArsenalPlugin/bin/Release/EorzeaArsenalPlugin.dll
+      grep -c DevWindow src/EorzeaArsenalPlugin/bin/Release/EorzeaArsenalPlugin.dll
     One or more with this file in place, zero without it. Checking the built assembly rather than the
     source is the only check that actually answers the question.
   -->
