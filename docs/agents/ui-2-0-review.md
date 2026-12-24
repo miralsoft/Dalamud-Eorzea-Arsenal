@@ -1758,3 +1758,5 @@ The page and block height diagnostics are removed (scroll jump confirmed gone).
   server fix: the jacket is worn now, a case the old code already got right. Still to test on dev with the base piece in the bag
   and a weaker piece worn.
 - Launcher icon (2026-12-24, operator, done): a second click closes the main window; folded to its bar, it unfolds.
+- Confirmed by the operator's pictures (2026-12-24, dev): the server fix of the purchase advisor (base piece in the bag, i660 worn: "Put it on",
+  no cost, on the way to the augmented jacket, legs still "now"), and the farm sum of Char 3 (1245 tomestones: 495 + 375 + 375).
