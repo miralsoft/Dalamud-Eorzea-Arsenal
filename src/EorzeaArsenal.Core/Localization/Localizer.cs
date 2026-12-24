@@ -77,7 +77,8 @@ public sealed class Localizer : ILocalizer
         [LocKeys.PushOnLogin] = "Push on login",
         [LocKeys.PushOnLoginHint] = "Covers everything switched on below, not just gear.",
         [LocKeys.EnablePushMaster] = "Enable connecting and pushing",
-        [LocKeys.EnablePushMasterHint] = "The main switch. While it is off, the plugin never talks to the server.",
+        [LocKeys.EnablePushMasterHint] = "The main switch. While it is off, the plugin sends nothing by itself and reads nothing from your account.",
+        [LocKeys.MainSwitchOffHint] = "The main switch is off, so this page reads nothing. Turn on \"Enable connecting and pushing\" to see it.",
 
         [LocKeys.PushStarted] = "Pushing gear…",
         [LocKeys.PushSuccess] = "Pushed {0} gearsets.",
@@ -1043,7 +1044,8 @@ public sealed class Localizer : ILocalizer
         [LocKeys.PushOnLogin] = "Beim Login übertragen",
         [LocKeys.PushOnLoginHint] = "Gilt für alles, was unten eingeschaltet ist, nicht nur für die Ausrüstung.",
         [LocKeys.EnablePushMaster] = "Verbinden und Übertragen aktivieren",
-        [LocKeys.EnablePushMasterHint] = "Der Hauptschalter. Ist er aus, spricht das Plugin nie mit dem Server.",
+        [LocKeys.EnablePushMasterHint] = "Der Hauptschalter. Ist er aus, überträgt das Plugin nichts von selbst und liest nichts aus deinem Konto.",
+        [LocKeys.MainSwitchOffHint] = "Der Hauptschalter ist aus, deshalb liest diese Seite nichts. Schalte „Verbinden und Übertragen aktivieren“ ein, um sie zu sehen.",
 
         [LocKeys.PushStarted] = "Übertrage Ausrüstung…",
         [LocKeys.PushSuccess] = "{0} Gearsets übertragen.",

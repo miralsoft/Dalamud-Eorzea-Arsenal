@@ -410,7 +410,7 @@ public sealed class Plugin : IDalamudPlugin
             _config.PendingDropReports,
             _log);
         _dropWatcher = new GameDropWatcher(clientState, condition, dataManager, _log, DropsActive, reports => _dropUploader.Add(reports),
-            () => _ = _dropUploader.SendIfDueAsync(force: true, _shutdown.Token));
+            () => SendDrops(force: true));
 
         _worldSpotter = new WorldSpotter();
         _worldSpotter.SetWanted(_config.ShareReports ? _config.WorldWanted?.Wanted : null);
@@ -449,7 +449,7 @@ public sealed class Plugin : IDalamudPlugin
         // Only now: both uploaders and the wanted list exist, and the startup read may already be answering.
         _features.Changed += OnFeaturesChanged;
         _worldWatcher = new GameWorldWatcher(clientState, objectTable, fateTable, dataManager, _log, _worldSpotter, WorldActive,
-            reports => _worldUploader.Add(reports), () => _ = _worldUploader.SendIfDueAsync(force: true, _shutdown.Token));
+            reports => _worldUploader.Add(reports), () => SendSpots(force: true));
         _weeklySync = new WeeklySyncService(_weeklySource, api, _store, _characterDirectory, new SystemClock(), _log);
         _weeklySync.SyncCompleted += OnWeeklyCompleted;
         _weeklySource.HiddenRefreshCompleted += OnHiddenRefreshCompleted;
@@ -513,7 +513,7 @@ public sealed class Plugin : IDalamudPlugin
             SyncWeekly = RequestWeeklySync,
             Open = OpenPage,
             ReviewWaiting = ReviewWaiting,
-            TeamsWaiting = () => _waiting.Total,
+            TeamsWaiting = TeamsWaiting,
             OpenTeamsWaiting = OpenTeamsWaiting,
             SharingOpen = () => !_config.ReportConsentAsked && (ReportsOffered() || CollectionOffered()),
             TwinCount = () => _bisService.AmbiguousLive.Count,
@@ -552,9 +552,10 @@ public sealed class Plugin : IDalamudPlugin
             Connected = () => _store.HasKey && _config.TosAccepted,
             TeamsOffered = () => _config.SyncTeams,
             RelicsOffered = () => _features.Has(FeatureNames.Relics),
-            GoalsOffered = GoalsOffered,
+            // The entry stays while the main switch is off (the page then says so); the reads follow GoalsOffered.
+            GoalsOffered = () => _features.Has(FeatureNames.GoalsProgress),
             ReviewWaiting = ReviewWaiting,
-            TeamsWaiting = () => _waiting.Total,
+            TeamsWaiting = TeamsWaiting,
             UnseenNotes = () => ReleaseNotes.HasUnseen(_config.LastSeenReleaseNotes),
             PushNow = RequestManualPush,
             MainSwitch = () => _config.Enabled,
@@ -563,6 +564,7 @@ public sealed class Plugin : IDalamudPlugin
                 _config.Enabled = _config.TosAccepted && on;
                 Save();
             },
+            OpenSettings = OpenConfig,
             LastPush = () => _sync.LastSuccessfulPushUtc,
             Commands =
             [
@@ -1613,6 +1615,33 @@ public sealed class Plugin : IDalamudPlugin
         }
     }
 
+    /// <summary>
+    /// Whether the plugin may talk to the server for the account by itself: the main switch, the acknowledged
+    /// notice and a key. Only the job table and the feature list, which need no account, are read without it.
+    /// </summary>
+    private bool AccountOpen() => _config is { Enabled: true, TosAccepted: true } && _store.HasKey;
+
+    /// <summary>What waits in the teams; nothing while the account is not read.</summary>
+    private int TeamsWaiting() => AccountOpen() ? _waiting.Total : 0;
+
+    /// <summary>Sends collected drop reports; while the account is closed they wait, kept on this machine.</summary>
+    private void SendDrops(bool force)
+    {
+        if (AccountOpen())
+        {
+            _ = _dropUploader.SendIfDueAsync(force, _shutdown.Token);
+        }
+    }
+
+    /// <summary>Sends collected spot reports; while the account is closed they wait, kept on this machine.</summary>
+    private void SendSpots(bool force)
+    {
+        if (AccountOpen())
+        {
+            _ = _worldUploader.SendIfDueAsync(force, _shutdown.Token);
+        }
+    }
+
     private bool ReportsOffered() => _features.Has(FeatureNames.DropReports) || _features.Has(FeatureNames.WorldReports);
 
     /// <summary>
@@ -2066,7 +2095,7 @@ public sealed class Plugin : IDalamudPlugin
             RequestAchievementSync(AchievementTrigger.Look);
 
             // What waits in the teams, for the count on the Teams entry: once a minute, as the site asks.
-            if (_config.SyncTeams && _store.HasKey && _features.Has(FeatureNames.TeamAvailability))
+            if (_config.SyncTeams && AccountOpen() && _features.Has(FeatureNames.TeamAvailability))
             {
                 _ = _waiting.RefreshIfDueAsync(_shutdown.Token);
             }
@@ -2080,7 +2109,7 @@ public sealed class Plugin : IDalamudPlugin
             {
                 if (DropsActive() || _dropUploader.PendingCount > 0)
                 {
-                    _ = _dropUploader.SendIfDueAsync(force: false, _shutdown.Token);
+                    SendDrops(force: false);
                 }
             }
             else
@@ -2098,7 +2127,7 @@ public sealed class Plugin : IDalamudPlugin
 
                 if (WorldActive() || _worldUploader.PendingCount > 0)
                 {
-                    _ = _worldUploader.SendIfDueAsync(force: false, _shutdown.Token);
+                    SendSpots(force: false);
                 }
             }
             else if (_worldWanted.Current is not null || _worldWanted.IntakeClosed || _worldUploader.PendingCount > 0)

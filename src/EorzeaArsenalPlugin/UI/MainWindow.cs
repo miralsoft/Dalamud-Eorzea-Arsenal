@@ -5,6 +5,7 @@ using Dalamud.Interface;
 using Dalamud.Interface.Windowing;
 using EorzeaArsenal.Localization;
 using EorzeaArsenal.Plugin.Configuration;
+using EorzeaArsenal.Plugin.UI.Pages;
 
 namespace EorzeaArsenal.Plugin.UI;
 
@@ -78,6 +79,9 @@ public sealed class MainWindowRules
     /// <summary>Sets the main switch.</summary>
     public Action<bool>? SetMainSwitch { get; init; }
 
+    /// <summary>Opens the settings, for a page that waits for the main switch.</summary>
+    public required Action OpenSettings { get; init; }
+
     /// <summary>When the last push went through, or <see langword="null"/> before the first; shown in the toolbar.</summary>
     public Func<DateTimeOffset?>? LastPush { get; init; }
 
@@ -145,10 +149,10 @@ public sealed class MainWindow : ArsenalWindow
         Add(MainPage.Overview, LocKeys.NavOverview, FontAwesomeIcon.Home, () => _rules.Connected(), [pages.Overview], []);
         Add(MainPage.Gear, LocKeys.NavGear, FontAwesomeIcon.BalanceScale, () => _rules.Connected(),
             [pages.Bis, pages.Advisor, pages.Preview], [LocKeys.BisOpen, LocKeys.AdvisorOpen, LocKeys.GearTabPreview], group: LocKeys.NavGroupCharacter);
-        Add(MainPage.Review, LocKeys.NavReview, FontAwesomeIcon.QuestionCircle, () => _rules.Connected() && _rules.ReviewWaiting() is not null, [pages.Review], [], group: LocKeys.NavGroupCharacter);
-        Add(MainPage.Goals, LocKeys.GoalOpen, FontAwesomeIcon.Bullseye, () => _rules.Connected() && _rules.GoalsOffered(), [pages.Goals], [], group: LocKeys.NavGroupCharacter);
-        Add(MainPage.Relics, LocKeys.RelicOpen, FontAwesomeIcon.Gem, () => _rules.Connected() && _rules.RelicsOffered(), [pages.Relics], [], group: LocKeys.NavGroupCharacter);
-        Add(MainPage.Teams, LocKeys.TeamsOpen, FontAwesomeIcon.Users, () => _rules.Connected() && _rules.TeamsOffered(), [pages.Teams], [], group: LocKeys.NavGroupTeam);
+        Add(MainPage.Review, LocKeys.NavReview, FontAwesomeIcon.QuestionCircle, () => _rules.Connected() && _rules.ReviewWaiting() is not null, [pages.Review], [], needsSwitch: true, group: LocKeys.NavGroupCharacter);
+        Add(MainPage.Goals, LocKeys.GoalOpen, FontAwesomeIcon.Bullseye, () => _rules.Connected() && _rules.GoalsOffered(), [pages.Goals], [], needsSwitch: true, group: LocKeys.NavGroupCharacter);
+        Add(MainPage.Relics, LocKeys.RelicOpen, FontAwesomeIcon.Gem, () => _rules.Connected() && _rules.RelicsOffered(), [pages.Relics], [], needsSwitch: true, group: LocKeys.NavGroupCharacter);
+        Add(MainPage.Teams, LocKeys.TeamsOpen, FontAwesomeIcon.Users, () => _rules.Connected() && _rules.TeamsOffered(), [pages.Teams], [], needsSwitch: true, group: LocKeys.NavGroupTeam);
         Add(MainPage.Log, LocKeys.OpenLog, FontAwesomeIcon.ClipboardList, () => true, [pages.Log], [], inRail: false);
         Add(MainPage.Sharing, LocKeys.NavSharing, FontAwesomeIcon.ShieldAlt, () => _rules.Connected(), [pages.Sharing], [], group: LocKeys.NavGroupTeam);
         Add(MainPage.Settings, LocKeys.NavSettings, FontAwesomeIcon.Cog, () => true, [pages.Settings], [], group: LocKeys.NavGroupPlugin);
@@ -314,7 +318,7 @@ public sealed class MainWindow : ArsenalWindow
             ar.Gap();
         }
 
-        var page = entry.Tabs[entry.Tab];
+        var page = Shown(entry);
         if (!_visible.Contains(page))
         {
             Sync();
@@ -340,9 +344,14 @@ public sealed class MainWindow : ArsenalWindow
         }
     }
 
-    private void Add(MainPage id, string labelKey, FontAwesomeIcon icon, Func<bool> offered, IMainPage[] tabs, string[] tabKeys, bool inRail = true, string? group = null)
+    private void Add(MainPage id, string labelKey, FontAwesomeIcon icon, Func<bool> offered, IMainPage[] tabs, string[] tabKeys, bool inRail = true, string? group = null, bool needsSwitch = false)
     {
-        var entry = new PageEntry(id, labelKey, icon, offered, tabs, tabKeys) { InRail = inRail, GroupKey = group };
+        var entry = new PageEntry(id, labelKey, icon, offered, tabs, tabKeys)
+        {
+            InRail = inRail,
+            GroupKey = group,
+            SwitchedOff = needsSwitch ? new SwitchedOffPage(_localizer, labelKey, icon, _rules.OpenSettings) : null,
+        };
         _pages[id] = entry;
         for (var i = 0; i < tabs.Length; i++)
         {
@@ -455,11 +464,15 @@ public sealed class MainWindow : ArsenalWindow
         }
     }
 
+    /// <summary>What an entry shows: its page or tab, or the note that the main switch is off when it lives from the account.</summary>
+    private IMainPage Shown(PageEntry entry) =>
+        entry.SwitchedOff is { } note && _rules.MainSwitch?.Invoke() == false ? note : entry.Tabs[entry.Tab];
+
     /// <summary>Shows the page and tab chosen, and hides every other.</summary>
     private void Sync()
     {
         var entry = _pages[_current];
-        var wanted = IsOpen ? entry.Tabs[entry.Tab] : null;
+        var wanted = IsOpen ? Shown(entry) : null;
         foreach (var page in _visible.ToList())
         {
             if (!ReferenceEquals(page, wanted))
@@ -510,6 +523,9 @@ public sealed class MainWindow : ArsenalWindow
         public bool InRail { get; init; } = true;
 
         public string? GroupKey { get; init; }
+
+        /// <summary>Shown instead while the main switch is off; null for a page that needs nothing from the account.</summary>
+        public IMainPage? SwitchedOff { get; init; }
 
         public IReadOnlyList<string> TabLabels(Localizer localizer) => [.. tabKeys.Select(localizer.Get)];
     }

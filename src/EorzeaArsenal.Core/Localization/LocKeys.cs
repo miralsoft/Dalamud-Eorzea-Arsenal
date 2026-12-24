@@ -82,6 +82,9 @@ public static class LocKeys
     /// <summary>Master opt-in hint.</summary>
     public const string EnablePushMasterHint = "config.enable.master.hint";
 
+    /// <summary>Shown by a page that lives from the account while the main switch is off.</summary>
+    public const string MainSwitchOffHint = "config.enable.master.off";
+
     /// <summary>"Pushing…" status.</summary>
     public const string PushStarted = "push.started";
 

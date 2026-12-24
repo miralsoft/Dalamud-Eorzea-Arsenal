@@ -242,6 +242,14 @@ Built in `release/v2.0.0`: the whole interface on ArsenalUI, a redesign and noth
   "Sync checklist", and "web app" is "website" everywhere; the rail counts what waits in the teams
   again, as the menu of 1.3.0 did, and the release note no longer promises a state in the folded bar.
 
+- **The main switch means what it says**: while it is off, or without the acknowledged notice, the open items of the
+  teams are no longer read every minute, and drop and spot reports collected before wait instead of being sent.
+  Reconciliation, Goals, Relics and Teams keep their place on the rail and say that the switch is off; Goals used to
+  disappear, Relics and Reconciliation still read. The job table and the feature list need no account and are still
+  read, and the "?" says so more exactly.
+- **"Last result" keeps the last real result**: an automatic push that was skipped no longer replaces it with
+  "Waiting a moment before the next automatic push."
+
 ### Fixed
 - **Mitigation plan**: the vertical timeline no longer adds a second scrollbar to a window large enough for it.
 - **Mitigation plan**: an action's description shows its values again ("Dauer: 10 Sekunden" instead of
