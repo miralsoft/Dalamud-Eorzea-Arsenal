@@ -206,7 +206,7 @@ public sealed partial class TeamsPage
         var columns = new List<TableColumn>(4)
         {
             new(T(LocKeys.TeamsLineupColName), 1.4f) { Sortable = false },
-            new(T(LocKeys.TeamsLineupColStatus), 1f) { Sortable = false },
+            new(T(LocKeys.TeamsLineupColStatus)) { Sortable = false, Fit = true },
             new(T(LocKeys.TeamGoalColProgress), 1.6f) { Sortable = false },
         };
         if (actions)
@@ -459,7 +459,7 @@ public sealed partial class TeamsPage
         TableColumn[] columns =
         [
             new(T(LocKeys.TeamsLineupColName), 1.4f) { Sortable = false },
-            new(T(LocKeys.TeamsLineupColStatus), 1f) { Sortable = false },
+            new(T(LocKeys.TeamsLineupColStatus)) { Sortable = false, Fit = true },
             new(T(LocKeys.TeamGoalColProgress), 1.6f) { Sortable = false },
         ];
         var sort = -1;

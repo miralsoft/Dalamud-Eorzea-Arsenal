@@ -1730,7 +1730,7 @@ The page and block height diagnostics are removed (scroll jump confirmed gone).
   cut to the icon: the cell notes the cut width as what it needs. With an empty header that happens in the very first frame,
   so "Edit" and "Delete" in the absences are always icons, however wide the window is. A cut button should note its full width.
 - ArsenalUI, item 70 again: in the farm by member the job icon stands about 8 px above the bar and its text.
-- Team goals (2026-12-24, proposed, not built): at a window about 1300 px wide the marker "Has it already" is cut at the right edge of
+- Team goals (2026-12-24, operator agreed, done): at a window about 1300 px wide the marker "Has it already" is cut at the right edge of
   the "Status" column, which shares the room by weight. `Fit = true` for that column (`DrawGoalWants` too) keeps it whole.
 - Settings pictures 6.2 to 6.7 (2026-12-24): fine in the plugin, two points for ArsenalUI below.
 - ArsenalUI, collected for item 80 (to discuss): `SettingAction` takes no `enabled`, and inside `ImGui.BeginDisabled` a library button
