@@ -1738,3 +1738,6 @@ The page and block height diagnostics are removed (scroll jump confirmed gone).
   `enabled` parameter as on `Button`.
 - ArsenalUI, collected for item 81 (to discuss, small): `Slider` writes its number by the system's culture ("1,00") although the plugin is
   in English; the date field already follows the plugin's language.
+- Pictures 5.16, 6.7 to 6.11 and 7.1a (2026-12-24): fine in the plugin. The picture of the 2.0.0 note is taken again once its date and its
+  texts stand.
+- ArsenalUI, item 72 again: in "Report a problem" the label "What happened?" stands closer to the subject field than to its own.
