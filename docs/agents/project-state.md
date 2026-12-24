@@ -3,7 +3,7 @@
 > The complete in-repo memory so an AI/contributor on another machine can continue without losing
 > context (R3). Keep this current **in the same commit** as the change it describes.
 
-_Last updated: 2026-12-19._
+_Last updated: 2026-12-24._
 
 ## Status: 2.0 built in `release/v2.0.0` (local), the whole interface on ArsenalUI; reviewed in game, rework under way. 1.3.0 is the release players have (tag `v1.3.0`, 2026-11-29).
 
@@ -27,7 +27,11 @@ prerelease `[1.3.0-preview.16]` with everything adopted (round 4 closed by the o
 the screenshots and tests on the preview, the frame cost (same four views), the release date of the 2.0.0
 note; at the end, right before the release, ArsenalUI 1.3.0 on nuget.org and the switch below (operator,
 2026-12-24: it has nothing to do with the screenshots), then the release.
-**Next session (operator, 2026-12-20):** one pass in game for the English help screenshots and every function
+**State of 2026-12-24:** every function is tested in game on preview 16, the help texts are written (DE/EN). Items 69 to 81
+went to ArsenalUI; preview 17 is awaited, and with it the last pictures, the developer tools test and the frame cost.
+The code sweep has begun: the CHANGELOG entry says what differs from 1.3.0 instead of keeping a diary, ADR 0007, README.
+The operator wants to release on this day. The website prompt is a draft (`docs/agents/prompts/website-help-2-0.md`).
+**The pass before it (operator, 2026-12-20):** one pass in game for the English help screenshots and every function
 together, against the dev server (the operator switched the plugin to dev), from
 `docs/agents/test-and-screenshots-2-0.md` (first start without a connection, every page, errors on purpose). The
 lead's code sweep (stale workaround comments, CHANGELOG and release notes against what ships, the diff against

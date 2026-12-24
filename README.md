@@ -8,7 +8,7 @@ then push gear**.
 > [!WARNING]
 > **Third-party tool notice.** Dalamud and third-party tools officially **violate the FFXIV
 > Terms of Service**. Using this plugin is **at your own risk**. Nothing leaves your machine until
-> you accept this notice in the settings window and connect your account.
+> you accept this notice in the settings and connect your account.
 
 ## What it does
 
@@ -16,10 +16,12 @@ then push gear**.
 - Computes a stable, privacy-preserving character id (a salt-free SHA-256 hash of your
   ContentId — the raw ContentId is **never** sent).
 - Pushes the gearsets to the API with a single `PUT /gear`. Re-pushes update in place.
-- Shows an in-game **"Gear vs BiS"** comparison window and a hover overlay, plus a compact status
-  entry in the **server-info bar** (DTR) — time since last push, click to open the menu window
+- Everything sits in **one main window** with a navigation rail: overview, gear, reconciliation, goals,
+  relics, teams, sharing, settings and what's new. A **launcher icon** on the screen opens and closes it.
+- Shows **"Gear vs BiS"** for every set and the BiS information at an item's tooltip, plus a compact status
+  entry in the **server-info bar** (DTR): time since last push, click to open the main window
   (toggleable).
-- A **gearset reconciliation** window, opened from the menu window and by itself when there is something
+- A **gearset reconciliation** page, which opens by itself when there is something
   to answer. Identity is minted by the server and travels with the set, so
   reordering, renaming and re-gearing no longer move a pinned BiS target, a team share or a hidden flag.
   Where it is genuinely unclear which stored set a live one is, the plugin **asks instead of guessing**:
@@ -29,9 +31,9 @@ then push gear**.
   `ClassJob` sheet; whether it may be **sent** still rests with the job table the server publishes.
 - A **purchase advisor** (`/xivarsenal advisor`): what to buy next for a pinned target, with its
   tomestone price, whether you can afford it now or in N weeks, the vendor and the material per step.
-- A **diagnostics log window** (`/xivarsenal log`) with copy/clear for support.
-- A **"what's new"** window (`/xivarsenal whatsnew`, or the highlighted menu entry) summarising what
-  each version changed in plain language; it opens once after an update.
+- A **diagnostics log** (`/xivarsenal log`) with copy/clear for support.
+- A **"what's new"** page (`/xivarsenal whatsnew`) summarising what each version changed in plain
+  language; it opens once after an update.
 - Bilingual UI (**Deutsch / English**).
 
 It also uploads which **owned, equippable items** you have (equipped, armoury, bags, saddlebag,
@@ -48,10 +50,10 @@ tick them by hand. It only ever sends values it can read with certainty and only
 your manual entries are never overwritten. It is **on by default** since 1.3.0 and needs a key with
 `characters:write` + `gear:read`.
 
-It also offers a **Teams companion** (`/xivarsenal teams` or the hub button): your teams'
+It also offers a **Teams companion** (`/xivarsenal teams` or "Teams" on the rail): your teams'
 **calendar** with in-game **RSVP**, **mit cheat sheets**, a **content hub** (images shown inline,
 links/PDFs open in the browser), the **farm** overview (who needs what), **FFLogs**, and your own
-**absence** management — plus in-game **toasts** (with sound and a clickable link) for new loot, event
+**absence** management, plus in-game **toasts** (with sound and a clickable link) for new loot, event
 reminders and newly planned events. It only reads and renders what the server sends and only writes your
 own RSVP/absence. It is **on by default** since 1.3.0 and needs a key with `teams:read` + `teams:write`.
 
@@ -93,16 +95,16 @@ The issued key is **write-only (`gear:write`)** — it can do nothing except pus
 
 ## Usage
 
-- Run **`/xivarsenal`** to push all your gearsets. `/xivarsenal menu` opens the menu window,
+- Run **`/xivarsenal`** to push all your gearsets. `/xivarsenal menu` opens the main window,
   `/xivarsenal config` the settings.
-- The **menu window** (Main UI button) shows the last push, its result, a rate-limit countdown,
-  and quick actions: **push now**, **preview what will be sent**, **open web app**.
+- The **toolbar** of the main window shows the last push on every page, with **Push now** and the main
+  switch; the **overview** lists what is waiting for you, *Gear*, *Preview* shows what will be sent.
 - Optionally enable **Push on login**, **Push automatically** and **Push on gearset change**
   (all throttled — at most one push every few minutes, only when something changed, to respect the
   API's 30 uploads/hour limit).
-- **Per-character opt-in**, **toast notifications**, **log verbosity** and a **web app URL** are
-  configurable in the settings window.
-- **Gear vs BiS:** the menu window's *Gear vs BiS* button reads your pinned BiS targets
+- **Per-character opt-in**, **toast notifications**, **log verbosity** and a **website address** are
+  configurable in the settings.
+- **Gear vs BiS:** the *Gear* page reads your pinned BiS targets
   (`GET /gear/bis`, needs the `gear:read` scope your key now carries) and shows a per-slot diff of
   your current gear against BiS. If you connected before this existed, **reconnect** to get read
   access. No BiS shown? Pin one for your gearsets in the web app.
@@ -155,7 +157,7 @@ plugin and, via DalamudPackager, the distributable zip + manifest.
 
 Licensed under **[AGPL-3.0-or-later](LICENSE)**. This is a **non-commercial fan project**.
 
-The interface is built on [ArsenalUI](https://github.com/miralsoft/ArsenalUI) 1.1.0, LGPL-3.0-or-later.
+The interface is built on [ArsenalUI](https://github.com/miralsoft/ArsenalUI), LGPL-3.0-or-later.
 Its licence texts and those of the fonts it embeds ship with the plugin under `licences/ArsenalUI/`;
 `ArsenalUI.dll` and `ArsenalUI.Core.dll` stay separate, replaceable files.
 

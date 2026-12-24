@@ -6,300 +6,62 @@ All notable changes to this project are documented here. The format is based on
 
 ## [2.0.0] - unreleased
 
-Built in `release/v2.0.0`: the whole interface on ArsenalUI, a redesign and nothing else
-(`docs/agents/ui-2-0-redesign.md`). The date is set when it ships.
+The whole interface is new, built on the library ArsenalUI (`docs/decisions/0007-interface-on-arsenalui.md`). What the
+plugin reads and sends stays as in 1.3.0.
 
 ### Added
-- **ArsenalUI 1.1.0 as the interface library** (step 1 of the migration): pinned exactly in the plugin
-  project, one host created before every window and disposed last, theme Arsenal, the library's own
-  words following the plugin's language setting (`Localizer.LanguageChanged`). Nothing looks different
-  yet. Its licence texts and the fonts' OFL ship under `licences/ArsenalUI/`; the packaging script adds
-  that folder to the archive with proper `/` paths and drops the packager's backslash copies.
-- **One main window with a navigation rail** (step 2): Overview, Gear (tabs BiS, Advisor, Preview),
-  Reconciliation (with the count of open decisions), Goals, Relics, Teams (the calendar as one more tab),
-  Log, Sharing, Settings, What's new. Each page still shows the window of 1.x unchanged; the windows are
-  no longer separate, and every command, the installer's buttons and the server info bar open the main
-  window on the matching page. Not connected, the window comes up by itself after login with only
-  Settings, Log and What's new. The problem report, the goal quantity and the image view stay windows of
-  their own until their step. Size, fold state and page are kept in `MainWindow` of the config.
+- **One main window** with a navigation rail instead of a window per topic: Overview, Gear (Gear vs BiS, Purchase
+  advisor, Preview), Reconciliation, Goals, Relics, Teams (with the calendar), Sharing, Settings, What's new; the log
+  in the title bar, the problem report on the rail. Every command, the installer's buttons and the server info bar
+  open it on the matching page. It keeps its size, place, page and fold state (`MainWindow` in the config).
+- **A toolbar on every page** with the main switch, "Push now" and the state of the last push.
+- **A launcher icon on the screen**: a click opens the main window and a second one closes it, dragging moves the icon,
+  its menu offers "Push now" and the settings. It can be hidden, locked and put back in its place in the settings.
+- **A quick search** (the magnifier in the title bar) for every page and action, and **a search in the settings** over
+  all of their tabs.
+- **The first start in the main window**: connecting and what may be sent, step by step. While nothing is connected or
+  the third-party notice is not acknowledged, only Settings, What's new and Report a problem are offered.
+- **An error page**: a page that fails to draw says so and offers to try again, to report the problem or to copy the
+  details; the rest of the window stays usable.
+- **Farm by boss**: a second view of the team farm, one table per fight with everybody who needs a piece; it is the view
+  the tab starts with.
+- **The mitigation plan top to bottom** or left to right (`TeamsMitVertical`, top to bottom by default), with all phases
+  on one timeline, mechanics coloured by kind, and each plan opened again as it was left.
+- **Legends** that explain the marks of a page, drawn from the same states as its lines.
 
 ### Changed
-- **What's new, Log and Relics drawn with ArsenalUI** (step 3, the first pages): What's new as the
-  library's note cards, the newest release open, older ones folded, grouped into new, changed, fixed and
-  removed; the log in the library's log view with level filter and search (copied from the plugin's own
-  buffer on the draw thread); relics with the library's stage track and job badges, the next stage as a
-  link to the website, warnings as callouts. A page is now an `IMainPage`; the 1.x windows still shown
-  are wrapped in `HostedWindowPage`.
-- **Settings, Overview and Goals drawn with ArsenalUI**: settings as rows with the switch on the right and
-  the explanation behind a question mark, a search over every tab, connecting through the library's
-  account panel; the overview as status, notices, a "to do" list and the actions (the old menu buttons
-  are the rail now); goals as cards with game icons, costs with a tick or a clock, "remove" with a second
-  click and "remove done" behind a confirmation dialog.
-- **The small windows in the theme, and the shell's parts** (step 4): the goal quantity question, the
-  problem report, the image view and the developer window are `ArsenalWindow`s of their own (opened from
-  the game's context menu, from any page, or beside the team page). The main window has a toolbar on
-  every page with the state, "Push now" and the main switch, and a command
-  palette (the magnifier in the title bar) with the actions and every page. New: a launcher icon on the screen (with a switch on
-  the display tab); the server info bar entry moves onto the library's.
-- **Gear, Reconciliation, Teams and Sharing drawn with ArsenalUI**, the last pages: BiS, advisor and preview
-  with game tiles, state marks with their own icons and the library's sourcing steps; the reconciliation one
-  decision at a time with the two sets side by side; the teams with ten library tabs, the mitigation
-  timeline, the calendar and the line-up table; sharing on the library's consent panel. The BiS overlay
-  beside the game's tooltip draws in the theme. No 1.x window is left in the main window.
-- **First fixes from the in-game review** (`docs/agents/ui-2-0-review.md`): the toolbar says "Letzte
-  Übertragung vor 4 Std." in the language of the plugin instead of the server bar's short "4m"; the folded
-  bar shows only the title; sharing as a rail page applies every switch at once, the save button stays for
-  the first question after connecting.
-- **Shell after the review**: settings and the log in the title bar (the log no longer in the rail), the
-  problem report also in the rail, the developer wrench only on the main window; toolbar order switch, push,
-  state; the overview without what the toolbar shows; plainer settings labels; the report form says what is
-  still missing before sending and lists what is sent in its "?"; the image window opens fitted to the
-  picture.
-- **Gear pages after the in-game review**: one view switch for Gear vs BiS (config version 5 carries the
-  two checkboxes over); materia shown only where the worn piece differs; one count form ("1 von 3") and
-  one "Aktualisieren" right of the set switch on both pages; the advisor says "Material fehlt" instead of
-  "jetzt" while a material is missing, lines up "Dein Set" and offers "Layout speichern" at once; job icons
-  in the preview; long explanations behind a "?".
-- **Reconciliation after the review**: confirmations are a dialog that names the action and the set ("put
-  aside" and "ask again" go straight out, red only for a delete); each card says what it is about first,
-  with the job icon and one callout, then the actions with the clear answer filled, then the gear ("show
-  the gear" on set-aside cards too); no repeated facts or zero counts, long text behind a "?", plain
-  words instead of "Zeile", one "decisions" marker in the header.
-- **Goals after the review**: open, still missing and done goals all as cards; "Share" and "Remove goal"
-  as buttons, the card says with which teams a goal is shared; "still missing" names the goals each item
-  is needed for; a goal to learn shows its kind and state; "Remove done" is a quiet button under the list;
-  the note on where the numbers come from is behind a "?".
-- **Relics after the review**: a group's finished jobs fold under one line ("17 jobs done") under its open
-  ones, without the extra "done" badge; "4 of 21 jobs done" is the bar's label in the normal text size;
-  the intro and the click hint are behind a "?".
-- **Teams header, events and calendar** (review, section 8): what a team still needs is said once, in its
-  picker entry; the calendar tab drops its second refresh and website link (the header's open the calendar
-  at the picked day). A date is one line: the answer as one choice of three (read-only when past), only the
-  counts that are not zero (all on hover), one website link per event. Every link reads "Auf der Webseite
-  öffnen".
-- **Teams times**: poll answers are buttons, counts written like the events' and without zeros; "Heute
-  nicht" under a heading with its help; the core at the start without zero parts, "without times" counted
-  over the members and saying so; deleting an own absence asks first.
-- **Teams line-up**: the next date with an open position as a card (no cross badge) with its open
-  positions inside; role icons on the role rows, jobs as icons, "3 im Stamm · Ziel 2"; the position column
-  only where somebody has one; the invitation link below the table.
-- **Teams contents**: no "[Plan]" tags or "[1]" floor numbers; notes are buttons like the other resources
-  and unfold their text; upgrade materials show their item icon. The mit plan names a mechanic's kind in
-  the player's words ("· Raidwide") instead of "[raidwide]".
-- **Teams goals**: each goal's characters as a table with one column of equal answer buttons; an item that
-  is already a team goal is not repeated under what members share, which is a table too.
-- **Teams farm**: one folded line per member and set with what is left ("5 fehlen · 6 nur anlegen"); unfolded
-  only the missing pieces with the Gear page's marks, the source as small text and every way on hover, the
-  pieces to put on and those on BiS folded into a line each. A second view lists the drops by fight. The
-  job is no longer said twice, fights take the link colour, the colour legend in words is gone.
-- **Teams FFLogs and absences**: one row per report (date, kills in green, wipes in red, a marker per fight);
-  absences as a table with "Bearbeiten" and "Löschen" as buttons (deleting asks first), the note beside the
-  dates in the form, "Gespeichert." beside the button, and whether an absence holds for this team or all.
-- **Gear pages on ArsenalUI 1.2.0**: both filter bars as labelled blocks that wrap on a narrow window; the
-  advisor's set and every "Mein Layout" slot as a picker with search, item icon and a second line (sources as
-  filter chips); the set progress as a bar with its share beside it; the advisor grid's legend with the real
-  marks; state lines with the library's tick, clock, cross and half diamond; material rows as list rows
-  centred on their icon with the count on the right; website links with their icon; callouts without a
-  filler title.
-
-- **Shell on ArsenalUI 1.2.0**: the plugin icon in every window title; rail groups "Charakter", "Gruppe",
-  "Plugin"; the toolbar state at the right edge; "to do" rows that show they open their page; links with
-  icons; settings with the "?" after the name, "sync again" and "test connection" on their rows, the address
-  fields as rows, ArsenalUI's launcher rows (show, lock, reset) and a search that hides what does not match;
-  the log newest first with selection, Ctrl+C and wrapping; the launcher menu offers "push now" and the
-  settings above the standard entries; the quantity dialog with the dialog button pair; no window menu on the
-  small dialogs; the image window keeps the file name's case.
-- **Reconciliation on ArsenalUI 1.2.0**: "show the gear" puts both sets side by side in the library's gear
-  comparison (no more switching which set is shown); "open on the website" is a link; notices without the
-  page's name as title; the confirm button waits while a call runs or the rate limit holds.
-- **Goals on ArsenalUI 1.2.0**: item names and "open on the website" are links with their icon; a goal of
-  several shows a bar with "3 von 10"; "Remove goal" keeps its size while it asks and greys while a change
-  is sent; what is missing is a value instead of a clock badge.
-- **Relics on ArsenalUI 1.2.0**: a filter "All / Only open" and the stage legend in its own quiet frame on
-  one row; "4 of 21 jobs done", the bar and its percent on one line; the next stage as a link on one line,
-  so open and finished rows are equally tall; larger stage circles.
-- **Teams on ArsenalUI 1.2.0**: the team block stands a section step above the tabs, its two links at the
-  right edge with icons; every website link on the tabs is a library link with its icon.
-- **Teams calendar**: the month fills the width (beside the day's events on a wide window), the marks in the
-  library's series colours, one legend with the team colours and the attendance marks the day's events
-  carry (tick, clock, cross); the tab opens at the current month.
-- **Teams events**: a date starts with its time, then its attendance mark; text, markers and the answer
-  choice share one centre line; "Wer ist dabei" folds with a chevron.
-- **Teams mit plan**: left to right or top to bottom, chosen in the settings (`TeamsMitVertical`); each
-  phase's name on its band, uses before the pull on a band of their own; mechanics coloured by kind with a
-  legend instead of "· Raidwide" in the name; plan, job, phases and mechanics side by side as filter blocks,
-  "Alle Jobs" as the job list's first entry so nothing moves.
-- **Teams farm**: a legend with the real marks (cross, clock, tick) and the lines drawn with them; the ways
-  in the themed tooltip, a held coffer or base ticked without "1/1", a way that is gone struck through, every
-  counted cost of a step with its own count and icon.
-- **Teams line-up, goals, times and absences**: text before controls on their centre line, buttons with icons
-  (invitation, quantity, team goal, add, delete), the "have it" answer asks twice without moving its
-  neighbours, the invitation numbers and the absence hours side by side, the absence note as wide as a short
-  sentence under the dates.
-- **Teams, second in-game review**:
-  - Events: the date's mark in a column of its own, so the marks line up; an absent date shows "Away" alone
-    instead of a second cross; a "?" after the day's counts shows the breakdown on hover.
-  - Times: poll answers are the same choice of three as on the events tab, a quiet button takes an answer
-    back; the reasons under "Nach meinen Zeiten antworten" and the "your times say" hints reworded.
-  - Line-up: "Einladungslink erstellen" says on hover what the link is for and that it is limited.
-  - Mit plan: top to bottom is the default (`TeamsMitVertical` now defaults to on).
-  - Contents: every drop has an icon, the game's own category icon of its slot, of an orchestrion roll or a
-    minion, the mount guide's for a mount (`DropIconRules`); buttons that open a website carry the
-    external-link icon.
-  - Goals: costs read "0 von 20.000" (`CountsText.Of`); "Menge ändern" as a
-    link in line with the text around it.
-  - Farm: under each member's title the job icon, a bar "6 von 11 auf BiS" and what is left as markers
-    (no longer small at the heading's far right); each missing piece with its BiS item's icon; by boss the
-    slots' icons under the fight and the members with their job icons.
-  - Absences: the form's groups an item step apart and the button a section step below; "Bearbeiten" and
-    "Löschen" as full buttons with icons, as on the times tab.
-- **Second in-game review, shell part**: the review page shows the job as its icon (sets are often named after
-  their job), a set put aside reads like an open one (callout, actions, then the gear), and a shared exact copy
-  marks "Nicht vom Plugin verwalten"; goals say "20.000 fehlen"; relics drop the "all / only open" filter, the
-  folded "Fertige Jobs" does it; sharing as settings rows with the description behind the "?"; the problem report
-  puts "Discord öffnen" under its sentence; developer lines go to a new debug level (log page filter, Dalamud
-  log only when verbose); goal hints and the bulk accept say "x von y".
-
-- **Texts that speak to the player**: hints, reasons and error messages say what is going on and what to do,
-  without key scopes or technical terms ("Deiner Verbindung fehlt ein Recht. Verbinde dich in den Einstellungen
-  neu." instead of "Deinem Schlüssel fehlt die Berechtigung gear:write").
-
-- **Third look, teams**: the absence hint on a date is one short sentence; the drops on the contents tab stand
-  in a table, one column per drop, so the icons line up; farm by boss is a table per fight, one row per piece
-  with everybody who needs it beside it, for loot decisions at a glance.
-
-- **ArsenalUI 1.3**: what is new folds the older versions by itself; the problem report on the rail opens without
-  touching the page shown; the quantity and report windows open as large as their content; the address fields
-  in the settings start right after their name; the set comparison in the review no longer reacts to the mouse.
-- **Teams on ArsenalUI 1.3**:
-  - Mit-Plan: all phases on one timeline, one after the other, each still timed from its own start, with the
-    library's visible phase boundary; in both orientations. Uses before the pull stand before the first phase
-    (the separate "Vor dem Pull" band is gone).
-  - Zeiten: a click on the chosen poll answer takes it back; the "take back" button after it is gone.
-  - Abwesenheit: the two dates at a date's width and the note beside them on one line.
-  - Inhalte: each column of the bosses table as wide as its content (the boss's name, the widest drop at
-    that place), space left over at the end.
-  - The filter blocks of the Mit-Plan size themselves; the folded "Erreicht und abgeschlossen" goals show
-    their count after the title.
-- **Gear pages on ArsenalUI 1.3**: the filter bars of Gear vs BiS and the purchase advisor size their blocks to
-  what they hold; "you own it" is a box and "already best possible" a dash, in lines and legend; the advisor's
-  arrow and the lines beside game icons stand on the icons' centre line; sourcing steps read "2 von 4" and tick
-  only when every count is covered; the BiS window above the game tooltip has ArsenalUI's companion frame and
-  the tooltip's width.
-
-- **Overview to-do, teams**: the entry opens the first team where something waits and in it the tab where it
-  waits: events first, then polls, then join requests on the line-up.
-
-- **Mitigation plan**: the vertical timeline reaches down to the bottom of the window instead of ending
-  halfway.
-
-- **Mitigation plan, remembered**: each team opens its last chosen plan again, each plan with the jobs, phases
-  and kinds of mechanic as you left them.
-- **Item menus**: "Als Teamziel festlegen" opens its list of teams in the same frame as the rest of the menu.
-- **Gear vs BiS**: the help on the three views gives each view its own paragraph.
-
-- **ArsenalUI 1.3 preview 2**: the drop list fields in the filter bars are as wide as their longest entry;
-  the piece column of farm by boss and every column of the bosses table fit their content; blocks of several
-  lines next to an item icon sit on its middle.
-
-- **Farm**: the tab starts with the view by boss, the view by member comes second.
-
-- **Gear vs BiS legend**: the top of the slot list and the grid explains the marks before the pieces: on BiS,
-  right piece with materia or HQ missing, other piece or empty. The legends of the advisor, the farm, the
-  calendar and the relics draw their marks from the same states as the lines they explain.
-- **Teams absences**: in "Deine Abwesenheiten" the dates, hours, level, teams and buttons are as wide as their
-  text, the note takes the rest, so "30.12.2026 - 06.01.2027" and "Dieses Team" are no longer cut.
-- **Teams farm by member**: the steps to get a piece wrap within the room left on their line, so the page never
-  scrolls sideways.
-
-- **Fourth look**: the overview names only when a sync last went through; the shopping list's hover starts
-  with the item's icon and name; the advisor shows the average item level alone when nothing changes; goals no
-  longer repeat what is missing under the count, and "Gebraucht für" lists each goal on a line with its icon;
-  the report form says how many characters are left before you can send.
-
-- **Main window**: at least 980 pixels wide, so the pages never fall into a layout too narrow to read.
-
-- **ArsenalUI 1.3 preview 7**: the overview's sync buttons share one width; a relic track that does not fit
-  folds its done stages into one element a click opens again, and "Nächste Stufe" moves under the stages when
-  there is no room beside them; "iLvl 780" no longer breaks between the word and the number; the quick search
-  opens from the magnifier in the title bar.
-
-- **Teams, confirmations as toasts**: an answer to a date, a team goal set or changed and a saved absence show
-  "Gespeichert." as a short message at the bottom of the main window instead of a line at the top; a refusal
-  stays where it happened.
-
-- **Error page**: a page that fails to draw shows an error page in the plugin's look instead of Dalamud's red
-  panel, with "Erneut versuchen", "Problem melden" (opens the report with what went wrong) and "Details
-  kopieren"; the rest of the window stays usable. Links such as a relic's next stage wrap instead of running off
-  the page.
-
-- **Past dates**: in the dates and in the calendar's day a past date shows a "Vergangen" badge and "Deine Antwort:
-  Ja" instead of a bare "Ja"; how the others answered is behind the "?". In the calendar's month the days before today
-  are dimmed.
-
-- **Found while taking the help pictures**: without the acknowledged third-party notice only Settings, What's new
-  and Report a problem are offered; "Sharing" leaves "To do" once its question was answered; "Sync weekly" is
-  "Sync checklist", and "web app" is "website" everywhere; the rail counts what waits in the teams
-  again, as the menu of 1.3.0 did, and the release note no longer promises a state in the folded bar.
-
+- **Gear vs BiS**: one switch for the three views instead of two checkboxes (config version 5 carries them over), materia
+  shown only where the worn piece differs, crafter and gatherer melds with a mark per materia.
+- **Purchase advisor**: "material missing" instead of "now" while a material is missing; in "My layout" every slot is a
+  list with search and source filters, and deleting the layout asks first.
+- **Reconciliation**: each question says what it is about first, then the actions, then both sets side by side; a dialog
+  names the action and the set before anything is deleted.
+- **Goals and relics**: goals as cards with a bar, "Still missing" names the goals an item is needed for; finished jobs
+  of a relic group fold into one line.
+- **Teams**: one-off events above the recurring ones, past dates marked as past, poll answers and event answers as the
+  same choice of three, absences and FFLogs reports as tables, the drops of a boss with their icons. Deleting an
+  absence asks first. The number at "Teams" follows an answer within seconds and opens the team where something waits.
 - **The main switch means what it says**: while it is off, or without the acknowledged notice, the open items of the
-  teams are no longer read every minute, and drop and spot reports collected before wait instead of being sent.
-  Reconciliation, Goals, Relics and Teams keep their place on the rail and say that the switch is off; Goals used to
-  disappear, Relics and Reconciliation still read. The job table and the feature list need no account and are still
-  read, and the "?" says so more exactly.
-- **"Last result" keeps the last real result**: an automatic push that was skipped no longer replaces it with
-  "Waiting a moment before the next automatic push."
-
-- **Team events**: one-off events stand above the recurring ones, which bring many dates each and used to push them
-  to the bottom.
-
-- **Gear vs BiS**: the left ring always stands above the right one; the finished ring used to come first.
-
-- **Crafter and gatherer sets**: each materia carries the mark of the legend (check mark or half diamond) before its
-  name instead of a "Matches" or "Differs" marker behind it, so a set takes far less room.
-
-- **Purchase advisor**: in "My layout" the mark follows the piece you plan, not the one you wear; "Delete layout"
-  asks with a second click; the hover names a source "Raid" and "Tome+" as the lists do.
-
-- **Reconciliation**: under a set handed to the website, or built there, the comparison names the set it compares with;
-  the question before deleting a set says that it goes on the website too and that nothing changes in the game.
-
-- **Goals**: the notice of the last action goes when you change the tab; under "Still missing" a team goal has its icon too.
-
-- **Settings**: where the information at an item appears can be chosen with the BiS info off too, as your goals follow it.
-- **Teams after the picture pass**: the number at "Teams" is read again right after an answer (at most every ten
-  seconds, a 429 still holds it) instead of up to a minute later; "Saved." on Times is a toast like on the events;
-  the names without times read "No times yet: ..."; the events list has the size of every other page (config version 6
-  lifts the old default of 1.15, a size the player picked stays). Answering a poll says "Saved." too.
-- **Purchase advisor**: the text has the size of every other page (config version 7 lifts the old default of 1.2).
-- **Launcher icon**: a second click closes the main window; folded to its bar, the click unfolds it.
+  teams are no longer read every minute, and drop and spot reports collected before wait instead of being sent. The job
+  table and the feature list need no account and are still read.
+- **The last result stays**: an automatic push that was skipped no longer replaces the last real result.
+- **Texts that speak to the player**: hints and errors say what is going on and what to do, without key scopes or
+  technical terms. "Sync weekly" is "Sync checklist", "web app" is "website".
+- **The log** has a debug level for developer lines and stays English throughout.
 
 ### Fixed
-- **Team goals**: the hint at "Have it already" is readable again; it was squeezed to a column of a few letters.
-- **Team goals**: the state ("Has it already") is no longer cut at the right on a narrower window.
-- **Teams farm**: "The set needs" no longer counts the cost of a base piece the line below calls "Base owned".
-- **Login after a game start**: Dalamud then reports everything the character ever unlocked, over 20000 reports in
-  one frame, and the plugin wrote a log line and asked for a send for each. It keeps only the collection's kinds now
-  and acts once for all of them (`UnlockBurst`).
-- **FFLogs**: the date of a report is no longer cut.
-- **Test connection**: a wrong path says that there is no Eorzea Arsenal server, instead of "Not Found".
-- **Mit sheet**: the English texts call it "mit sheet" everywhere, and a team without one says so in a sentence.
-- **Mitigation plan**: the vertical timeline no longer adds a second scrollbar to a window large enough for it.
+- **Login after a game start**: Dalamud then reports everything the character ever unlocked, over 20000 reports in one
+  frame, and the plugin wrote a log line and asked for a send for each. It keeps only the collection's kinds now and
+  acts once for all of them (`UnlockBurst`).
+- **Team farm**: "The set needs" no longer counts the cost of a base piece that is already there.
 - **Mitigation plan**: an action's description shows its values again ("Dauer: 10 Sekunden" instead of
   "Dauer:  Sekunden").
-- Folding sections no longer show their id in the title ("##needs10") on BiS, advisor and team contents.
-- The own answer to a date or a poll was marked with a dot the font does not have and read "= Ja"; the
-  filled button alone marks it now.
-- A goal's cost beside its icon ran past the card's edge and was cut ("0/200" for 0/20000).
-- English and wrong forms in the German interface: "(11 items)" in the preview is "11 Teile", FFLogs counts
-  kills and wipes in singular and plural, the farm plan no longer says "Hat er schon".
-- "Nach meinen Zeiten antworten" says why it is greyed (times say nothing, all answered, open week first).
-- The log stays English: background syncs log their outcome, not the chat message; the saddlebag and
-  armoire notes come once until they are declared again, not every five minutes.
+- **Test connection**: a wrong path says that there is no Eorzea Arsenal server, instead of "Not Found".
+- English and wrong forms in the German interface, such as "(11 items)" in the preview.
 
 ### Removed
-- The "mit display" setting: the mitigation timeline always shows icons, with the name on hover.
-- Fifty-two text keys no code used any more, and a test now fails for any such key.
+- The separate windows of 1.x and the "mit display" setting: the mitigation plan always shows icons, with the name on
+  hover.
 
 ## [1.3.0] - 2026-11-29
 
