@@ -1754,6 +1754,6 @@ The page and block height diagnostics are removed (scroll jump confirmed gone).
 - ArsenalUI items 69 to 81 (2026-12-24): agreed with the operator, prompt in `docs/agents/prompts/arsenalui-1-3-0-preview-fixes.md`.
   With preview 17: `SettingAction(enabled:)` for "Sync collection again" instead of `ImGui.BeginDisabled` (item 80), and the
   plugin's slot names for `GearCompare` (item 73).
-- Purchase advisor (2026-12-24, operator's pictures): no second purchase of the jacket, the shoes "now". This does NOT confirm the
-  server fix: by the log the plugin stood on the live server, which does not have it, and the jacket is worn now, a case the old
-  code already got right. Still to test on dev with the base piece in the bag and a weaker piece worn.
+- Purchase advisor on dev (2026-12-24, operator's pictures): no second purchase of the jacket, the shoes "now". This does not yet confirm the
+  server fix: the jacket is worn now, a case the old code already got right. Still to test on dev with the base piece in the bag
+  and a weaker piece worn.
