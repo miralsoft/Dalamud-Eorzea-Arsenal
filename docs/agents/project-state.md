@@ -23,7 +23,7 @@ released 2026-12-20, pinned); step C, every page on ArsenalUI 1.2.0 (shell, gear
 see the "Done in" sections of the review file); step D, ArsenalUI 1.3 tested before its release: rounds 2 to 4
 in game, every gap handed over (`docs/agents/prompts/arsenalui-1-3-0.md` items 4 to 34,
 `arsenalui-1-3-0-preview-fixes.md` items 35 to 68), all answered in ArsenalUI's report; the plugin pins the local
-prerelease `[1.3.0-preview.17]` with everything adopted (round 4 closed by the operator 2026-12-20). Left:
+prerelease `[1.3.0-preview.18]` with everything adopted (round 4 closed by the operator 2026-12-20). Left:
 the screenshots and tests on the preview, the frame cost (same four views), the release date of the 2.0.0
 note; at the end, right before the release, ArsenalUI 1.3.0 on nuget.org and the switch below (operator,
 2026-12-24: it has nothing to do with the screenshots), then the release.
@@ -35,8 +35,8 @@ The collection is read in slices of a millisecond per frame; the first read logs
 seen in game. Dalamud's hitch warnings of about 60 ms at the load and one minute later are not that read (it does not run in
 `OnFrameworkUpdate`); the first goals request, started in the framework update, was the suspect,
 and every request now goes on in the background before HTTP does anything (`ApiClient.LeaveCallerAsync`). To see in game.
-**Preview 17 is not releasable:** ImGui's "Debug" window appears with the BiS window, and lines in plain tables lost their centre
-line. Items 82 to 84 of `docs/agents/prompts/arsenalui-1-3-0-preview-fixes.md`, answered by preview 18.
+Preview 17 showed ImGui's "Debug" window with the BiS window, and lines in plain tables lost their centre
+line: items 82 to 84 of `docs/agents/prompts/arsenalui-1-3-0-preview-fixes.md`, answered by preview 18, which is pinned. To see in game.
 The csproj names the ArsenalUI version once; its licences come from `$(PkgArsenalUI)`.
 The operator wants to release on this day. The website prompt is a draft (`docs/agents/prompts/website-help-2-0.md`).
 **The pass before it (operator, 2026-12-20):** one pass in game for the English help screenshots and every function
