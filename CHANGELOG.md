@@ -261,7 +261,8 @@ Built in `release/v2.0.0`: the whole interface on ArsenalUI, a redesign and noth
 - **Purchase advisor**: in "My layout" the mark follows the piece you plan, not the one you wear; "Delete layout"
   asks with a second click; the hover names a source "Raid" and "Tome+" as the lists do.
 
-- **Reconciliation**: under a set handed to the website, or built there, the comparison names the set it compares with.
+- **Reconciliation**: under a set handed to the website, or built there, the comparison names the set it compares with;
+  the question before deleting a set says that it goes on the website too and that nothing changes in the game.
 
 ### Fixed
 - **Mitigation plan**: the vertical timeline no longer adds a second scrollbar to a window large enough for it.
