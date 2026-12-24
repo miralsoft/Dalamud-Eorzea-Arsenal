@@ -1697,3 +1697,12 @@ The page and block height diagnostics are removed (scroll jump confirmed gone).
   wide, only that row scrolls sideways, as designed.
 - ArsenalUI, collected for item 75 (to discuss, small): a `Link` that breaks into two lines keeps its icon at the first line,
   while the row text before it ("Next stage:") stands in the middle of both.
+- Teams pictures (2026-12-24, proposed, open):
+  - The number at "Teams" follows an answer up to a minute late: `WaitingCounter.Expire()` only opens the next read, which
+    `Plugin` asks for once a minute (`_nextCurrencyTicks`). An answer to an event does not call `Expire()` at all.
+  - Times reports "Saved." in a callout at the top, which pushes the page down and stays; events use the toast at the bottom.
+  - Next event: "Nobody has entered times yet: <names>" reads as if the names had not; the short form "No times yet: <names>" fits.
+  - The events list is drawn at 1.15 ("Event text size", default from 1.x) and reads larger and softer than every other page,
+    against "one font size for all pages" (operator decision 3, 2026-12-19).
+  - By design: a past date shows only the "?" without counts (round 4); "5 no entry" counts the core, the names all members.
+- ArsenalUI, item 70 again: the badge "Best time" after a poll's caption stands lower than the text beside it.
