@@ -180,3 +180,15 @@ of Eorzea Arsenal in milliseconds:
 
 "Longest" read 122.3422 ms in all four, one spike from before the measurement (most likely loading); it
 is not a per-view figure. After 2.0 the same four views are read again: no window, Overview, Teams, Gear.
+
+After, 2026-12-24, plugin 2.0.0 (local build with the developer tools, ArsenalUI 1.3.0-preview.18):
+
+| View | Last | Average |
+|---|---|---|
+| No window open (launcher icon drawn) | 0.1032 | 0.0873 |
+| Overview | 0.2740 | 0.2652 |
+| After clicking through every page, Reconciliation open | 0.6015 | 0.4307 |
+
+"Longest" read 174.6 ms after clicking through every page. The log shows such a frame once at the first opening of the
+window after a load (210 to 297 ms) and once more later (150 to 175 ms), and none after that; 1.3.0 had 122 ms. Likely
+the first use of the drawing code, not proven. Teams and Gear vs BiS were not read one by one.
