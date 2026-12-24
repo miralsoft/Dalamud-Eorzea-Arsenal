@@ -1693,3 +1693,7 @@ The page and block height diagnostics are removed (scroll jump confirmed gone).
   is off, although the goals still show then. The row stays usable now.
 - "Still missing" (2026-12-24): it also lists what is held in full ("41 of 12" with a tick), against its
   name. The website lists the same rows, so it stays; the help text explains the tick.
+- Relics (2026-12-24): section 4 of the pass is done. "20 of 20" opens by a click; where the opened track is still too
+  wide, only that row scrolls sideways, as designed.
+- ArsenalUI, collected for item 75 (to discuss, small): a `Link` that breaks into two lines keeps its icon at the first line,
+  while the row text before it ("Next stage:") stands in the middle of both.
