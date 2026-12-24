@@ -25,7 +25,8 @@ in game, every gap handed over (`docs/agents/prompts/arsenalui-1-3-0.md` items 4
 `arsenalui-1-3-0-preview-fixes.md` items 35 to 68), all answered in ArsenalUI's report (round 4 closed by the
 operator 2026-12-20). Since 2026-12-24 the plugin pins `[1.3.0]` from nuget.org (the same source as preview 19,
 checked), and the 2.0.0 note carries that date. All help pictures are done and the website prompt
-(`docs/agents/prompts/website-help-2-0.md`) is complete. Left: the release.
+(`docs/agents/prompts/website-help-2-0.md`) is complete. Order (operator, 2026-12-24): the website goes live first,
+then the release here.
 **State of 2026-12-24:** every function is tested in game on preview 16, the help texts are written (DE/EN). Items 69 to 81
 came back with preview 17. The developer tools test and the frame cost are done.
 The code sweep is done: the CHANGELOG entry says what differs from 1.3.0 instead of keeping a diary, ADR 0007, README,
