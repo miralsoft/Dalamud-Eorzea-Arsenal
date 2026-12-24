@@ -1760,3 +1760,32 @@ The page and block height diagnostics are removed (scroll jump confirmed gone).
 - Launcher icon (2026-12-24, operator, done): a second click closes the main window; folded to its bar, it unfolds.
 - Confirmed by the operator's pictures (2026-12-24, dev): the server fix of the purchase advisor (base piece in the bag, i660 worn: "Put it on",
   no cost, on the way to the augmented jacket, legs still "now"), and the farm sum of Char 3 (1245 tomestones: 495 + 375 + 375).
+
+## Code sweep against 1.3.0 (2026-12-24, four read-only reviews, the serious ones read again by the lead)
+
+New in 2.0:
+- S1 `SharingPage.OnHide` counts as the answer to the one-time sharing question: Escape (1.3.0 had `RespectCloseHotkey = false`), a page that
+  opens by itself (reconciliation, `MainWindow.TakeRequests`), and a visit before the server's feature list is there use it up unseen.
+- S2 `TeamsPage.ForgetTeamReads` runs only in `Draw`, which is not reached without a key any more: after a change of account the old
+  teams stay until "Refresh". `TeamsTimesTab` was never part of it.
+- S3 `ReviewPage`, "Accept all": the open question keeps no token and no pairs. A state read again under it clears `_struckOut`, and the
+  confirm then links pairs that were struck out.
+- S4 `MainWindow.Sync` takes a folded window for a shown one: automatic pushes stay paused while it is folded on Reconciliation.
+- S5 `ReviewWaiting()` is null after the last answer, so the page goes in the same frame and "nothing open" never shows.
+- S6 `ErrorReportText`: exception messages keep their paths (Windows user name), only the stack is cut.
+- S7 Goals and Relics: a refusal is written at the top of the page and is not seen when scrolled down.
+- S8 The overview's jump can land in the last used team instead of the waiting one; the last team is set to 0 in the config.
+- S9 `AdvisorPage.Open` while visible leaves a request behind that pulls the player back later.
+- S10 Smaller: the device code's link is not checked for http(s); no waiting state and no cancel until the code is there; the goals tab is kept by
+  position; the quantity window does not take the keyboard; `GlassesStyle` unknown to `KindOf`; a stored time off the half hour shows as
+  00:00; the advice on a put-aside hand-made set; the bulk question can outgrow the screen; What's new replaced by the first start.
+Already in 1.3.0:
+- S11 Absence: edit in team A, switch, save writes to team B; a failed delete says "Saved"; the button can be pressed twice.
+- S12 An invitation link that arrives after a team switch shows under the next team.
+- S13 BiS and advisor look up the target by the stored index: after a reorder without a push the neighbour's advice shows and a layout is
+  saved there. The advisor also offers sets that are gone in the game.
+- S14 Failed reads of holdings and advice are repeated without a pause, a 429 too (R23).
+- S15 Smaller: the previous team's goals and week under the new team while loading; absences do not reach the other tabs at once; the default
+  date is UTC and set at load; a fresh install is told about What's new; "1 fehlen"; the BiS hover keeps an outdated state.
+Release: the ArsenalUI version stands in four places of the csproj (`GeneratePathProperty` and `$(PkgArsenalUI)` make it one), and
+`packages.lock.json` has to be written from the package on nuget.org, not from a locally packed 1.3.0.
