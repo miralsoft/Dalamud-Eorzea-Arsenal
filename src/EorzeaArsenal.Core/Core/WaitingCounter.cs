@@ -15,8 +15,12 @@ public sealed class WaitingCounter
     private readonly IClock _clock;
     private readonly ILog _log;
     private volatile MyWaiting? _current;
-    private DateTimeOffset _nextReadUtc = DateTimeOffset.MinValue;
     private int _reading;
+    private volatile bool _expired;
+
+    // Only touched by whoever holds _reading.
+    private DateTimeOffset _nextReadUtc = DateTimeOffset.MinValue;
+    private DateTimeOffset _expiredReadUtc = DateTimeOffset.MinValue;
 
     /// <summary>Creates the counter.</summary>
     /// <param name="api">The API client.</param>
@@ -34,6 +38,12 @@ public sealed class WaitingCounter
     /// <summary>The least time between two reads (default one minute).</summary>
     public TimeSpan Interval { get; set; } = TimeSpan.FromMinutes(1);
 
+    /// <summary>
+    /// The least time between two reads after an answer (default ten seconds), so that a row of quick answers
+    /// stays under the ten reads a minute the site and the plugin share.
+    /// </summary>
+    public TimeSpan AnswerInterval { get; set; } = TimeSpan.FromSeconds(10);
+
     /// <summary>The sum over every team, 0 before the first read.</summary>
     public int Total => _current?.Total ?? 0;
 
@@ -46,8 +56,11 @@ public sealed class WaitingCounter
     /// <summary>Forgets the counts, for a server without the call or a player who turned the Teams off.</summary>
     public void Clear() => _current = null;
 
-    /// <summary>Lets the next <see cref="RefreshIfDueAsync"/> read at once, after the player answered something.</summary>
-    public void Expire() => _nextReadUtc = DateTimeOffset.MinValue;
+    /// <summary>
+    /// Lets the next <see cref="RefreshIfDueAsync"/> read without waiting for <see cref="Interval"/>, after the
+    /// player answered something. <see cref="AnswerInterval"/> and a 429 still hold it.
+    /// </summary>
+    public void Expire() => _expired = true;
 
     /// <summary>Reads again when the interval has passed; otherwise does nothing.</summary>
     /// <param name="ct">Cancellation token.</param>
@@ -55,15 +68,23 @@ public sealed class WaitingCounter
     public async Task RefreshIfDueAsync(CancellationToken ct)
     {
         var key = _tokens.ApiKey;
-        var now = _clock.UtcNow;
-        if (string.IsNullOrEmpty(key) || now < _nextReadUtc || Interlocked.Exchange(ref _reading, 1) != 0)
+        if (string.IsNullOrEmpty(key) || Interlocked.Exchange(ref _reading, 1) != 0)
         {
             return;
         }
 
         try
         {
+            var now = _clock.UtcNow;
+            if (now < (_expired ? _expiredReadUtc : _nextReadUtc))
+            {
+                return;
+            }
+
+            // Cleared before the request goes out: an answer given while it runs asks for one more.
+            _expired = false;
             _nextReadUtc = now + Interval;
+            _expiredReadUtc = now + AnswerInterval;
             var result = await _api.GetMyWaitingAsync(key, ct).ConfigureAwait(false);
             if (result.IsSuccess)
             {
@@ -74,6 +95,7 @@ public sealed class WaitingCounter
             if (result.Error?.Kind == ApiErrorKind.RateLimited)
             {
                 _nextReadUtc = now + (result.Error.RetryAfter ?? Interval);
+                _expiredReadUtc = _nextReadUtc;
             }
 
             _log.Info($"Waiting counts not read: {result.Error?.Kind}.");

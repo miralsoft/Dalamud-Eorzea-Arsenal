@@ -251,7 +251,41 @@ public sealed class AvailabilityRulesTests
         Assert.Equal(2, api.MyWaitingReads);
         Assert.Equal(3, counter.Total);
 
+        // An answer does not get around the 429 either.
         counter.Expire();
+        await counter.RefreshIfDueAsync(CancellationToken.None);
+        Assert.Equal(2, api.MyWaitingReads);
+        clock.Advance(TimeSpan.FromMinutes(1));
+        await counter.RefreshIfDueAsync(CancellationToken.None);
+        Assert.Equal(3, api.MyWaitingReads);
+    }
+
+    [Fact]
+    public async Task An_answer_has_the_waiting_counts_read_again_without_waiting_for_the_minute()
+    {
+        var api = new FakeApiClient { MyWaitingResult = ApiResult<MyWaitingResponse>.Ok(new MyWaitingResponse { Data = new MyWaiting() }) };
+        var tokens = new InMemoryTokenStore();
+        tokens.SetApiKey("ea_test_key");
+        var clock = new TestClock();
+        var counter = new WaitingCounter(api, tokens, clock);
+        await counter.RefreshIfDueAsync(CancellationToken.None);
+
+        clock.Advance(TimeSpan.FromSeconds(15));
+        counter.Expire();
+        await counter.RefreshIfDueAsync(CancellationToken.None);
+        Assert.Equal(2, api.MyWaitingReads);
+
+        // A second answer right after waits for the short gap, and is not lost.
+        counter.Expire();
+        clock.Advance(TimeSpan.FromSeconds(5));
+        await counter.RefreshIfDueAsync(CancellationToken.None);
+        Assert.Equal(2, api.MyWaitingReads);
+        clock.Advance(TimeSpan.FromSeconds(5));
+        await counter.RefreshIfDueAsync(CancellationToken.None);
+        Assert.Equal(3, api.MyWaitingReads);
+
+        // Without another answer the minute holds again.
+        clock.Advance(TimeSpan.FromSeconds(30));
         await counter.RefreshIfDueAsync(CancellationToken.None);
         Assert.Equal(3, api.MyWaitingReads);
     }

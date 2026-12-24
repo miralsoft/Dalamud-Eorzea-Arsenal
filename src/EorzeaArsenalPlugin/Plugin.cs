@@ -81,6 +81,7 @@ public sealed class Plugin : IDalamudPlugin
     private readonly GameWorldWatcher _worldWatcher;
     private readonly SharingPage _sharingPage;
     private long _nextCurrencyTicks;
+    private long _nextWaitingTicks;
     private long _nextStorageCheckTicks;
     private volatile string? _trackedKey;
     private bool _dresserOpen;
@@ -2083,6 +2084,21 @@ public sealed class Plugin : IDalamudPlugin
             _ = _features.RefreshIfStaleAsync(_shutdown.Token);
         }
 
+        // What waits in the teams, for the count on the Teams entry. The counter reads once a minute, as the site
+        // asks, and sooner after an answer; looking every second lets that answer show at once.
+        if (now >= _nextWaitingTicks)
+        {
+            _nextWaitingTicks = now + 1_000;
+            if (_config.SyncTeams && AccountOpen() && _features.Has(FeatureNames.TeamAvailability))
+            {
+                _ = _waiting.RefreshIfDueAsync(_shutdown.Token);
+            }
+            else
+            {
+                _waiting.Clear();
+            }
+        }
+
         // The currency sync's look for a change: the purse is read and compared with what the server last
         // took, so the network is only used for a real change, at most once every five minutes.
         if (now >= _nextCurrencyTicks)
@@ -2093,16 +2109,6 @@ public sealed class Plugin : IDalamudPlugin
             // The achievements' look: a new day, the list just loaded, a level-up or one earned; the service
             // reports only when one of these is there, at most once every five minutes.
             RequestAchievementSync(AchievementTrigger.Look);
-
-            // What waits in the teams, for the count on the Teams entry: once a minute, as the site asks.
-            if (_config.SyncTeams && AccountOpen() && _features.Has(FeatureNames.TeamAvailability))
-            {
-                _ = _waiting.RefreshIfDueAsync(_shutdown.Token);
-            }
-            else
-            {
-                _waiting.Clear();
-            }
 
             // Drop reports: sent every few minutes while on; turning the setting off drops what was kept.
             if (_config.ShareReports)

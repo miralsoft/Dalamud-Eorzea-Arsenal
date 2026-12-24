@@ -384,6 +384,7 @@ public sealed partial class TeamsPage
                 Notify(T(LocKeys.TeamsSaved), true);
                 ResetAbsenceForm();
                 _absenceSlot.Reset();
+                _waiting.Expire();
             }
             catch (Exception ex)
             {
@@ -405,10 +406,8 @@ public sealed partial class TeamsPage
                 if (res.IsSuccess)
                 {
                     Notify(T(LocKeys.TeamsSaved), true);
-                }
-                if (res.IsSuccess)
-                {
                     _absenceSlot.Reset();
+                    _waiting.Expire();
                 }
             }
             catch (Exception ex)

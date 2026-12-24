@@ -15,7 +15,7 @@ namespace EorzeaArsenal.Plugin.Configuration;
 public sealed class PluginConfig : IPluginConfiguration
 {
     /// <summary>The current configuration schema version.</summary>
-    public const int CurrentVersion = 5;
+    public const int CurrentVersion = 6;
 
     /// <summary>
     /// The default production API base URL; always user-editable (P9). For local development,
@@ -236,7 +236,7 @@ public sealed class PluginConfig : IPluginConfiguration
     public bool TeamsMitVertical { get; set; } = true;
 
     /// <summary>Termine list: text scale (1.0 - 1.6).</summary>
-    public float TeamsEventTextScale { get; set; } = 1.15f;
+    public float TeamsEventTextScale { get; set; } = 1f;
 
     /// <summary>Purchase advisor: text scale (1.0 - 1.6). Long item names need the room.</summary>
     public float AdvisorTextScale { get; set; } = 1.2f;
@@ -456,6 +456,19 @@ public sealed class PluginConfig : IPluginConfiguration
             BisShoppingList = false;
             BisGridView = false;
             Version = 5;
+            changed = true;
+        }
+
+        // v5 → v6: the events list is as large as every other page (2.0: one text size). Only the old default is
+        // lifted; a size the player picked stays.
+        if (Version < 6)
+        {
+            if (Math.Abs(TeamsEventTextScale - 1.15f) < 0.001f)
+            {
+                TeamsEventTextScale = 1f;
+            }
+
+            Version = 6;
             changed = true;
         }
 

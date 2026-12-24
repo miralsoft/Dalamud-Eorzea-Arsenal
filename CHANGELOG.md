@@ -267,6 +267,10 @@ Built in `release/v2.0.0`: the whole interface on ArsenalUI, a redesign and noth
 - **Goals**: the notice of the last action goes when you change the tab; under "Still missing" a team goal has its icon too.
 
 - **Settings**: where the information at an item appears can be chosen with the BiS info off too, as your goals follow it.
+- **Teams after the picture pass**: the number at "Teams" is read again right after an answer (at most every ten
+  seconds, a 429 still holds it) instead of up to a minute later; "Saved." on Times is a toast like on the events;
+  the names without times read "No times yet: ..."; the events list has the size of every other page (config version 6
+  lifts the old default of 1.15, a size the player picked stays).
 
 ### Fixed
 - **Mitigation plan**: the vertical timeline no longer adds a second scrollbar to a window large enough for it.

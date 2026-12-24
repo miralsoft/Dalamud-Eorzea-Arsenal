@@ -35,6 +35,7 @@ public sealed class TeamsCalendarTab
     private bool _toThisMonth = true;
     private DateOnly? _selected;
     private readonly Action<string, bool> _notify;
+    private readonly WaitingCounter _waiting;
 
     // The marks per day, worked out again only when the poll brought a new list or the theme changed.
     private IReadOnlyList<CalendarOccurrence>? _marksSource;
@@ -49,8 +50,10 @@ public sealed class TeamsCalendarTab
     /// <param name="log">Diagnostics sink.</param>
     /// <param name="openApp">Opens a path of the website (starting with <c>/</c>).</param>
     /// <param name="notify">Shows an answer's outcome as a toast (from any thread).</param>
-    public TeamsCalendarTab(TeamsService teams, PluginConfig config, ConfigStore store, Localizer localizer, ILog log, Action<string> openApp, Action<string, bool> notify)
+    /// <param name="waiting">What waits in the teams, read again after an answer.</param>
+    public TeamsCalendarTab(TeamsService teams, PluginConfig config, ConfigStore store, Localizer localizer, ILog log, Action<string> openApp, Action<string, bool> notify, WaitingCounter waiting)
     {
+        _waiting = waiting;
         _notify = notify;
         _teams = teams;
         _config = config;
@@ -257,6 +260,7 @@ public sealed class TeamsCalendarTab
                 if (res.IsSuccess)
                 {
                     _teams.RequestPoll(force: true);
+                    _waiting.Expire();
                 }
             }
             catch (Exception ex)

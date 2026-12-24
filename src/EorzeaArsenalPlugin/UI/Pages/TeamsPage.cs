@@ -159,7 +159,7 @@ public sealed partial class TeamsPage : IMainPage, IDisposable
     /// invitation link, and never with the link in it.
     /// </param>
     /// <param name="hasFeature">Whether the server lists a feature in <c>features</c> of <c>GET /version</c>.</param>
-    /// <param name="waiting">What waits in the teams (server 1.5), expired after an answer in the times tab.</param>
+    /// <param name="waiting">What waits in the teams (server 1.5), expired after an answer.</param>
     /// <param name="goals">The goals service: reads the goals of a team and sends the answers (<c>team-goals</c>).</param>
     /// <param name="ownCharacters">The server ids of the characters this machine knows as the player's own.</param>
     /// <param name="quantity">Asks how many each character is to have, for "Menge ändern" and "Als Teamziel festlegen".</param>
@@ -204,8 +204,8 @@ public sealed partial class TeamsPage : IMainPage, IDisposable
         _ownCharacters = ownCharacters;
         _teamGoalWidgets = new TeamGoalParts(localizer, goals, AppUrl, OpenExternal, log);
         _waiting = waiting;
-        _timesView = new TeamsTimesTab(localizer, teams, waiting, hasFeature, OpenApp, log);
-        _calendar = new TeamsCalendarTab(teams, config, store, localizer, log, OpenApp, Notify);
+        _timesView = new TeamsTimesTab(localizer, teams, waiting, hasFeature, OpenApp, Notify, log);
+        _calendar = new TeamsCalendarTab(teams, config, store, localizer, log, OpenApp, Notify, waiting);
         _myCharacterId = myCharacterId;
         _config = config;
         _store = store;

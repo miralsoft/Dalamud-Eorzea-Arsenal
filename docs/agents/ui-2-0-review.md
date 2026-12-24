@@ -1697,7 +1697,7 @@ The page and block height diagnostics are removed (scroll jump confirmed gone).
   wide, only that row scrolls sideways, as designed.
 - ArsenalUI, collected for item 75 (to discuss, small): a `Link` that breaks into two lines keeps its icon at the first line,
   while the row text before it ("Next stage:") stands in the middle of both.
-- Teams pictures (2026-12-24, proposed, open):
+- Teams pictures (2026-12-24, operator agreed, done: read again right after an answer, toast on Times, "No times yet", size 1.0 with config version 6):
   - The number at "Teams" follows an answer up to a minute late: `WaitingCounter.Expire()` only opens the next read, which
     `Plugin` asks for once a minute (`_nextCurrencyTicks`). An answer to an event does not call `Expire()` at all.
   - Times reports "Saved." in a callout at the top, which pushes the page down and stays; events use the toast at the bottom.

@@ -378,6 +378,7 @@ public sealed partial class TeamsPage
                 if (res.IsSuccess)
                 {
                     _teams.RequestPoll(force: true);
+                    _waiting.Expire();
                 }
             }
             catch (Exception ex)

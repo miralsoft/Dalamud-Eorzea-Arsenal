@@ -2415,6 +2415,9 @@ public static class LocKeys
     /// <summary>Times: members without times ({0} of {1}).</summary>
     public const string TimesMissing = "times.missing";
 
+    /// <summary>Times: no member has entered times yet, with their names (arg: names).</summary>
+    public const string TimesMissingNames = "times.missing.names";
+
     /// <summary>Times: no member has entered times yet.</summary>
     public const string TimesMissingAll = "times.missing.all";
 

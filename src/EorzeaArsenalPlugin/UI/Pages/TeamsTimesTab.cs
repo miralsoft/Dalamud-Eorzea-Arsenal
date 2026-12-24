@@ -37,6 +37,7 @@ public sealed class TeamsTimesTab
     private readonly Localizer _localizer;
     private readonly TeamsService _teams;
     private readonly WaitingCounter _waiting;
+    private readonly Action<string, bool> _notify;
     private readonly Func<string, bool> _hasFeature;
     private readonly Action<string> _openApp;
     private readonly ILog _log;
@@ -77,14 +78,16 @@ public sealed class TeamsTimesTab
     /// <param name="waiting">The waiting counts, expired after an answer.</param>
     /// <param name="hasFeature">Whether the server lists a feature.</param>
     /// <param name="openApp">Opens a path of the website (starting with <c>/</c>).</param>
+    /// <param name="notify">Shows a write's outcome as a toast (from any thread).</param>
     /// <param name="log">Diagnostics sink.</param>
-    public TeamsTimesTab(Localizer localizer, TeamsService teams, WaitingCounter waiting, Func<string, bool> hasFeature, Action<string> openApp, ILog log)
+    public TeamsTimesTab(Localizer localizer, TeamsService teams, WaitingCounter waiting, Func<string, bool> hasFeature, Action<string> openApp, Action<string, bool> notify, ILog log)
     {
         _localizer = localizer;
         _teams = teams;
         _waiting = waiting;
         _hasFeature = hasFeature;
         _openApp = openApp;
+        _notify = notify;
         _log = log;
     }
 
@@ -129,9 +132,8 @@ public sealed class TeamsTimesTab
 
         if (_message is { } message)
         {
-            // A write that went through says so in the success colour, not as a warning.
-            var saved = string.Equals(message, T(LocKeys.TeamsSaved), StringComparison.Ordinal);
-            ar.Callout(T(LocKeys.TeamsTabTimes), message, saved ? CalloutKind.Success : CalloutKind.Warning);
+            // Only what went wrong; a write that went through says so as a toast, as on the events tab.
+            ar.Callout(T(LocKeys.TeamsTabTimes), message, CalloutKind.Warning);
         }
 
         // The main window's content scrolls; the tab draws no scroll region of its own.
@@ -570,7 +572,7 @@ public sealed class TeamsTimesTab
             try
             {
                 var result = await _teams.SetWeekPlanAsync(new AvailabilityWeekRequest { Week = week, PlanId = planId, TeamId = teamId }, CancellationToken.None).ConfigureAwait(false);
-                _message = result.IsSuccess ? T(LocKeys.TeamsSaved) : ErrorText(result.Error);
+                Report(result.IsSuccess, result.Error);
             }
             catch (Exception ex)
             {
@@ -617,6 +619,19 @@ public sealed class TeamsTimesTab
         }
     }
 
+    /// <summary>How a write ended: a toast when it went through, a callout on the tab when it did not. Any thread.</summary>
+    private void Report(bool success, ApiError? error)
+    {
+        if (success)
+        {
+            _notify(T(LocKeys.TeamsSaved), true);
+        }
+        else
+        {
+            _message = ErrorText(error);
+        }
+    }
+
     private void NotTonight(long? teamId)
     {
         _busy = true;
@@ -626,7 +641,7 @@ public sealed class TeamsTimesTab
             try
             {
                 var result = await _teams.NotTonightAsync(teamId, CancellationToken.None).ConfigureAwait(false);
-                _message = result.IsSuccess ? T(LocKeys.TeamsSaved) : ErrorText(result.Error);
+                Report(result.IsSuccess, result.Error);
             }
             catch (Exception ex)
             {
@@ -637,6 +652,7 @@ public sealed class TeamsTimesTab
             {
                 _timesDue = true;
                 _weekDue = true;
+                _waiting.Expire();
                 _busy = false;
             }
         });
@@ -773,7 +789,7 @@ public sealed class TeamsTimesTab
             try
             {
                 var result = await _teams.DeleteMyAbsenceAsync(absenceId, CancellationToken.None).ConfigureAwait(false);
-                _message = result.IsSuccess ? T(LocKeys.TeamsSaved) : ErrorText(result.Error);
+                Report(result.IsSuccess, result.Error);
             }
             catch (Exception ex)
             {
@@ -784,6 +800,7 @@ public sealed class TeamsTimesTab
             {
                 _timesDue = true;
                 _weekDue = true;
+                _waiting.Expire();
                 _busy = false;
             }
         });
@@ -826,10 +843,11 @@ public sealed class TeamsTimesTab
         // two numbers for the same group.
         if (shownWeek.Missing is { Count: > 0 } missing)
         {
-            var line = missing.Count >= missing.Of
-                ? T(LocKeys.TimesMissingAll)
-                : _localizer.Get(LocKeys.TimesMissing, missing.Count, missing.Of);
-            ar.Paragraph(missing.Names is { Count: > 0 } names ? $"{line.TrimEnd('.')}: {string.Join(", ", names)}" : line, ar.Style.TextMuted);
+            var names = missing.Names is { Count: > 0 } list ? string.Join(", ", list) : null;
+            var line = missing.Count < missing.Of
+                ? _localizer.Get(LocKeys.TimesMissing, missing.Count, missing.Of) + (names is null ? string.Empty : $": {names}")
+                : names is null ? T(LocKeys.TimesMissingAll) : _localizer.Get(LocKeys.TimesMissingNames, names);
+            ar.Paragraph(line, ar.Style.TextMuted);
         }
 
         if (ar.Link($"{T(LocKeys.TeamsOpenWeb)}##evening", LinkKind.External))
