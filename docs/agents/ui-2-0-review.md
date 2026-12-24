@@ -1640,3 +1640,6 @@ The page and block height diagnostics are removed (scroll jump confirmed gone).
   list they line up (the line holds controls there). ArsenalUI item 68. Otherwise past dates, dimmed days and the
   gone scrollbar are fine for the operator.
 - Pinned `[1.3.0-preview.16]`: item 68 automatic (a badge stands on the line's centre); confirmed in game.
+- Connect panel (operator, 2026-12-24): the "?" after the API key field stood past the card's edge (the field takes
+  the whole width). Plugin: the "?" now follows the label "API key" (operator decision 2), the field has no caption
+  of its own.

@@ -246,8 +246,11 @@ public sealed class SettingsPage : IMainPage, IDisposable
         {
             DrawAccount(ar);
             ar.Gap();
-            ar.SecretField(T(LocKeys.PasteKeyLabel), ref _pasteKey);
+            // The "?" after the label, not after the field: the field takes the whole width, so a marker after it stood
+            // past the card's edge (2.0 review; the "?" goes after the label, operator decision 2).
+            ar.Caption(T(LocKeys.PasteKeyLabel));
             Help(ar, T(LocKeys.PasteKeyHint));
+            ar.SecretField("##pasteKey", ref _pasteKey);
             if (ar.Button(T(LocKeys.PasteKeyButton), ButtonKind.Tonal, enabled: _pasteKey.Trim().Length > 0) &&
                 _connection.ConnectWithPastedKey(_pasteKey))
             {
