@@ -1641,12 +1641,23 @@ public sealed class Plugin : IDalamudPlugin
     /// <summary>What waits in the teams; nothing while the account is not read.</summary>
     private int TeamsWaiting() => AccountOpen() ? _waiting.Total : 0;
 
+    /// <summary>
+    /// Starts a server call off the framework thread, all of it: the first one of a kind prepares a lot before it
+    /// waits for the first time, and that was time of the game's frame. The services catch their own failures.
+    /// </summary>
+    private void InBackground(Func<CancellationToken, Task> call)
+    {
+        // Taken here: a captured token stays usable after its source is disposed of, the source does not.
+        var token = _shutdown.Token;
+        _ = Task.Run(() => call(token), token);
+    }
+
     /// <summary>Sends collected drop reports; while the account is closed they wait, kept on this machine.</summary>
     private void SendDrops(bool force)
     {
         if (AccountOpen())
         {
-            _ = _dropUploader.SendIfDueAsync(force, _shutdown.Token);
+            InBackground(ct => _dropUploader.SendIfDueAsync(force, ct));
         }
     }
 
@@ -1655,7 +1666,7 @@ public sealed class Plugin : IDalamudPlugin
     {
         if (AccountOpen())
         {
-            _ = _worldUploader.SendIfDueAsync(force, _shutdown.Token);
+            InBackground(ct => _worldUploader.SendIfDueAsync(force, ct));
         }
     }
 
@@ -2122,7 +2133,7 @@ public sealed class Plugin : IDalamudPlugin
         if (now >= _nextFeaturesTicks)
         {
             _nextFeaturesTicks = now + 60_000;
-            _ = _features.RefreshIfStaleAsync(_shutdown.Token);
+            InBackground(ct => _features.RefreshIfStaleAsync(ct));
         }
 
         // What waits in the teams, for the count on the Teams entry. The counter reads once a minute, as the site
@@ -2132,7 +2143,7 @@ public sealed class Plugin : IDalamudPlugin
             _nextWaitingTicks = now + 1_000;
             if (_config.SyncTeams && AccountOpen() && _features.Has(FeatureNames.TeamAvailability))
             {
-                _ = _waiting.RefreshIfDueAsync(_shutdown.Token);
+                InBackground(ct => _waiting.RefreshIfDueAsync(ct));
             }
             else
             {
@@ -2169,7 +2180,7 @@ public sealed class Plugin : IDalamudPlugin
             {
                 if (WorldReportsAllowed())
                 {
-                    _ = _worldWanted.RefreshIfDueAsync(_shutdown.Token);
+                    InBackground(ct => _worldWanted.RefreshIfDueAsync(ct));
                 }
 
                 if (WorldActive() || _worldUploader.PendingCount > 0)
@@ -2232,7 +2243,7 @@ public sealed class Plugin : IDalamudPlugin
                 && _goalsService.NeedsRead(GoalsLanguage(), goalsCid) && !_goalsService.Loading)
             {
                 var goalsLanguage = GoalsLanguage();
-                _ = _goalsService.RefreshAsync(goalsLanguage, goalsCid, _shutdown.Token);
+                InBackground(ct => _goalsService.RefreshAsync(goalsLanguage, goalsCid, ct));
             }
         }
 

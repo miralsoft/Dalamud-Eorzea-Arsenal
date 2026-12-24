@@ -462,3 +462,53 @@ controls drawn inside `ImGui.BeginDisabled` should look disabled as well; if not
 `Slider` and the range slider (`Choices.cs`) format with `CultureInfo.CurrentCulture`, so an English plugin on a German
 system shows "1,00". The date field already follows the language of the host. Expected: every number the library
 formats for display follows the host's language, the cast time in `Angling.cs` included.
+
+## Added after preview 17 (items 82 to 84)
+
+Seen in the game on `1.3.0-preview.17` on 2026-12-24, agreed with the owner. Please fix all three on `release/1.3.0`,
+look at each in the gallery, pack `1.3.0-preview.18` into
+`C:\Users\User\Documents\ClaudeCode\FF14\Dalamud\local-feed` and add the answers to
+`docs/reports/eorzea-arsenal-1.3.0.md`. Nothing goes to nuget.org yet. The causes come from reading the code of preview
+17; please check them rather than take them as given. 82 is the important one: it stops the plugin's release today.
+
+## 82 ImGui's "Debug" window appears while a companion is shown (new in preview 17)
+
+While the plugin's BiS window (`BeginCompanion`) stands beside the game's item tooltip, ImGui's own empty window "Debug"
+shows at the top left of the game. The plugin calls, outside of any window:
+
+    using var ar = ui.BeginFrame();
+    if (!ar.BeginCompanion(...)) return;
+    ar.StateLine(...); ...
+    ar.EndCompanion();
+
+Read from the code: `StateLine` goes through `ShortBox`, which leaves `shortOpen` set. After `EndCompanion` no window is
+open; `ArFrame.Dispose` calls `CloseShortLine`, that `NoteShortLine`, and that `WindowId()`, which is
+`ImGuiP.GetCurrentWindow().ID`. `GetCurrentWindow` marks the current window as written to, and outside of any window that
+is ImGui's fallback window "Debug##Default", which ImGui then shows for that frame.
+
+Expected: a frame scope opened outside of a window never touches ImGui's current window outside of a window the library
+or the plugin opened. The line should end with the window it stands in (`EndCompanion`, tooltip, popover, overlay), and
+`Dispose` should not ask for the current window when none is open. Please also check the other places preview 17 calls
+`ImGuiP.GetCurrentWindow()` or `WindowId()` for the same (`Room.cs`, `ShortLine.cs`, `Field.cs`), and the other scope the
+library opens itself outside of a window, `DrawLaunchers`. A test that draws a companion with a `StateLine` as its last
+item and then finds "Debug##Default" not written to would keep it fixed.
+
+## 83 StateLine and Symbol in a table's cell no longer centre on the icon in the cell before (new in preview 17)
+
+The purchase advisor draws the set in a plain ImGui table (`ImGui.BeginTable`, eight columns): an icon of 46 px in one cell,
+`Symbol` (the arrow) in the next, another icon, then `StateLine` ("Body · i790"). Up to preview 16 arrow and text stood on
+the centre line of the icons, now they stand at the top of the row, about 13 px higher. The gear against BiS page is built
+the same way (icon tile in one cell, `StateLine` first in the next).
+
+Read from the code: both used to call `CentreOnLine` always, which recognised the item in the cell before. `ShortBox` calls
+it only when `DC.IsSameLine` is set, and in a new cell it is not.
+
+Expected: as in preview 16, for everything that goes through `ShortBox`: first in a cell, with an item standing left of it
+on the same row, it takes that item's centre line. What preview 17 brought for labels first on a line stays.
+
+## 84 A badge after a heading stands lower than the heading
+
+`Heading`, `ImGui.SameLine()`, `Badge(compact: true)`: "unsaved changes" stands about 11 px below the centre of "MY LAYOUT".
+The badge takes a control-high line (item 68), the heading only its own height at the line's top. `Caption` after a heading
+looks right. Expected: heading and badge share one centre line, and a heading without anything beside it keeps the height and
+the distances it has now.

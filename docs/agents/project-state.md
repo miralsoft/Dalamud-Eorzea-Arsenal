@@ -33,7 +33,10 @@ The code sweep is done: the CHANGELOG entry says what differs from 1.3.0 instead
 and the findings of four reviews (S1 to S15 in `docs/agents/ui-2-0-review.md`) are fixed, not yet seen in game.
 The collection is read in slices of a millisecond per frame; the first read logs its cost ("Collection: read ..."), still to be
 seen in game. Dalamud's hitch warnings of about 60 ms at the load and one minute later are not that read (it does not run in
-`OnFrameworkUpdate`); the first goals request, started in the framework update, is the suspect.
+`OnFrameworkUpdate`); the first goals request, started in the framework update, was the suspect,
+and every request now goes on in the background before HTTP does anything (`ApiClient.LeaveCallerAsync`). To see in game.
+**Preview 17 is not releasable:** ImGui's "Debug" window appears with the BiS window, and lines in plain tables lost their centre
+line. Items 82 to 84 of `docs/agents/prompts/arsenalui-1-3-0-preview-fixes.md`, answered by preview 18.
 The csproj names the ArsenalUI version once; its licences come from `$(PkgArsenalUI)`.
 The operator wants to release on this day. The website prompt is a draft (`docs/agents/prompts/website-help-2-0.md`).
 **The pass before it (operator, 2026-12-20):** one pass in game for the English help screenshots and every function

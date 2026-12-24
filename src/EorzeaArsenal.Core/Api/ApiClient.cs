@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Headers;
+using System.Runtime.CompilerServices;
 using System.Text;
 using System.Text.Json;
 using EorzeaArsenal.Abstractions;
@@ -597,9 +598,16 @@ public sealed class ApiClient : IApiClient
         return await SendAsync<T>(request, ct).ConfigureAwait(false);
     }
 
+    /// <summary>
+    /// Goes on in the background. A read is often started from the game's frame or while a page is drawn, and what
+    /// HTTP does before its first wait (connection, headers, the first use of everything) would be time of that frame.
+    /// </summary>
+    private static ConfiguredTaskAwaitable LeaveCallerAsync() => Task.CompletedTask.ConfigureAwait(ConfigureAwaitOptions.ForceYielding);
+
     /// <summary>Sends a request expecting raw bytes (a streamed file) rather than JSON.</summary>
     private async Task<ApiResult<ResourceFile>> SendBytesAsync(HttpRequestMessage request, CancellationToken ct)
     {
+        await LeaveCallerAsync();
         using var timeoutCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
         timeoutCts.CancelAfter(_requestTimeout);
         var endpoint = $"{request.Method} {request.RequestUri}";
@@ -637,6 +645,7 @@ public sealed class ApiClient : IApiClient
     /// <summary>Sends a request whose success carries no body (e.g. a DELETE); 2xx → <c>true</c>.</summary>
     private async Task<ApiResult<bool>> SendVoidAsync(HttpRequestMessage request, CancellationToken ct)
     {
+        await LeaveCallerAsync();
         using var timeoutCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
         timeoutCts.CancelAfter(_requestTimeout);
         var endpoint = $"{request.Method} {request.RequestUri}";
@@ -675,6 +684,7 @@ public sealed class ApiClient : IApiClient
         bool treatBadRequestAsValue = false,
         bool treatConflictAsValue = false)
     {
+        await LeaveCallerAsync();
         using var timeoutCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
         timeoutCts.CancelAfter(_requestTimeout);
         var endpoint = $"{request.Method} {request.RequestUri}";

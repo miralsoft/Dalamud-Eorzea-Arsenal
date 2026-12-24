@@ -49,6 +49,8 @@ plugin reads and sends stays as in 1.3.0.
   technical terms. "Sync weekly" is "Sync checklist", "web app" is "website".
 - **The collection is read a slice per frame**, about a millisecond each, instead of some 3100 items in one frame; the
   item sheet is gone through off the framework thread.
+- **Requests leave the frame they are started in** (`ApiClient.LeaveCallerAsync`): what HTTP does before its first wait was
+  time of the game's frame, most of it at the first use after a start.
 - **The log** has a debug level for developer lines and stays English throughout.
 
 ### Fixed
