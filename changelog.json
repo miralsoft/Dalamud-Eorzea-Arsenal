@@ -38,11 +38,11 @@
       "source": "plugin",
       "de": {
         "title": "Starter-Symbol",
-        "body": "<p>Ein kleines Symbol auf dem Bildschirm öffnet das Plugin, ziehen verschiebt es.</p>"
+        "body": "<p>Ein kleines Symbol auf dem Bildschirm öffnet und schließt das Plugin, ziehen verschiebt es.</p>"
       },
       "en": {
         "title": "Launcher icon",
-        "body": "<p>A small icon on the screen opens the plugin, drag it to move it.</p>"
+        "body": "<p>A small icon on the screen opens and closes the plugin, drag it to move it.</p>"
       }
     },
     {
@@ -88,6 +88,36 @@
       "en": {
         "title": "First start in the main window",
         "body": "<p>Connecting and what may be sent are now done step by step in the main window.</p>"
+      }
+    },
+    {
+      "id": "absence-stays-in-its-team",
+      "version": "2.0.0",
+      "date": "2026-12-19",
+      "kind": "fix",
+      "source": "plugin",
+      "de": {
+        "title": "Abwesenheit ändern",
+        "body": "<p>Sie bleibt im richtigen Team, auch wenn du zwischendurch das Team wechselst.</p>"
+      },
+      "en": {
+        "title": "Changing an absence",
+        "body": "<p>It stays in the right team, even if you switch the team in between.</p>"
+      }
+    },
+    {
+      "id": "advisor-after-reordering",
+      "version": "2.0.0",
+      "date": "2026-12-19",
+      "kind": "fix",
+      "source": "plugin",
+      "de": {
+        "title": "Kaufberater nach dem Umsortieren",
+        "body": "<p>Er zeigt das richtige Set, auch wenn du deine Gearsets im Spiel verschoben hast.</p>"
+      },
+      "en": {
+        "title": "Purchase advisor after reordering",
+        "body": "<p>It shows the right set, even if you moved your gearsets in the game.</p>"
       }
     },
     {

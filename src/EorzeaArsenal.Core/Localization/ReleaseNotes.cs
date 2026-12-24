@@ -68,8 +68,8 @@ public static class ReleaseNotes
             new ReleaseNoteItem(
                 ReleaseNoteKind.Added,
                 "launcher-icon",
-                "Starter-Symbol: Ein kleines Symbol auf dem Bildschirm öffnet das Plugin, ziehen verschiebt es.",
-                "Launcher icon: a small icon on the screen opens the plugin, drag it to move it."),
+                "Starter-Symbol: Ein kleines Symbol auf dem Bildschirm öffnet und schließt das Plugin, ziehen verschiebt es.",
+                "Launcher icon: a small icon on the screen opens and closes the plugin, drag it to move it."),
             new ReleaseNoteItem(
                 ReleaseNoteKind.Added,
                 "command-palette",
@@ -85,6 +85,16 @@ public static class ReleaseNotes
                 "first-start-in-the-window",
                 "Erster Start im Hauptfenster: Verbinden und die Freigaben erledigst du jetzt Schritt für Schritt im Hauptfenster.",
                 "First start in the main window: connecting and what may be sent are now done step by step in the main window."),
+            new ReleaseNoteItem(
+                ReleaseNoteKind.Fixed,
+                "absence-stays-in-its-team",
+                "Abwesenheit ändern: Sie bleibt im richtigen Team, auch wenn du zwischendurch das Team wechselst.",
+                "Changing an absence: it stays in the right team, even if you switch the team in between."),
+            new ReleaseNoteItem(
+                ReleaseNoteKind.Fixed,
+                "advisor-after-reordering",
+                "Kaufberater nach dem Umsortieren: Er zeigt das richtige Set, auch wenn du deine Gearsets im Spiel verschoben hast.",
+                "Purchase advisor after reordering: it shows the right set, even if you moved your gearsets in the game."),
         ]),
         new ReleaseNote("1.3.0", "2026-11-29",
         [

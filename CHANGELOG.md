@@ -47,6 +47,8 @@ plugin reads and sends stays as in 1.3.0.
 - **The last result stays**: an automatic push that was skipped no longer replaces the last real result.
 - **Texts that speak to the player**: hints and errors say what is going on and what to do, without key scopes or
   technical terms. "Sync weekly" is "Sync checklist", "web app" is "website".
+- **The collection is read a slice per frame**, about a millisecond each, instead of some 3100 items in one frame; the
+  item sheet is gone through off the framework thread.
 - **The log** has a debug level for developer lines and stays English throughout.
 
 ### Fixed
