@@ -1745,3 +1745,9 @@ The page and block height diagnostics are removed (scroll jump confirmed gone).
   character ever unlocked, 23172 reports within a third of a second, and `OnUnlocked` logs each one and asks for a send. Same in 1.3.0.
   Proposed: only the kinds the collection knows, and one log line for the lot. Apart from that every hitch of the plugin
   over 50 ms that day but a few came within moments of a reload after a build or at the window's first drawing.
+- Sections 7 and 8 (2026-12-24): BiS at the game's tooltip, the server info bar entry, a wrong address and the empty pages are fine.
+  Proposed, not built:
+  - FFLogs: the column "Date" shares the room by weight and cuts most dates ("09/29/20..."). `Fit = true`.
+  - "Test connection" at a wrong address says "Connection failed: Not Found", the raw HTTP reason and always English.
+  - English calls the page "Mit sheet", its empty state and a settings hint "mit plan".
+- The topics in "Report a problem" stand in the server's order, which differs between dev and live.
