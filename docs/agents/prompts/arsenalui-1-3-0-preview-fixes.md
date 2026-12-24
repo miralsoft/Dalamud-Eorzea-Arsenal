@@ -512,3 +512,15 @@ on the same row, it takes that item's centre line. What preview 17 brought for l
 The badge takes a control-high line (item 68), the heading only its own height at the line's top. `Caption` after a heading
 looks right. Expected: heading and badge share one centre line, and a heading without anything beside it keeps the height and
 the distances it has now.
+
+## Added after preview 18 (items 85 and 86)
+
+Handed over in the chat (2026-12-24), answered by preview 19.
+
+**85. A match of the settings search stands beside its heading, and the heading jumps.** `Heading`, `SameLine`,
+`HelpMarker`, then a setting row that matches: the search leaves out the marker, the line stays open, the row starts beside
+the heading, and since preview 18 both change each other's height every frame. Wanted: the marker of a heading that stays,
+stays; nothing the search leaves out leaves a line open; a setting row never counts as a heading's neighbour.
+
+**86. "PushStyleVar/PopStyleVar Mismatch!" after a page that throws.** `BeginChild("##content")` runs while
+`WindowPadding` is pushed, so ImGui's recovery leaves one entry. Wanted: after a page error every stack is where it was.

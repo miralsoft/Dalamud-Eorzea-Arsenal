@@ -43,7 +43,7 @@
       plugin ships its own copy, so the look changes when this line changes, not when a restore runs.
       Only here, never in the core, which stays free of Dalamud (2.0 concept, docs/agents/ui-2-0-redesign.md).
     -->
-    <PackageReference Include="ArsenalUI" Version="[1.3.0-preview.18]" GeneratePathProperty="true" />
+    <PackageReference Include="ArsenalUI" Version="[1.3.0-preview.19]" GeneratePathProperty="true" />
   </ItemGroup>
 
   <ItemGroup>
