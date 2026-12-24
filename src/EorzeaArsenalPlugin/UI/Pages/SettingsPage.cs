@@ -451,7 +451,8 @@ public sealed class SettingsPage : IMainPage, IDisposable
         ar.Heading(T(LocKeys.SectionInGame));
         SwitchRow(ar, T(LocKeys.UseToasts), null, _config.UseToasts, v => _config.UseToasts = v);
         SwitchRow(ar, T(LocKeys.BisTooltipToggle), null, _config.ShowBisTooltip, v => _config.ShowBisTooltip = v);
-        using (ar.DependsOn(_config.ShowBisTooltip))
+        // Under the switch, but never greyed with it: the goals block follows the same choice and shows without the BiS info.
+        using (ar.DependsOn(enabled: true))
         {
             string[] placements = [T(LocKeys.BisPlacementOverlay), T(LocKeys.BisPlacementTooltip), T(LocKeys.BisPlacementBoth)];
             ComboRow(ar, T(LocKeys.BisPlacement), T(LocKeys.BisPlacementHint), (int)_config.BisPlacement, placements,

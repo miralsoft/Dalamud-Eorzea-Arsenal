@@ -266,6 +266,8 @@ Built in `release/v2.0.0`: the whole interface on ArsenalUI, a redesign and noth
 
 - **Goals**: the notice of the last action goes when you change the tab; under "Still missing" a team goal has its icon too.
 
+- **Settings**: where the information at an item appears can be chosen with the BiS info off too, as your goals follow it.
+
 ### Fixed
 - **Mitigation plan**: the vertical timeline no longer adds a second scrollbar to a window large enough for it.
 - **Mitigation plan**: an action's description shows its values again ("Dauer: 10 Sekunden" instead of
