@@ -24,8 +24,9 @@ see the "Done in" sections of the review file); step D, ArsenalUI 1.3 tested bef
 in game, every gap handed over (`docs/agents/prompts/arsenalui-1-3-0.md` items 4 to 34,
 `arsenalui-1-3-0-preview-fixes.md` items 35 to 68), all answered in ArsenalUI's report; the plugin pins the local
 prerelease `[1.3.0-preview.16]` with everything adopted (round 4 closed by the operator 2026-12-20). Left:
-ArsenalUI 1.3.0 published on nuget.org, then the switch below; the frame cost (same four views), new help
-screenshots, the release date of the 2.0.0 note, the release.
+the screenshots and tests on the preview, the frame cost (same four views), the release date of the 2.0.0
+note; at the end, right before the release, ArsenalUI 1.3.0 on nuget.org and the switch below (operator,
+2026-12-24: it has nothing to do with the screenshots), then the release.
 **Next session (operator, 2026-12-20):** one pass in game for the English help screenshots and every function
 together, against the dev server (the operator switched the plugin to dev), from
 `docs/agents/test-and-screenshots-2-0.md` (first start without a connection, every page, errors on purpose). The
