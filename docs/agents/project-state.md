@@ -24,8 +24,8 @@ see the "Done in" sections of the review file); step D, ArsenalUI 1.3 tested bef
 in game, every gap handed over (`docs/agents/prompts/arsenalui-1-3-0.md` items 4 to 34,
 `arsenalui-1-3-0-preview-fixes.md` items 35 to 68), all answered in ArsenalUI's report (round 4 closed by the
 operator 2026-12-20). Since 2026-12-24 the plugin pins `[1.3.0]` from nuget.org (the same source as preview 19,
-checked), and the 2.0.0 note carries that date. Left: two pictures on the live server (FFLogs, What's new), the
-website prompt, then the release.
+checked), and the 2.0.0 note carries that date. All help pictures are done and the website prompt
+(`docs/agents/prompts/website-help-2-0.md`) is complete. Left: the release.
 **State of 2026-12-24:** every function is tested in game on preview 16, the help texts are written (DE/EN). Items 69 to 81
 came back with preview 17. The developer tools test and the frame cost are done.
 The code sweep is done: the CHANGELOG entry says what differs from 1.3.0 instead of keeping a diary, ADR 0007, README,
@@ -39,7 +39,7 @@ line: items 82 to 84 of `docs/agents/prompts/arsenalui-1-3-0-preview-fixes.md`, 
 Preview 19 answers items 85 and 86 (a match of the settings search beside its heading, a style left after a page error); seen in game (2026-12-24), both are gone.
 The 2.0.0 note opens with the new design as an addition, and has no "Improved" part (operator, 2026-12-24).
 The csproj names the ArsenalUI version once; its licences come from `$(PkgArsenalUI)`.
-The operator wants to release on this day. The website prompt is a draft (`docs/agents/prompts/website-help-2-0.md`).
+The operator wants to release on this day.
 **The pass before it (operator, 2026-12-20):** one pass in game for the English help screenshots and every function
 together, against the dev server (the operator switched the plugin to dev), from
 `docs/agents/test-and-screenshots-2-0.md` (first start without a connection, every page, errors on purpose). The
